@@ -172,7 +172,9 @@ const ac = async (path, body, e = aenv) => { const r = await wf("POST", path, bo
 const query = loc => Object.fromEntries(new URLSearchParams(loc.slice(loc.indexOf("?") + 1)));
 async function begin(over = {}) {
   const v = newV();
-  const r = await wf("GET", `/auth/google/start?c=${await digest(v)}&r=${encodeURIComponent(over.r || HOME)}&l=${over.l || "en"}`, undefined, over.env || aenv);
+  // loopy's own page sends its origin as the Referer (strict-origin-when-cross-origin); over.referer: null sends none.
+  const r = await wf("GET", `/auth/google/start?c=${await digest(v)}&r=${encodeURIComponent(over.r || HOME)}&l=${over.l || "en"}`, undefined, over.env || aenv,
+    over.referer === null ? {} : { Referer: over.referer || ORIGIN + "/" });
   const loc = r.headers.get("Location") || "";
   const q = loc.startsWith("https://accounts.google.com/") ? query(loc) : {};
   const set = r.headers.get("Set-Cookie") || "";
@@ -194,10 +196,39 @@ let f = await begin({ r: "https://evil.example/" });
 ok(f.r.status === 400 && !f.r.headers.get("Location") && db.states.size === 0, "start: a return address that is not in HOMES gets 400 and no redirect");
 f = await begin({ r: HOME + "x" });
 ok(f.r.status === 400 && !f.r.headers.get("Location"), "start: a return address that only starts like a home gets 400");
-ok((await wf("GET", "/auth/google/start?c=short&r=" + encodeURIComponent(HOME))).status === 400, "start: a bad challenge gets 400");
+ok((await wf("GET", "/auth/google/start?c=short&r=" + encodeURIComponent(HOME), undefined, aenv, { Referer: ORIGIN + "/" })).status === 400, "start: a bad challenge gets 400");
 ok((await wf("GET", "/auth/nobody/start?c=" + "A".repeat(43) + "&r=" + encodeURIComponent(HOME))).status === 404, "start: an unknown provider gets 404");
+ok((await wf("GET", "/auth/constructor/start?c=" + "A".repeat(43) + "&r=" + encodeURIComponent(HOME))).status === 404
+  && (await wf("GET", "/auth/__proto__/callback")).status === 404 && (await wf("GET", "/auth/toString/start")).status === 404, "start: an inherited name (constructor, __proto__) as provider gets 404, not 500");
+// Login CSRF: a start link made by someone else must not work. The Referer's origin must be one of ORIGINS.
+for (const [what, referer] of [["no Referer", null], ["a foreign Referer", "https://evil.example/"], ["a Referer that only starts like loopy's origin", ORIGIN + ".evil.example/"],
+  ["a bad Referer", "not a url"], ["the origin null", "null"], ["the http form of loopy's origin", ORIGIN.replace("https", "http") + "/"]]) {
+  f = await begin({ referer });
+  ok(f.r.status === 302 && f.loc === HOME + "#signin=err" && !f.set && db.states.size === 0, "start: " + what + " is sent home with #signin=err, no row, no cookie");
+}
+f = await begin({ referer: ORIGIN + "/loopy/?x=1#y" });
+ok(f.r.status === 302 && f.loc.startsWith("https://accounts.google.com/") && f.set && db.states.size === 1, "start: a Referer from loopy's origin (any path) is accepted");
+db.states.clear();
+{
+  // The attack: the attacker makes v and a start link, the parent opens it (a link from a mail has no Referer),
+  // signs in at Google, and the attacker trades v. The attacker must never get a session.
+  const v = newV(), cc = await digest(v);
+  const link = `/auth/google/start?c=${cc}&r=${encodeURIComponent(HOME)}&l=en`;
+  const s0 = await wf("GET", link, undefined, aenv);
+  const s1 = await wf("GET", link, undefined, aenv, { Referer: "https://evil.example/" });
+  ok(s0.status === 302 && s1.status === 302 && !s0.headers.get("Set-Cookie") && !s1.headers.get("Set-Cookie") && db.states.size === 0, "attack: the parent opening the attacker's link gets no cookie and no row");
+  const t = await sess(v);
+  ok(t.n === 404 && !t.j, "attack: the attacker trading v gets 404, never a session (" + t.n + ")");
+  ok(db.sessions.size === 0 && db.accounts.size === 0, "attack: no account and no session were made");
+}
 ok((await wf("POST", "/auth/google/start")).status === 405, "start: POST is not allowed");
-ok((await wf("GET", "/auth/google/start?c=" + "A".repeat(43) + "&r=" + encodeURIComponent(HOME), undefined, { ...aenv, GROWNUPS: undefined })).status === 503, "auth without the accounts database: 503");
+{
+  const x = await wf("GET", "/auth/google/start?c=" + "A".repeat(43) + "&r=" + encodeURIComponent(HOME), undefined, { ...aenv, GROWNUPS: undefined });
+  const y = await wf("GET", "/auth/google/callback?state=x", undefined, { ...aenv, GROWNUPS: undefined });
+  ok(x.status === 302 && x.headers.get("Location") === HOME + "#signin=off" && /Max-Age=0/.test(x.headers.get("Set-Cookie")) && y.status === 302 && y.headers.get("Location") === HOME + "#signin=off",
+    "auth without the accounts database: start and callback end on the page with #signin=off");
+  ok((await wf("POST", "/auth/me", {}, { ...aenv, GROWNUPS: undefined })).status === 503, "auth without the accounts database: the other routes answer 503");
+}
 f = await begin({ env: { ...aenv, GOOGLE_CLIENT_SECRET: undefined } });
 ok(f.r.status === 302 && f.r.headers.get("Location") === HOME + "#signin=off" && db.states.size === 0, "start: no client secret redirects to #signin=off and stores nothing");
 f = await begin({ env: { ...aenv, GOOGLE_CLIENT_ID: "" } });
@@ -315,10 +346,31 @@ give(() => claims(f.nonce, { email: "other@example.com" }));
 ok(db.accounts.size === 2, "a changed email that another account has does not make two accounts");
 await back(f);
 ok(db.accounts.size === 2 && db.accounts.get(acct).m === "new.mail@example.com", "a changed email another account already has is not taken over");
+// Another provider's account with the same checked email: joined by email.
+db.accounts.set("legacy", { m: "legacy@example.com", l: "en", f: null, c: 1, t: Date.now() });
+db.identities.set("microsoft|9", { a: "legacy", t: 1 });
 f = await begin();
-give(() => claims(f.nonce, { sub: "3333", email: "other@example.com" }));
+give(() => claims(f.nonce, { sub: "7777", email: "legacy@example.com" }));
 await back(f);
-ok(db.accounts.size === 2 && db.identities.size === 3, "a new sub with a verified email of an existing account joins that account");
+ok(db.accounts.size === 3 && db.identities.get("google|7777").a === "legacy" && db.identities.has("microsoft|9"), "a new sub of another provider with a verified email of an existing account joins that account");
+db.accounts.delete("legacy"); db.identities.delete("microsoft|9"); db.identities.delete("google|7777");
+// The same provider with a new sub: the address was reused by someone else. Take the account over, drop the old
+// sessions, the family link and the old identity first.
+f = await begin();
+give(() => claims(f.nonce, { sub: "6001", email: "reuse@example.com" }));
+await back(f);
+const oldHolder = await sess(f.v);
+const reuseId = [...db.accounts].find(([, a]) => a.m === "reuse@example.com")[0];
+db.accounts.get(reuseId).f = ID;
+f = await begin();
+give(() => claims(f.nonce, { sub: "6002", email: "reuse@example.com" }));
+await back(f);
+const newHolder = await sess(f.v);
+ok(newHolder.n === 200 && db.identities.get("google|6002").a === reuseId && !db.identities.has("google|6001") && db.accounts.get(reuseId).f === null,
+  "the same provider with a new sub and an existing email: the old identity and family link are dropped, the account is taken over");
+ok((await ac("/auth/me", { s: oldHolder.j.s })).n === 401 && (await ac("/auth/me", { s: newHolder.j.s })).n === 200, "the old holder's session is gone, the new holder's works");
+for (const [h, x] of db.sessions) if (x.a === reuseId) db.sessions.delete(h);
+db.accounts.delete(reuseId); db.identities.delete("google|6002");
 db.states.clear();
 
 // /auth/me, link, unlink, out
@@ -384,9 +436,36 @@ ok(!db.accounts.has(oldId) && ![...db.identities.values()].some(x => x.a === old
 ok(db.accounts.size === 2, "the daily job keeps newer accounts");
 
 // Caps
-for (let i = 0; i < 1000; i++) db.states.set("fill" + i, { c: "c" + i, b: "", p: "google", r: HOME, l: "en", v: "", n: "", a: null, e: Date.now() + 60000 });
+// A big night stays within the free plan's query allowance: 250 old copies and 250 old accounts are set-based, in chunks.
+{
+  const keep = { families: new Map(db.rows), accounts: new Map(db.accounts), identities: new Map(db.identities), sessions: new Map(db.sessions) };
+  for (const m of [db.rows, db.accounts, db.identities, db.sessions]) m.clear();
+  const old = Date.now() - 800 * 86400000;
+  for (let i = 0; i < 250; i++) {
+    const fid = i.toString(16).padStart(32, "0");
+    db.rows.set(fid, { k: "k", e: "e", b: "b", t: old });
+    db.accounts.set("old" + i, { m: "o" + i + "@example.com", l: "en", f: fid, c: 1, t: old });
+    db.identities.set("google|o" + i, { a: "old" + i, t: old });
+    db.sessions.set("s" + i, { a: "old" + i, e: Date.now() + 1000 });
+  }
+  db.accounts.set("young", { m: "young@example.com", l: "en", f: "ffffffffffffffffffffffffffffffff", c: 1, t: Date.now() });
+  db.identities.set("google|young", { a: "young", t: 1 });
+  db.sessions.set("sy", { a: "young", e: Date.now() + 1000 });
+  let queries = 0;
+  const counted = { prepare: q => { queries++; return db.prepare(q); }, batch: async l => { return db.batch(l); } };
+  await worker.scheduled({}, { ...aenv, DB: counted, GROWNUPS: counted });
+  ok(db.rows.size === 0 && db.accounts.size === 1 && db.identities.size === 1 && db.sessions.size === 1 && db.accounts.has("young"), "a big night: all 250 old copies and old accounts go, with their identities and sessions; a young account stays");
+  ok(db.accounts.get("young").f === "ffffffffffffffffffffffffffffffff", "a big night: an account's link to a copy that is not expiring is kept");
+  ok(queries <= 50, "a big night uses " + queries + " queries (at most 50)");
+  for (const [m, o] of [[db.rows, keep.families], [db.accounts, keep.accounts], [db.identities, keep.identities], [db.sessions, keep.sessions]]) { m.clear(); for (const [k, v] of o) m.set(k, v); }
+}
+
+// There is no cap on waiting sign-ins (the rate limit per address and the 10 minute expiry keep the table small);
+// a start deletes the rows that have expired.
+db.states.set("old1", { c: "c1", b: "", p: "google", r: HOME, l: "en", v: "", n: "", a: null, e: Date.now() - 1 });
+db.states.set("live1", { c: "c2", b: "", p: "google", r: HOME, l: "en", v: "", n: "", a: null, e: Date.now() + 60000 });
 f = await begin();
-ok(f.r.status === 302 && f.r.headers.get("Location") === HOME + "#signin=wait" && db.states.size === 1000, "start: 1000 sign-ins waiting: a short wait note, nothing stored");
+ok(f.r.status === 302 && !db.states.has("old1") && db.states.has("live1") && db.states.size === 2, "start: an expired sign-in row is deleted, a live one stays");
 db.states.clear();
 
 // CORS and the rate limit
@@ -403,7 +482,8 @@ for (let i = 0; i < 4; i++) { const x = await startFrom("9.9.9.9"); codes.push(x
 ok(codes.join() === "302,302,302,302" && lastLoc === HOME + "#signin=wait", "the 4th sign-in start in a minute from one address goes home with a wait note (" + codes.join() + ")");
 const cb = await worker.fetch(new Request("https://sync.test/auth/google/callback?state=x", { headers: { "CF-Connecting-IP": "9.9.9.9" } }), authLimited);
 const post429 = await worker.fetch(new Request("https://sync.test/auth/me", { method: "POST", body: "{}", headers: { "CF-Connecting-IP": "9.9.9.9" } }), authLimited);
-ok(cb.status === 429 && post429.status === 429, "other /auth requests over the limit get 429");
+ok(cb.status === 302 && cb.headers.get("Location") === HOME + "#signin=wait" && /Max-Age=0/.test(cb.headers.get("Set-Cookie")) && post429.status === 429,
+  "a callback over the limit goes home with a wait note and a cleared cookie; other /auth requests over the limit get 429");
 ok(authLimited.LIMIT_AUTH.seen.get("9.9.9.9") === 6 && authLimited.LIMIT.seen.size === 0 && authLimited.LIMIT_MAIL.seen.size === 0, "/auth is counted apart from the copies and the emails");
 globalThis.fetch = realFetch;
 

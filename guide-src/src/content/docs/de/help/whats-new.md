@@ -10,7 +10,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 
 ## 28. November 2026
 
-- **Erwachsene können sich mit Google anmelden, wenn sie möchten.** In ⚙ Einstellungen, unter **Für Erwachsene**, Kästchen ankreuzen und auf **Mit Google anmelden** tippen. Du gehst auf Googles eigene Seite und kommst zurück, und loopy speichert nur deine E-Mail, deine Sprache und wann du dich angemeldet hast. **Abmelden** und **Mein Konto löschen** stehen an derselben Stelle. Spielen, Sterne und Familien-Sync funktionieren wie bisher, und die E-Mail ohne Anmeldung zu tippen geht weiterhin.
+- **Erwachsene können sich mit Google anmelden, wenn sie möchten.** In ⚙ Einstellungen, unter **Für Erwachsene**, Kästchen ankreuzen und auf **Mit Google anmelden** tippen. Du gehst auf Googles eigene Seite und kommst zurück, loopy speichert deine E-Mail, deine Sprache, wann du dich zum ersten Mal und zuletzt angemeldet hast und Googles Nummer für dich (und die Familien-Verknüpfung, nur wenn du sie ankreuzt). **Abmelden** und **Mein Konto löschen** stehen an derselben Stelle. Spielen, Sterne und Familien-Sync funktionieren wie bisher, und die E-Mail ohne Anmeldung zu tippen geht weiterhin.
 
 ## 27. November 2026
 

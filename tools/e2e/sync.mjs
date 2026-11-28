@@ -10,6 +10,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import worker from "../../sync/worker.js";
@@ -437,7 +438,7 @@ check("The first window waits at Google's page", googleUrl.startsWith("https://a
 const O = await device("O");
 await O.ctx.addCookies(await S1.ctx.cookies(`https://${HOST}/`));
 await O.page.goto(googleUrl);
-check("A window with its own storage shows 'go back to loopy' and no sign-in", await until(async () => /Go back to loopy/.test(await grownText(O.page))) && await O.page.evaluate(() => localStorage.getItem("loopy.account") === null), "");
+check("A window with its own storage says to go back to the other window and signs nobody in", await until(async () => /go back there/.test(await grownText(O.page))) && await O.page.evaluate(() => localStorage.getItem("loopy.account") === null), "");
 await S1.page.goto(BASE);
 check("The first window finishes when it is shown again", await until(async () => await S1.page.evaluate(() => localStorage.getItem("loopy.account") !== null && localStorage.getItem("loopy.signin") === null)), "");
 await openSettings(S1.page);
@@ -447,7 +448,7 @@ check("and shows signed in", await until(async () => /Signed in with Google/.tes
 const FG = await device("FG");
 await FG.page.goto(BASE + "#signin=done");
 await openSettings(FG.page);
-check("A forged #signin=done signs nobody in", await until(async () => /Go back to loopy/.test(await grownText(FG.page))) && await FG.page.evaluate(() => localStorage.getItem("loopy.account") === null && location.hash === ""), "");
+check("A forged #signin=done signs nobody in, and only says: if you signed in in another window, go back there", await until(async () => /If you signed in in another window, go back there\./.test(await grownText(FG.page))) && await FG.page.evaluate(() => localStorage.getItem("loopy.account") === null && location.hash === ""), "");
 
 // Cancel, an unchecked email and a missing secret each say so and save nothing.
 const accountsBefore = env.DB.accounts.size;
@@ -470,6 +471,16 @@ check("The email box is still there when Google is not ready", await E.page.loca
 env.GOOGLE_CLIENT_SECRET = "test-secret";
 check("None of those made an account", env.DB.accounts.size === accountsBefore, env.DB.accounts.size + " accounts");
 
+// A start link opened with no Referer (as from a mail, or made by someone else) is refused: no cookie, no row, a short error.
+{
+  const X = await device("X");
+  const statesBefore = env.DB.states.size;
+  await X.page.goto(`https://${HOST}/auth/google/start?c=${"A".repeat(43)}&r=${encodeURIComponent(BASE)}&l=en`);
+  check("A start link opened with no Referer ends on loopy with the error", await until(async () => X.page.url().startsWith(BASE)) && await until(async () => /Something went wrong/.test(await grownText(X.page))), X.page.url());
+  check("and made no row and no cookie", env.DB.states.size === statesBefore && (await X.ctx.cookies(`https://${HOST}/`)).length === 0, String(env.DB.states.size));
+  await X.ctx.close();
+}
+
 // The link tick: while sync is on, the account can be linked to the family, and Turn off everywhere clears it.
 const F = await device("F");
 await F.page.goto(BASE);
@@ -490,6 +501,18 @@ await forgetF.click();
 check("Turn off everywhere clears the account's link on the server and here", await until(async () => mine().f === null && (await account(F.page)).f === ""), String(mine().f));
 check("and the link tick is hidden while sync is off", await until(() => F.page.locator(".touch-link").isHidden()), "");
 
+// Delete when the server no longer knows this sign-in (401): the device is signed out, it does not say "deleted", and the typed email stays.
+{
+  const tok = (await account(S1.page)).s;
+  env.DB.sessions.delete(createHash("sha256").update("loopy-session:" + tok).digest("hex").slice(0, 32));
+  await S1.page.evaluate(() => localStorage.setItem("loopy.touch", JSON.stringify({ m: "grown.up@example.com", k: "K".repeat(43), t: 1, f: "" })));
+  await openSettings(S1.page);
+  await S1.page.getByRole("button", { name: "Delete my account" }).click();
+  await S1.page.getByRole("button", { name: "Delete my account" }).click();
+  check("Delete with a session the server forgot says signed out, not deleted", await until(async () => /You were signed out/.test(await grownText(S1.page)) && !/deleted/.test(await grownText(S1.page))), (await grownText(S1.page)).slice(0, 80));
+  check("and keeps the typed email on this device, while the account is untouched on the server", await S1.page.evaluate(() => localStorage.getItem("loopy.touch") !== null && localStorage.getItem("loopy.account") === null) && env.DB.accounts.size === 1, "");
+}
+
 // Delete my account (tap twice) removes it; the other device is signed out the next time it opens Settings.
 await F.page.getByRole("button", { name: "Delete my account" }).click();
 check("Delete asks to be tapped again", await until(async () => /Tap again to delete/.test(await grownText(F.page))) && env.DB.accounts.size === 1, "");
@@ -505,7 +528,7 @@ const G = await device("G");
 await G.ctx.addInitScript(() => localStorage.setItem("loopy.lang", "de"));
 await startAt(G);
 const deText = await grownText(G.page);
-check("In German the signed-out box is German", /Mit Google anmelden/.test(deText) && /Googles eigene Seite/.test(deText) && /oder E-Mail ohne Anmeldung/.test(deText) && !/Sign in|Optional|privacy note/.test(deText), deText.slice(0, 60));
+check("In German the signed-out box is German", /Mit Google anmelden/.test(deText) && /Googles eigene Seite/.test(deText) && /stimme dem Datenschutzhinweis zu\./.test(deText) && /oder E-Mail ohne Anmeldung/.test(deText) && !/Sign in|Optional|privacy note/.test(deText), deText.slice(0, 60));
 await G.page.locator(".touch-agree input").check();
 const gStart = G.page.waitForRequest(r => r.url().startsWith(`https://${HOST}/auth/google/start`));
 await tapGoogle(G);

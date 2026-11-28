@@ -14,8 +14,12 @@
 //                                   with the same email (the provider proved who owns it)
 //
 // Why the extra steps: no secret is ever in a URL (v is traded at POST /auth/session), and the short
-// __Host-signin cookie set at /start and required at /callback stops someone else's sign-in link from
-// signing a parent in to the attacker's session.
+// __Host-signin cookie set at /start and required at /callback ties the answer to the browser that began it.
+// That alone does not stop a start link made by someone else (the attacker keeps v, the parent signs in, the
+// attacker trades v). So /start also needs a Referer whose origin is one of ORIGINS: loopy's own page sends it
+// (its referrer policy is strict-origin-when-cross-origin), a link from a mail or another site does not, and
+// is sent home with #signin=err, with no row and no cookie. A browser or add-on that strips the Referer blocks
+// the Google button; the typed email still works.
 // The client secret is the Worker secret GOOGLE_CLIENT_SECRET; the client id is the var GOOGLE_CLIENT_ID.
 // A provider is on only when both are set. The ID token comes straight from the token endpoint over TLS,
 // so its signature is not checked (OpenID Connect Core 3.1.3.7); iss, aud, azp, exp and nonce are. Neither
@@ -27,7 +31,6 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_MAIL = 254;
 const MAX_SUB = 255;
 const MAX_ACCOUNTS = 50000;
-const MAX_WAITING = 1000;          // sign-ins on their way at once
 const MAX_SESSIONS = 10;           // newest sessions kept per account
 const STATE_MS = 10 * 60 * 1000;
 const SESSION_MS = 90 * 86400000;
@@ -70,21 +73,28 @@ function claimsOf(idToken) {
 // short "wait" note instead of a bare error.
 export function busy(env, url, head, send) {
   const h = homes(env);
-  if (!/^\/auth\/[^/]+\/start$/.test(url.pathname) || !h.length) return send(429);
-  return new Response(null, { status: 302, headers: { ...head, Location: h[0] + "#signin=wait" } });
+  if (!/^\/auth\/[^/]+\/(start|callback)$/.test(url.pathname) || !h.length) return send(429);
+  return new Response(null, { status: 302, headers: { ...head, Location: h[0] + "#signin=wait", "Set-Cookie": cookie("", 0) } });
 }
 
 export async function auth(req, url, env, head, send) {
   const db = env.GROWNUPS;
-  if (!db) return send(503);
+  const home = homes(env);
   const go = (status, loc, setCookie) => new Response(null,
     { status, headers: { ...head, Location: loc, ...(setCookie ? { "Set-Cookie": setCookie } : {}) } });
   const text = (status, msg) => new Response(msg, { status, headers: { ...head, "Content-Type": "text/plain" } });
   const parts = url.pathname.split("/");   // "", "auth", ...
-  const home = homes(env);
+  if (!db) {
+    // No accounts database: the sign-in start and return end on the page with a short note, not a bare error page.
+    if (parts.length === 4 && (parts[3] === "start" || parts[3] === "callback") && req.method === "GET" && home.length) {
+      const r = url.searchParams.get("r") || "";
+      return go(302, (parts[3] === "start" && home.includes(r) ? r : home[0]) + "#signin=off", cookie("", 0));
+    }
+    return send(503);
+  }
 
   if (parts.length === 4 && (parts[3] === "start" || parts[3] === "callback")) {
-    const prov = PROVIDERS[parts[2]];
+    const prov = Object.hasOwn(PROVIDERS, parts[2]) ? PROVIDERS[parts[2]] : null;
     if (!prov) return send(404);
     if (req.method !== "GET") return send(405);
     return parts[3] === "start" ? start(parts[2], prov) : callback(parts[2], prov);
@@ -96,6 +106,12 @@ export async function auth(req, url, env, head, send) {
   return send(404);
 
   async function start(p, prov) {
+    // Only loopy's own page may start a sign-in (see the top of this file): the Referer's origin must be one of ORIGINS.
+    if (!home.length) return text(400, "Bad request");
+    let from = "";
+    try { from = new URL(req.headers.get("Referer") || "").origin; } catch (e) { from = ""; }
+    const allowed = String(env.ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
+    if (!from || from === "null" || !allowed.includes(from)) return go(302, home[0] + "#signin=err");
     const c = url.searchParams.get("c") || "", r = url.searchParams.get("r") || "";
     const l = url.searchParams.get("l") === "de" ? "de" : "en";
     if (!KEY.test(c)) return text(400, "Bad request");
@@ -103,8 +119,9 @@ export async function auth(req, url, env, head, send) {
     const clientId = prov.id(env), secret = prov.secret(env);
     if (!clientId || !secret) return go(302, r + "#signin=off");
     const now = Date.now();
-    const waiting = await db.prepare("SELECT COUNT(*) AS n FROM signin_state WHERE e > ?").bind(now).first();
-    if (waiting && waiting.n >= MAX_WAITING) return go(302, home[0] + "#signin=wait");
+    // Old rows go here, so the table stays small (a row lives 10 minutes, and /auth is rate limited per address).
+    // There is no count of all rows: it would read the whole table on every start.
+    await db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now).run();
     const state = rand(32), nonce = rand(32), verifier = rand(32), mine = rand(32);
     try {
       await db.prepare("INSERT INTO signin_state (h, c, b, p, r, l, v, n, a, e) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)")
@@ -160,7 +177,23 @@ export async function auth(req, url, env, head, send) {
       let acc = null;
       const idn = await db.prepare("SELECT a FROM identities WHERE p = ? AND u = ?").bind(p, c.sub).first();
       if (idn) acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE id = ?").bind(idn.a).first();
-      if (!acc && prov.emailOk(c)) acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE m = ?").bind(m).first();
+      if (!acc && prov.emailOk(c)) {
+        acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE m = ?").bind(m).first();
+        if (acc) {
+          // Linked by email only across different providers. The same provider with a new sub means the address
+          // went to someone else (Google reuses addresses): take the account over, but drop the old sessions and
+          // the old family link first, and the old identity, so the earlier holder gets nothing.
+          const old = await db.prepare("SELECT u FROM identities WHERE a = ? AND p = ?").bind(acc.id, p).first();
+          if (old) {
+            await db.batch([
+              db.prepare("DELETE FROM sessions WHERE a = ?").bind(acc.id),
+              db.prepare("UPDATE accounts SET f = NULL WHERE id = ?").bind(acc.id),
+              db.prepare("DELETE FROM identities WHERE a = ? AND p = ?").bind(acc.id, p)
+            ]);
+            acc.f = null;
+          }
+        }
+      }
       if (acc) {
         await db.prepare("UPDATE accounts SET t = ?, l = ? WHERE id = ?").bind(now, row.l, acc.id).run();
         if (acc.m !== m) {
@@ -252,16 +285,17 @@ export async function auth(req, url, env, head, send) {
 
 // Once a day (called by the scheduled job in worker.js): expired sign-ins and sessions go, and accounts with
 // no sign-in for 2 years, with their identities and sessions.
+// Six statements in one batch however many accounts are old (the free plan allows about 50 queries a run);
+// the accounts row goes last, after the rows that point at it.
 export async function nightly(db, now) {
-  await db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now).run();
-  await db.prepare("DELETE FROM sessions WHERE e < ?").bind(now).run();
-  const old = await db.prepare("SELECT id FROM accounts WHERE t < ?").bind(now - KEEP_ACCOUNT_DAYS * 86400000).all();
-  for (const a of old.results || []) {
-    await db.batch([
-      db.prepare("DELETE FROM sessions WHERE a = ?").bind(a.id),
-      db.prepare("DELETE FROM identities WHERE a = ?").bind(a.id),
-      db.prepare("DELETE FROM signin_state WHERE a = ?").bind(a.id),
-      db.prepare("DELETE FROM accounts WHERE id = ?").bind(a.id)
-    ]);
-  }
+  const cut = now - KEEP_ACCOUNT_DAYS * 86400000;
+  const old = "(SELECT id FROM accounts WHERE t < ?)";
+  await db.batch([
+    db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now),
+    db.prepare("DELETE FROM sessions WHERE e < ?").bind(now),
+    db.prepare("DELETE FROM sessions WHERE a IN " + old).bind(cut),
+    db.prepare("DELETE FROM identities WHERE a IN " + old).bind(cut),
+    db.prepare("DELETE FROM signin_state WHERE a IN " + old).bind(cut),
+    db.prepare("DELETE FROM accounts WHERE t < ?").bind(cut)
+  ]);
 }

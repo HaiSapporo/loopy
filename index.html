@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DbjjLY9DJQlrjpbwV8UinwL5fSIwZXOeaJSSQSaSoeI='; style-src 'self' 'sha256-lqmuXSimz+01WsiwqFpZSHAWLP6XKZk5AlfPUkMZ6uI='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DbjjLY9DJQlrjpbwV8UinwL5fSIwZXOeaJSSQSaSoeI='; style-src 'self' 'sha256-ThztmZwgeGx0A9pHNlb+iaVy4jUoyz13JMHsrc9htA8='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -262,20 +262,19 @@ footer p { margin: 0; }
 /* stylelint-disable loopy/no-hard-colour -- Google's brand colours and a white button, the same in every theme */
 .gbtn { display: flex; align-items: center; justify-content: center; gap: var(--row-gap); min-height: 48px; width: 100%; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px; background: #fff; color: #1f1f1f; font: inherit; font-weight: 700; cursor: pointer; }
 .gbtn:disabled { opacity: 0.6; cursor: default; }
-.gbtn:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 .gbtn-g { flex: none; width: 24px; height: 24px; }
 .gbtn-g .g-y { fill: #ffc107; }
 .gbtn-g .g-r { fill: #ff3d00; }
 .gbtn-g .g-g { fill: #4caf50; }
 .gbtn-g .g-b { fill: #1976d2; }
 /* stylelint-enable loopy/no-hard-colour */
-.set-touch p.touch-or { text-align: center; }
+.set-touch p.touch-or:not(.set-head) { text-align: center; }
 .acct-row { display: flex; align-items: center; gap: var(--row-gap); }
 .acct-av { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c1); color: var(--on-accent); font-weight: 700; font-size: 1.2rem; }
 .acct-who { min-width: 0; }
-.set-touch p.acct-in { color: var(--ink); font-weight: 700; font-size: 1.05rem; }
-.set-touch p.acct-sub { overflow-wrap: anywhere; }
-.set-touch p.touch-saved { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+.set-touch p.acct-in:not(.set-head) { color: var(--ink); font-weight: 700; font-size: 1.05rem; }
+.set-touch p.acct-sub:not(.set-head) { overflow-wrap: anywhere; }
+.set-touch p.touch-saved:not(.set-head) { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
 .foot-small { font-size: 0.85rem; }
 /* The two stars code fields have a label you can see (the same small caps as the other Settings headings), not only a placeholder. */
 .transfer-label { display: block; margin-top: 4px; }

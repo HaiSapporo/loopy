@@ -155,15 +155,21 @@ export default {
   async scheduled(event, env) {
     const now = Date.now();
     const cut = now - KEEP_DAYS * 86400000;
-    // An email linked to a copy that expires would keep pointing at it: drop those links first.
-    if (env.GROWNUPS) {
-      const old = await env.DB.prepare("SELECT id FROM families WHERE t < ?").bind(cut).all();
-      for (const r of old.results || []) {
-        await env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f = ?").bind(r.id).run();
-        await env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f = ?").bind(r.id).run();
-      }
+    // An email linked to a copy that expires would keep pointing at it: drop those links first, then delete the
+    // copies. Set-based, up to 100 ids per statement (D1's limit), all in one batch per database, so a night stays
+    // well under the free plan's 50 queries. At most 1000 copies a night; the rest go the next night.
+    const old = await env.DB.prepare("SELECT id FROM families WHERE t < ? LIMIT 1000").bind(cut).all();
+    const ids = (old.results || []).map(r => r.id);
+    const chunks = [];
+    for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+    const marks = c => "(" + c.map(() => "?").join(", ") + ")";
+    if (env.GROWNUPS && chunks.length) {
+      await env.GROWNUPS.batch(chunks.flatMap(c => [
+        env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f IN " + marks(c)).bind(...c),
+        env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f IN " + marks(c)).bind(...c)
+      ]));
     }
-    await env.DB.prepare("DELETE FROM families WHERE t < ?").bind(cut).run();
+    if (chunks.length) await env.DB.batch(chunks.map(c => env.DB.prepare("DELETE FROM families WHERE id IN " + marks(c)).bind(...c)));
     if (env.GROWNUPS) await env.GROWNUPS.prepare("DELETE FROM grownups WHERE t < ?").bind(now - KEEP_MAIL_DAYS * 86400000).run();
     if (env.GROWNUPS) await nightly(env.GROWNUPS, now);
     const c = await env.DB.prepare("SELECT COUNT(*) AS f, COALESCE(SUM(t > ?), 0) AS a7, COALESCE(SUM(t > ?), 0) AS a30, COALESCE(SUM(length(b)), 0) AS bytes FROM families")

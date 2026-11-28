@@ -10,7 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 28 November 2026
 
-- **Grown-ups can sign in with Google, if they want to.** In ⚙ Settings, under **For grown-ups**, tick the box and tap **Sign in with Google**. You go to Google's own page and come back, and loopy keeps only your email, your language and when you signed in. **Sign out** and **Delete my account** are in the same place. Playing, stars and Family sync work as before, and typing an email without signing in still works.
+- **Grown-ups can sign in with Google, if they want to.** In ⚙ Settings, under **For grown-ups**, tick the box and tap **Sign in with Google**. You go to Google's own page and come back, loopy keeps your email, your language, when you first and last signed in and Google's number for you (and the family link, only if you tick it). **Sign out** and **Delete my account** are in the same place. Playing, stars and Family sync work as before, and typing an email without signing in still works.
 
 ## 27 November 2026
 

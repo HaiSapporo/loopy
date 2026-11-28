@@ -514,15 +514,15 @@
     en: { acHead: "Grown-ups",
       acText: "Optional. Sign in so your email is checked, and hear about new games a few times a year. Only grown-ups, please. Your child never sees this, and loopy stays free without it.",
       acGoogle: "Sign in with Google",
-      acHow: "You go to Google's own page and come back. loopy's pages never load anything from Google. loopy keeps only your email.",
+      acHow: "You go to Google's own page and come back. loopy's pages never load anything from Google. What loopy keeps is in the privacy note.",
       acOr: "or leave your email without signing in", acIn: "Signed in with Google", acSince: "{mail} · since {date}",
-      acKeeps: "loopy keeps your email, your language and when you signed in. Nothing about your child.",
+      acKeeps: "loopy keeps your email, your language, when you signed in and Google's number for you. Nothing about your child.",
       acOut: "Sign out", acDel: "Delete my account", acDelSure: "Tap again to delete your account and your email at loopy. Stars and the family code stay.",
-      acDeleted: "Your account is deleted.", acDone: "Signed in. Thank you!", acElse: "Signed in. Go back to loopy, it shows there too.",
+      acDeleted: "Your account is deleted.", acDone: "Signed in. Thank you!", acElse: "If you signed in in another window, go back there.", acWait: "One moment…",
       acNo: "Sign-in was cancelled. Nothing was saved.", acMail: "Google could not confirm this email. Try another Google account.",
       acOff: "Signing in with Google is not ready yet. You can leave your email below.", acGone: "You were signed out. Sign in again any time.",
       stText: "Leave your email if you would like to hear about new games, a few times a year. Only grown-ups, please. It is never shown to your child and never shared. It is kept on loopy's own server in the EU. You can remove it here at any time.",
-      stLabel: "Your email", stAgree: "I am a grown-up and I agree to the ", stNote: "privacy note", stSave: "Save", stRemove: "Remove",
+      stLabel: "Your email", stAgree: "I am a grown-up and I agree to the ", stNote: "privacy note", stAgreeEnd: ".", stSave: "Save", stRemove: "Remove",
       stSaved: "Saved: {mail}. Thank you!", stDone: "Saved. Thank you!", stGone: "Removed.", stBad: "That does not look like an email.",
       stTick: "Please tick the box first.", stWait: "Please wait a moment, then try again.", stElse: "Removed from this device. If you saved it on another device too, remove it there as well.",
       stLink: "Also link my email to our Family sync", stLinkWhy: "Then loopy's maker can see which family copy goes with your email, for example to help when sync goes wrong. The copy stays locked: the server still cannot read stars or names.",
@@ -530,15 +530,15 @@
     de: { acHead: "Für Erwachsene",
       acText: "Freiwillig. Melde dich an, damit deine E-Mail geprüft ist, und höre ein paar Mal im Jahr von neuen Spielen. Nur für Erwachsene. Dein Kind sieht das nie, und loopy bleibt auch ohne kostenlos.",
       acGoogle: "Mit Google anmelden",
-      acHow: "Du gehst auf Googles eigene Seite und kommst zurück. Die Seiten von loopy laden nichts von Google. loopy speichert nur deine E-Mail.",
+      acHow: "Du gehst auf Googles eigene Seite und kommst zurück. Die Seiten von loopy laden nichts von Google. Was loopy speichert, steht im Datenschutzhinweis.",
       acOr: "oder E-Mail ohne Anmeldung hinterlassen", acIn: "Mit Google angemeldet", acSince: "{mail} · seit {date}",
-      acKeeps: "loopy speichert deine E-Mail, deine Sprache und wann du dich angemeldet hast. Nichts über dein Kind.",
+      acKeeps: "loopy speichert deine E-Mail, deine Sprache, wann du dich angemeldet hast und Googles Nummer für dich. Nichts über dein Kind.",
       acOut: "Abmelden", acDel: "Mein Konto löschen", acDelSure: "Tippe noch einmal, um dein Konto und deine E-Mail bei loopy zu löschen. Sterne und Familien-Code bleiben.",
-      acDeleted: "Dein Konto ist gelöscht.", acDone: "Angemeldet. Danke!", acElse: "Angemeldet. Geh zurück zu loopy, dort siehst du es auch.",
+      acDeleted: "Dein Konto ist gelöscht.", acDone: "Angemeldet. Danke!", acElse: "Hast du dich in einem anderen Fenster angemeldet, geh dorthin zurück.", acWait: "Einen Moment …",
       acNo: "Anmeldung abgebrochen. Nichts wurde gespeichert.", acMail: "Google konnte diese E-Mail nicht bestätigen. Versuche ein anderes Google-Konto.",
       acOff: "Die Anmeldung mit Google ist noch nicht bereit. Du kannst unten deine E-Mail hinterlassen.", acGone: "Du wurdest abgemeldet. Melde dich jederzeit wieder an.",
       stText: "Hinterlasse deine E-Mail, wenn du von neuen Spielen hören möchtest, ein paar Mal im Jahr. Nur für Erwachsene. Sie wird deinem Kind nie gezeigt und nie weitergegeben. Sie liegt auf loopys eigenem Server in der EU. Du kannst sie hier jederzeit löschen.",
-      stLabel: "Deine E-Mail", stAgree: "Ich bin erwachsen und stimme dem ", stNote: "Datenschutzhinweis", stSave: "Speichern", stRemove: "Löschen",
+      stLabel: "Deine E-Mail", stAgree: "Ich bin erwachsen und stimme dem ", stNote: "Datenschutzhinweis", stAgreeEnd: " zu.", stSave: "Speichern", stRemove: "Löschen",
       stSaved: "Gespeichert: {mail}. Danke!", stDone: "Gespeichert. Danke!", stGone: "Gelöscht.", stBad: "Das sieht nicht wie eine E-Mail aus.",
       stTick: "Bitte zuerst das Kästchen ankreuzen.", stWait: "Bitte warte kurz und versuche es noch einmal.", stElse: "Auf diesem Gerät gelöscht. Hast du sie auch auf einem anderen Gerät gespeichert, lösche sie dort ebenfalls.",
       stLink: "Meine E-Mail auch mit unserem Familien-Sync verknüpfen", stLinkWhy: "Dann sieht der Macher von loopy, welche Familien-Kopie zu deiner E-Mail gehört, zum Beispiel um zu helfen, wenn der Sync hakt. Die Kopie bleibt verschlossen: Der Server kann Sterne und Namen weiter nicht lesen.",
@@ -597,6 +597,10 @@
     if (refreshTouch) { refreshTouch(); openUp(); }
   }
   // The sign-in button: keep v, then go to loopy's server, which sends the browser on to the provider.
+  // The server refuses a start whose Referer is not loopy's own origin (it stops a link made by someone else), and
+  // this page sends it: index.html says referrer strict-origin-when-cross-origin, so a move to the sync server
+  // (another origin) carries the origin only. Keep that meta tag. A browser or add-on that strips the Referer
+  // lands back here with #signin=err; the typed email still works.
   function startSignin(p) {
     var v = newKey();
     writeSignin({ p: p, v: v, t: Date.now() });
@@ -635,7 +639,8 @@
     announce({ no: "acNo", mail: "acMail", off: "acOff", wait: "stWait", err: "syError" }[word]);
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState !== "hidden" && readSignin()) finish(false); });
-  window.addEventListener("pageshow", function () { if (readSignin()) finish(false); });
+  // Back to the page from the browser's cache (the back button after Google): redraw the box so no button stays greyed out.
+  window.addEventListener("pageshow", function (e) { if (e.persisted && refreshTouch) refreshTouch(); if (readSignin()) finish(false); });
   function dateText(t) {
     return t ? new Date(t).toLocaleDateString(Loopy.lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
   }
@@ -693,12 +698,14 @@
       txt.append(el("p", "acct-in", t("acIn")), el("p", "acct-sub", t("acSince", { mail: acc.m, date: dateText(acc.t) })));
       who.append(av, txt);
       var lk = linkBox(!!st && acc.f === st.i), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-foot"), sure = false;
-      row.append(out, del);
-      body.append(who, lk.lab, el("p", "", t("acKeeps")), row);
+      row.append(out);
+      var delRow = el("div", "kid-foot");   // its own row, so a long word in German never squeezes the two buttons
+      delRow.append(del);
+      body.append(who, lk.lab, el("p", "", t("acKeeps")), row, delRow);
       lk.tick.addEventListener("change", function () {
         var want = lk.tick.checked, a = readAccount();
         if (!a || !st) { lk.tick.checked = !want; return; }
-        lk.tick.disabled = true; msg.textContent = t("syBusy");
+        lk.tick.disabled = true; msg.textContent = t("acWait");
         send("/auth/me", want ? { s: a.s, f: st.i, w: st.w } : { s: a.s, f: "" }).then(function (r) {
           lk.tick.disabled = false;
           if (r.n === 200) {
@@ -720,11 +727,13 @@
       });
       del.addEventListener("click", function () {
         if (!sure) { sure = true; del.classList.add("sure"); msg.textContent = t("acDelSure"); return; }
-        del.disabled = true; msg.textContent = t("syBusy");
+        del.disabled = true; msg.textContent = t("acWait");
         send("/auth/delete", { s: acc.s }).then(function (r) {
           del.disabled = false;
           if (r.n === 0) { msg.textContent = t("syNoNet"); return; }
-          if (r.n !== 200 && r.n !== 401) { msg.textContent = r.n === 429 ? t("stWait") : t("syError"); return; }
+          // 401: the server does not know this sign-in (any more), so nothing was deleted here: it is a sign-out.
+          if (r.n === 401) { forgotten(); return; }
+          if (r.n !== 200) { msg.textContent = r.n === 429 ? t("stWait") : t("syError"); return; }
           // The server deleted the Stay in touch row with this email too, so the device forgets it.
           writeAccount(null);
           var tc = readTouch();
@@ -741,7 +750,7 @@
       if (acc) { accountPart(acc); return; }
       var lab = el("label", "touch-agree"), tick = el("input"), link = el("a", "", t("stNote")), words = el("span");
       tick.type = "checkbox"; link.href = "privacy/"; link.target = "_blank"; link.rel = "noopener";
-      words.append(t("stAgree"), link, ".");
+      words.append(t("stAgree"), link, t("stAgreeEnd"));
       lab.append(tick, words);
       body.append(el("p", "", t(ways ? "acText" : "stText")), lab);
       if (ways) {
@@ -759,7 +768,7 @@
         go.addEventListener("click", function () {
           if (!tick.checked) { msg.textContent = t("stTick"); tick.focus(); return; }
           if (navigator.onLine === false) { msg.textContent = t("syNoNet"); return; }
-          go.disabled = true; msg.textContent = t("syBusy");
+          go.disabled = true; msg.textContent = t("acWait");
           startSignin("google").then(null, function () { go.disabled = false; msg.textContent = t("syError"); });
         });
         body.append(go, el("p", "", t("acHow")));
@@ -769,8 +778,9 @@
       var line = el("div", "sync-join"), input = el("input"), save = btn(t("stSave")), lk = linkBox(false);
       input.type = "email"; input.className = "touch-mail"; input.autocomplete = "email"; input.spellcheck = false;
       input.setAttribute("autocapitalize", "off"); input.placeholder = "name@example.com"; input.setAttribute("aria-label", t("stLabel"));
-      line.append(input, save);
-      body.append(line, lk.lab);
+      var saveRow = el("div", "kid-foot");   // Save on its own row: the email box keeps the full width at 360px
+      line.append(input); saveRow.append(save);
+      body.append(line, lk.lab, saveRow);
       function save1() {
         var m = input.value.trim().toLowerCase();
         if (m.length > 254 || !MAILRE.test(m)) { msg.textContent = t("stBad"); input.focus(); return; }
@@ -779,7 +789,7 @@
         /** @type {{m: string, l: string, k: string, f?: string, w?: string}} */
         var out = { m: m, l: Loopy.lang === "de" ? "de" : "en", k: k };
         if (f) { out.f = f; out.w = st.w; }   // the family's write key proves this device is in that family
-        save.disabled = true; msg.textContent = t("syBusy");
+        save.disabled = true; msg.textContent = t("acWait");
         send("/g", out).then(function (r) {
           save.disabled = false;
           if (r.n === 200) delete tried[m]; else tried[m] = k;

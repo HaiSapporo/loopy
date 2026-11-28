@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Nv7yLu4jdo8ALPOQ2czT7zENVjVwlXDl/9m+6o4HmGA='; style-src 'self' 'sha256-olYoP2mR0NfLDx+glfNKuSoXykKP4pif/dOBDaMXg2c='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fjLL/pVo6vjZoIcXngn5lHZBMdBEH6ldeRbChaJP3cg='; style-src 'self' 'sha256-olYoP2mR0NfLDx+glfNKuSoXykKP4pif/dOBDaMXg2c='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -105,7 +105,7 @@ th { color: var(--ink); }
       <tr><th data-t="gGoogle">Google's part</th><td data-t="gdGoogle">When you tap the button, your browser leaves loopy and opens Google's own sign-in page. You choose your Google account there. Google sees that you are signing in to loopy, as on any website. Then your browser comes back to loopy. loopy's pages never load anything from Google. Behind the scenes, loopy's server asks Google only who you are. Google's rules for your Google account are on Google's own pages.</td></tr>
       <tr><th data-t="gWhere">Where</th><td data-t="gdWhere">In the same small database on Cloudflare, in the European Union, as the typed email. The sign-in runs on loopy's sync server.</td></tr>
       <tr><th data-t="gLong">How long</th><td data-t="gdLong">Until you delete your account, or 2 years after you last signed in. Then it is deleted by itself. The sign-in key on a device runs out after 90 days.</td></tr>
-      <tr><th data-t="gCookie">A short cookie</th><td data-t="gdCookie">While you sign in, loopy's server sets one small cookie for 10 minutes at most. It makes sure the way back from Google belongs to the person who started. It is removed when you are back, and it is used for nothing else.</td></tr>
+      <tr><th data-t="gCookie">A short cookie</th><td data-t="gdCookie">While you sign in, loopy's server sets one small cookie for 10 minutes at most. It makes sure the way back from Google belongs to the person who started. It is removed when you are back, and it is used for nothing else. The server also checks that you started from loopy's own page: a link sent to you from somewhere else is refused. A browser or add-on that hides where you came from blocks Sign in with Google; leaving your email by typing it still works.</td></tr>
       <tr><th data-t="gDelete">How to delete it</th><td data-t="gdDelete">Tap Delete my account twice, in the same place in Settings. It deletes your account, your sign-ins and the typed email with the same address, at once. Sign out only ends the sign-in on this device. Stars and the family code stay. If you can no longer get in, ask on the Help page under Ask a question, and it is deleted by hand.</td></tr>
       <tr><th data-t="gBasis">Why loopy may keep it</th><td data-t="gdBasis">Because you agreed, by ticking the box and tapping Sign in with Google. You can take that back at any time with Delete my account.</td></tr>
     </table>
@@ -168,7 +168,7 @@ Loopy.addStrings({
     gLong: "How long",
     gdLong: "Until you delete your account, or 2 years after you last signed in. Then it is deleted by itself. The sign-in key on a device runs out after 90 days.",
     gCookie: "A short cookie",
-    gdCookie: "While you sign in, loopy's server sets one small cookie for 10 minutes at most. It makes sure the way back from Google belongs to the person who started. It is removed when you are back, and it is used for nothing else.",
+    gdCookie: "While you sign in, loopy's server sets one small cookie for 10 minutes at most. It makes sure the way back from Google belongs to the person who started. It is removed when you are back, and it is used for nothing else. The server also checks that you started from loopy's own page: a link sent to you from somewhere else is refused. A browser or add-on that hides where you came from blocks Sign in with Google; leaving your email by typing it still works.",
     gDelete: "How to delete it",
     gdDelete: "Tap Delete my account twice, in the same place in Settings. It deletes your account, your sign-ins and the typed email with the same address, at once. Sign out only ends the sign-in on this device. Stars and the family code stay. If you can no longer get in, ask on the Help page under Ask a question, and it is deleted by hand.",
     gBasis: "Why loopy may keep it",
@@ -212,7 +212,7 @@ Loopy.addStrings({
     gLong: "Wie lange",
     gdLong: "Bis du dein Konto löschst, oder 2 Jahre nach deiner letzten Anmeldung. Dann wird es von selbst gelöscht. Der Anmelde-Schlüssel auf einem Gerät läuft nach 90 Tagen ab.",
     gCookie: "Ein kurzes Cookie",
-    gdCookie: "Während du dich anmeldest, setzt loopys Server ein kleines Cookie für höchstens 10 Minuten. Es sorgt dafür, dass der Weg zurück von Google zu der Person gehört, die angefangen hat. Es wird entfernt, wenn du zurück bist, und für nichts anderes benutzt.",
+    gdCookie: "Während du dich anmeldest, setzt loopys Server ein kleines Cookie für höchstens 10 Minuten. Es sorgt dafür, dass der Weg zurück von Google zu der Person gehört, die angefangen hat. Es wird entfernt, wenn du zurück bist, und für nichts anderes benutzt. Der Server prüft auch, dass du auf loopys eigener Seite angefangen hast: Ein Link, der dir von woanders geschickt wird, wird abgelehnt. Ein Browser oder Zusatz, der versteckt, woher du kommst, blockiert Mit Google anmelden; die E-Mail einzutippen geht weiterhin.",
     gDelete: "So löschst du es",
     gdDelete: "Tippe in den Einstellungen an derselben Stelle zweimal auf Mein Konto löschen. Das löscht sofort dein Konto, deine Anmeldungen und die getippte E-Mail mit derselben Adresse. Abmelden beendet nur die Anmeldung auf diesem Gerät. Sterne und Familien-Code bleiben. Kommst du nicht mehr hinein, frag auf der Hilfe-Seite unter Frage stellen, dann wird es von Hand gelöscht.",
     gBasis: "Warum loopy es behalten darf",

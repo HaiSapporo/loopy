@@ -28,6 +28,11 @@ binding = "GROWNUPS"
 database_name = "loopy-grownups"
 database_id = "GROWNUPS_ID"
 
+# No Workers logs. The sign-in callback address carries the one-time state and the code from Google, so
+# nothing may record request URLs. Keep this off.
+[observability]
+enabled = false
+
 [triggers]
 crons = ["17 3 * * *"]
 

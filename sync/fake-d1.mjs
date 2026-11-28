@@ -18,6 +18,10 @@ export function fakeD1() {
       if (rows.has(a[0])) return { changes: 0 };
       rows.set(a[0], { k: a[1], e: a[2], b: a[3], t: a[4] }); return { changes: 1 };
     }
+    if (/^SELECT id FROM families WHERE t < \? LIMIT 1000$/.test(sql)) { return { all: [...rows].filter(([, r]) => r.t < a[0]).slice(0, 1000).map(([id]) => ({ id })) }; }
+    if (/^DELETE FROM families WHERE id IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const id of a) if (rows.delete(id)) n++; return { changes: n }; }
+    if (/^UPDATE grownups SET f = NULL WHERE f IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const r of grownups.values()) if (a.includes(r.f)) { r.f = null; n++; } return { changes: n }; }
+    if (/^UPDATE accounts SET f = NULL WHERE f IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const r of accounts.values()) if (a.includes(r.f)) { r.f = null; n++; } return { changes: n }; }
     if (/^DELETE FROM families WHERE t < \?$/.test(sql)) { let n = 0; for (const [id, r] of rows) if (r.t < a[0]) { rows.delete(id); n++; } return { changes: n }; }
     if (/^SELECT COUNT\(\*\) AS f, .* FROM families$/.test(sql)) {
       let f = 0, a7 = 0, a30 = 0, bytes = 0;
@@ -40,7 +44,6 @@ export function fakeD1() {
     if (/^DELETE FROM grownups WHERE t < \?$/.test(sql)) { let n = 0; for (const [m, r] of grownups) if (r.t < a[0]) { grownups.delete(m); n++; } return { changes: n }; }
     if (/^DELETE FROM grownups WHERE m = \?$/.test(sql)) { return { changes: grownups.delete(a[0]) ? 1 : 0 }; }
     if (/^UPDATE accounts SET f = NULL WHERE f = \?$/.test(sql)) { let n = 0; for (const r of accounts.values()) if (r.f === a[0]) { r.f = null; n++; } return { changes: n }; }
-    if (/^SELECT COUNT\(\*\) AS n FROM signin_state WHERE e > \?$/.test(sql)) return { first: { n: [...states.values()].filter(r => r.e > a[0]).length } };
     if (/^INSERT INTO signin_state \(h, c, b, p, r, l, v, n, a, e\) VALUES \(\?, \?, \?, \?, \?, \?, \?, \?, NULL, \?\)$/.test(sql)) {
       if (states.has(a[0]) || [...states.values()].some(r => r.c === a[1])) throw new Error("UNIQUE constraint failed: signin_state");
       states.set(a[0], { c: a[1], b: a[2], p: a[3], r: a[4], l: a[5], v: a[6], n: a[7], a: null, e: a[8] }); return { changes: 1 };
@@ -71,6 +74,13 @@ export function fakeD1() {
       r.m = a[0]; return { changes: 1 };
     }
     if (/^UPDATE accounts SET f = \? WHERE id = \?$/.test(sql)) { const r = accounts.get(a[1]); if (!r) return { changes: 0 }; r.f = a[0]; return { changes: 1 }; }
+    if (/^DELETE FROM sessions WHERE a IN \(SELECT id FROM accounts WHERE t < \?\)$/.test(sql)) { const old = new Set([...accounts].filter(([, r]) => r.t < a[0]).map(([id]) => id)); let n = 0; for (const [h, r] of sessions) if (old.has(r.a)) { sessions.delete(h); n++; } return { changes: n }; }
+    if (/^DELETE FROM identities WHERE a IN \(SELECT id FROM accounts WHERE t < \?\)$/.test(sql)) { const old = new Set([...accounts].filter(([, r]) => r.t < a[0]).map(([id]) => id)); let n = 0; for (const [k, r] of identities) if (old.has(r.a)) { identities.delete(k); n++; } return { changes: n }; }
+    if (/^DELETE FROM signin_state WHERE a IN \(SELECT id FROM accounts WHERE t < \?\)$/.test(sql)) { const old = new Set([...accounts].filter(([, r]) => r.t < a[0]).map(([id]) => id)); let n = 0; for (const [h, r] of states) if (old.has(r.a)) { states.delete(h); n++; } return { changes: n }; }
+    if (/^DELETE FROM accounts WHERE t < \?$/.test(sql)) { let n = 0; for (const [id, r] of accounts) if (r.t < a[0]) { accounts.delete(id); n++; } return { changes: n }; }
+    if (/^SELECT u FROM identities WHERE a = \? AND p = \?$/.test(sql)) { for (const [k, r] of identities) if (r.a === a[0] && k.split("|")[0] === a[1]) return { first: { u: k.slice(k.indexOf("|") + 1) } }; return { first: null }; }
+    if (/^DELETE FROM identities WHERE a = \? AND p = \?$/.test(sql)) { let n = 0; for (const [k, r] of identities) if (r.a === a[0] && k.split("|")[0] === a[1]) { identities.delete(k); n++; } return { changes: n }; }
+    if (/^UPDATE accounts SET f = NULL WHERE id = \?$/.test(sql)) { const r = accounts.get(a[0]); if (!r) return { changes: 0 }; r.f = null; return { changes: 1 }; }
     if (/^SELECT id FROM accounts WHERE t < \?$/.test(sql)) { return { all: [...accounts].filter(([, r]) => r.t < a[0]).map(([id]) => ({ id })) }; }
     if (/^DELETE FROM accounts WHERE id = \?$/.test(sql)) { return { changes: accounts.delete(a[0]) ? 1 : 0 }; }
     if (/^INSERT INTO sessions \(h, a, e\) VALUES \(\?, \?, \?\)$/.test(sql)) { sessions.set(a[0], { a: a[1], e: a[2] }); return { changes: 1 }; }
