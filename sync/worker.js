@@ -20,17 +20,22 @@
 //                           key changes nothing (and still answers 200, so nobody can tell who is on the list)
 //   POST /g?del=1           body { m: email, k: remove key }: delete it. 200 deleted, 404 when there is no
 //                           row with this email and this key (unknown, or saved first from another device)
+//   /auth/...               "Sign in with Google" for grown-ups: an account is a checked email, kept in the GROWNUPS
+//                           database. The routes are listed at the top of sync/auth.js. Deleting a family copy
+//                           (above) and the nightly job also clear an account's family link
 //
 // All are "simple" requests (GET, or POST with text/plain), so browsers send no extra preflight request.
 // Too many requests from one address answer 429: 60 a minute for the copies and /stats, 6 a minute for /g
-// (wrangler.toml, [[ratelimits]]). A family's devices on one Wi-Fi make a few a minute. A flood from one
+// and 20 for /auth (wrangler.toml, [[ratelimits]]). A family's devices on one Wi-Fi make a few a minute. A flood from one
 // address then reaches neither database: no reads or writes of the copies (D1's daily allowance), no junk
 // rows in the Stay in touch list. The check runs inside this Worker, so each 429 still counts as one of the
 // free plan's 100,000 requests a day; keeping a flood off that allowance needs a rule in front of the Worker
 // (a zone rate-limit rule, once loopy has its own domain). Nothing is lost: a device that gets 429 for a
 // family copy keeps everything in its own browser and tries again later.
-// Once a day the scheduled job (wrangler.toml) deletes old copies (not written for 400 days) and old
-// emails (saved 2 years ago), and writes one row of counts into the stats table.
+// Once a day the scheduled job (wrangler.toml) deletes old copies (not written for 400 days), old
+// emails (saved 2 years ago), old sign-in rows, sessions and accounts (no sign-in for 2 years), and writes one row of counts into the stats table.
+
+import { auth, busy, nightly, sha } from "./auth.js";
 
 const ID = /^[0-9a-f]{32}$/;
 const KEY = /^[A-Za-z0-9_-]{43}$/;
@@ -55,11 +60,6 @@ async function tooMany(limiter, req) {
   try { return !(await limiter.limit({ key: ip })).success; } catch (e) { return false; }
 }
 
-async function sha(text) {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
-}
-
 function lockedOk(b) {
   if (typeof b !== "string" || b.length > 70000) return false;
   try {
@@ -74,12 +74,14 @@ export default {
     const url = new URL(req.url);
     const origin = req.headers.get("Origin") || "";
     const allowed = String(env.ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
-    const head = { "Vary": "Origin", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+    const head = { "Vary": "Origin", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" };
     if (allowed.includes(origin)) head["Access-Control-Allow-Origin"] = origin;
     const send = (status, body) => new Response(body === undefined ? null : JSON.stringify(body),
       { status, headers: body === undefined ? head : { ...head, "Content-Type": "application/json" } });
 
-    if (await tooMany(url.pathname === "/g" ? env.LIMIT_MAIL : env.LIMIT, req)) return send(429);
+    const isAuth = url.pathname.startsWith("/auth/");
+    if (await tooMany(url.pathname === "/g" ? env.LIMIT_MAIL : isAuth ? env.LIMIT_AUTH : env.LIMIT, req)) return isAuth ? busy(env, url, head, send) : send(429);
+    if (isAuth) return auth(req, url, env, head, send);
 
     if (url.pathname === "/stats") {
       if (req.method !== "GET") return send(405);
@@ -116,7 +118,10 @@ export default {
       if (!row) return send(404);
       // An email linked to this family (Stay in touch) would point at nothing: drop the link first, keep the
       // email. First, so that if this step fails the family row is still there and the same request can retry.
-      if (env.GROWNUPS) await env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f = ?").bind(id).run();
+      if (env.GROWNUPS) {
+        await env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f = ?").bind(id).run();
+        await env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f = ?").bind(id).run();
+      }
       await db.prepare("DELETE FROM families WHERE id = ? AND k = ?").bind(id, k).run();
       return send(200, {});
     }
@@ -153,10 +158,14 @@ export default {
     // An email linked to a copy that expires would keep pointing at it: drop those links first.
     if (env.GROWNUPS) {
       const old = await env.DB.prepare("SELECT id FROM families WHERE t < ?").bind(cut).all();
-      for (const r of old.results || []) await env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f = ?").bind(r.id).run();
+      for (const r of old.results || []) {
+        await env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f = ?").bind(r.id).run();
+        await env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f = ?").bind(r.id).run();
+      }
     }
     await env.DB.prepare("DELETE FROM families WHERE t < ?").bind(cut).run();
     if (env.GROWNUPS) await env.GROWNUPS.prepare("DELETE FROM grownups WHERE t < ?").bind(now - KEEP_MAIL_DAYS * 86400000).run();
+    if (env.GROWNUPS) await nightly(env.GROWNUPS, now);
     const c = await env.DB.prepare("SELECT COUNT(*) AS f, COALESCE(SUM(t > ?), 0) AS a7, COALESCE(SUM(t > ?), 0) AS a30, COALESCE(SUM(length(b)), 0) AS bytes FROM families")
       .bind(now - 7 * 86400000, now - 30 * 86400000).first();
     await env.DB.prepare("INSERT INTO stats (day, families, active7, active30, bytes) VALUES (?, ?, ?, ?, ?) ON CONFLICT(day) DO UPDATE SET families = excluded.families, active7 = excluded.active7, active30 = excluded.active30, bytes = excluded.bytes")

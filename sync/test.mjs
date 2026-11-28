@@ -1,6 +1,7 @@
 // Tests for the Family sync server (sync/worker.js), with a stand-in database. Run: node sync/test.mjs
 import worker from "./worker.js";
 import { fakeD1 } from "./fake-d1.mjs";
+import { sha } from "./auth.js";
 
 const db = fakeD1();
 const env = { DB: db, GROWNUPS: db, ORIGINS: "https://amalrajvinoth.github.io" };
@@ -144,6 +145,267 @@ ok((await from("", "GET", `/f/${ID}?e=`)) === 200, "a request with no address (t
 const broken = { ...env, LIMIT: { limit: async () => { throw new Error("down"); } } };
 ok((await from("1.2.3.4", "GET", `/f/${ID}?e=`, undefined, broken)) === 200, "a limiter that fails lets the request through");
 for (const m of ["p0", "p1", "p2"]) db.grownups.delete(m + "@example.com");
+
+// Sign in with Google (sync/auth.js), with a fake Google: the Worker's call to the token address goes to a stand-in.
+// Every value here is made up; no real client id or secret is anywhere in the repo.
+const HOME = "https://amalrajvinoth.github.io/loopy/", CLIENT = "test-client-id.apps.test", SECRET = "fake-secret-not-real";
+const GOOGLE_TOKEN = "https://oauth2.googleapis.com/token";
+const aenv = { ...env, GOOGLE_CLIENT_ID: CLIENT, GOOGLE_CLIENT_SECRET: SECRET, HOMES: HOME + ",https://auth.example/home/" };
+const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const digest = async v => b64u(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))));
+const newV = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
+const idToken = c => "e30." + b64u(new TextEncoder().encode(JSON.stringify(c))) + ".fake-signature";
+const claims = (nonce, over = {}) => ({ iss: "https://accounts.google.com", aud: CLIENT, azp: CLIENT, sub: "1111", email: "Grownup@Example.com",
+  email_verified: true, exp: Math.floor(Date.now() / 1000) + 3600, nonce, ...over });
+const tokenCalls = [];
+let tokenReply = () => new Response("{}", { status: 400 });
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u, init) => {
+  if (String(u) !== GOOGLE_TOKEN) throw new Error("the Worker made an outside request to " + u);
+  const params = new URLSearchParams(init.body);
+  tokenCalls.push(params);
+  return tokenReply(params);
+};
+const wf = (method, path, body, e = aenv, headers = {}) => worker.fetch(new Request("https://sync.test" + path, { method, body: body === undefined ? undefined : JSON.stringify(body),
+  headers: { Origin: ORIGIN, "Content-Type": "text/plain", ...headers } }), e);
+const ac = async (path, body, e = aenv) => { const r = await wf("POST", path, body, e); const t = await r.text(); return { n: r.status, j: t ? JSON.parse(t) : null, h: r.headers }; };
+const query = loc => Object.fromEntries(new URLSearchParams(loc.slice(loc.indexOf("?") + 1)));
+async function begin(over = {}) {
+  const v = newV();
+  const r = await wf("GET", `/auth/google/start?c=${await digest(v)}&r=${encodeURIComponent(over.r || HOME)}&l=${over.l || "en"}`, undefined, over.env || aenv);
+  const loc = r.headers.get("Location") || "";
+  const q = loc.startsWith("https://accounts.google.com/") ? query(loc) : {};
+  const set = r.headers.get("Set-Cookie") || "";
+  return { v, r, loc, q, state: q.state, nonce: q.nonce, cookie: (/__Host-signin=([^;]*)/.exec(set) || [])[1], set };
+}
+const give = (make, status = 200) => { tokenReply = p => new Response(JSON.stringify({ id_token: idToken(make(p)), access_token: "fake-access" }), { status }); };
+async function back(f, o = {}) {
+  const q = new URLSearchParams({ state: o.state ?? f.state, ...(o.error ? { error: o.error } : { code: o.code ?? "good-code" }) });
+  const cookie = o.cookie === null ? {} : { Cookie: "__Host-signin=" + (o.cookie ?? f.cookie) };
+  const r = await wf("GET", "/auth/google/callback?" + q, undefined, o.env || aenv, cookie);
+  return { n: r.status, loc: r.headers.get("Location") || "", set: r.headers.get("Set-Cookie") || "" };
+}
+const sess = async v => ac("/auth/session", { v });
+const word = loc => (/#signin=(\w+)$/.exec(loc) || [])[1];
+const none = () => db.accounts.size === 0 && db.identities.size === 0 && db.sessions.size === 0;
+
+// /start
+let f = await begin({ r: "https://evil.example/" });
+ok(f.r.status === 400 && !f.r.headers.get("Location") && db.states.size === 0, "start: a return address that is not in HOMES gets 400 and no redirect");
+f = await begin({ r: HOME + "x" });
+ok(f.r.status === 400 && !f.r.headers.get("Location"), "start: a return address that only starts like a home gets 400");
+ok((await wf("GET", "/auth/google/start?c=short&r=" + encodeURIComponent(HOME))).status === 400, "start: a bad challenge gets 400");
+ok((await wf("GET", "/auth/nobody/start?c=" + "A".repeat(43) + "&r=" + encodeURIComponent(HOME))).status === 404, "start: an unknown provider gets 404");
+ok((await wf("POST", "/auth/google/start")).status === 405, "start: POST is not allowed");
+ok((await wf("GET", "/auth/google/start?c=" + "A".repeat(43) + "&r=" + encodeURIComponent(HOME), undefined, { ...aenv, GROWNUPS: undefined })).status === 503, "auth without the accounts database: 503");
+f = await begin({ env: { ...aenv, GOOGLE_CLIENT_SECRET: undefined } });
+ok(f.r.status === 302 && f.r.headers.get("Location") === HOME + "#signin=off" && db.states.size === 0, "start: no client secret redirects to #signin=off and stores nothing");
+f = await begin({ env: { ...aenv, GOOGLE_CLIENT_ID: "" } });
+ok(f.r.headers.get("Location") === HOME + "#signin=off" && db.states.size === 0, "start: no client id redirects to #signin=off and stores nothing");
+f = await begin({ l: "de" });
+ok(f.r.status === 302 && f.q.client_id === CLIENT && f.q.redirect_uri === "https://sync.test/auth/google/callback" && f.q.response_type === "code"
+  && f.q.scope === "openid email" && f.q.code_challenge_method === "S256" && f.q.hl === "de" && f.q.prompt === "select_account"
+  && f.state && f.nonce && f.q.code_challenge, "start: a good start goes to Google with client id, redirect, code, scope, state, nonce and PKCE S256");
+ok(!f.loc.includes(SECRET) && !f.loc.includes(f.v), "start: the client secret and v are not in the Google address");
+ok(/^__Host-signin=[A-Za-z0-9_-]{43}; HttpOnly; Secure; SameSite=Lax; Path=\/; Max-Age=600$/.test(f.set), "start: the short cookie is __Host-, HttpOnly, Secure, SameSite=Lax (" + f.set + ")");
+ok(f.r.headers.get("Cache-Control") === "no-store" && f.r.headers.get("Referrer-Policy") === "no-referrer", "start: no-store and no referrer");
+const stored = JSON.stringify([...db.states]);
+ok(db.states.size === 1 && !stored.includes(f.state) && !stored.includes(f.cookie) && !stored.includes(f.v) && db.states.has(await sha("loopy-state:" + f.state)),
+  "start: the state and the cookie are stored only as hashes, and v is not stored at all");
+ok(db.states.get(await sha("loopy-state:" + f.state)).a === null, "start: the row waits unclaimed");
+let f2 = await begin();
+ok(f2.state !== f.state && db.states.size === 2, "start: a second sign-in gets its own state");
+db.states.clear();
+
+// /callback: refusals end in err and make nothing
+f = await begin();
+give(p => claims(f.nonce));
+let c = await back(f, { state: "Z".repeat(43) });
+ok(c.n === 303 && word(c.loc) === "err" && c.loc.startsWith(HOME) && none(), "callback: an unknown state ends in err, no account");
+c = await back(f, { cookie: null });
+ok(word(c.loc) === "err" && none() && db.states.size === 1, "callback: no cookie ends in err and uses nothing");
+c = await back(f, { cookie: "Y".repeat(43) });
+ok(word(c.loc) === "err" && none() && db.states.size === 1 && tokenCalls.length === 0, "callback: a wrong cookie ends in err, and Google is not asked");
+db.states.get(await sha("loopy-state:" + f.state)).e = Date.now() - 1;
+c = await back(f);
+ok(word(c.loc) === "err" && none() && tokenCalls.length === 0, "callback: an expired state ends in err");
+db.states.clear();
+f = await begin();
+give(p => claims(f.nonce));
+tokenReply = () => new Response("{}", { status: 400 });
+c = await back(f);
+ok(word(c.loc) === "err" && none() && !db.states.has(await sha("loopy-state:" + f.state)), "callback: the token address refusing the code ends in err, and the row is gone");
+f = await begin();
+tokenReply = () => { throw new Error("down"); };
+ok(word((await back(f)).loc) === "err" && none(), "callback: the token address being down ends in err");
+f = await begin();
+give(p => claims(f.nonce));
+c = await back(f, { error: "access_denied" });
+ok(word(c.loc) === "no" && c.loc.startsWith(HOME) && !db.states.has(await sha("loopy-state:" + f.state)) && none(), "callback: access_denied ends in no and deletes the row");
+ok(/Max-Age=0/.test(c.set) && c.set.startsWith("__Host-signin="), "callback: the cookie is cleared");
+f = await begin();
+ok(word((await back(f, { error: "server_error" })).loc) === "err", "callback: another provider error ends in err");
+const bad = { "wrong aud": () => claims(f.nonce, { aud: "someone-else" }), "wrong iss": () => claims(f.nonce, { iss: "https://evil.example" }),
+  "wrong azp": () => claims(f.nonce, { azp: "someone-else" }), "expired": () => claims(f.nonce, { exp: Math.floor(Date.now() / 1000) - 5 }),
+  "wrong nonce": () => claims(f.nonce, { nonce: "n".repeat(43) }), "no sub": () => claims(f.nonce, { sub: "" }), "no id_token": null };
+for (const [what, make] of Object.entries(bad)) {
+  f = await begin();
+  if (make) give(make); else tokenReply = () => new Response("{}", { status: 200 });
+  ok(word((await back(f)).loc) === "err" && none(), "callback: " + what + " is refused, no account");
+}
+f = await begin();
+give(() => claims(f.nonce, { email_verified: false }));
+c = await back(f);
+ok(word(c.loc) === "mail" && none() && !db.states.has(await sha("loopy-state:" + f.state)), "callback: an unverified email ends in mail, no account");
+f = await begin();
+give(() => claims(f.nonce, { email_verified: "false" }));
+ok(word((await back(f)).loc) === "mail" && none(), "callback: email_verified as the text false is refused too");
+db.states.clear();
+
+// A good sign-in
+await call("POST", "/g", { m: "Parent@Example.com", l: "en", k: RK });   // a typed Stay in touch row, to prove sign-in leaves it alone
+const grownupsBefore = JSON.stringify([...db.grownups]);
+f = await begin({ l: "de" });
+give(() => claims(f.nonce));
+let sBefore = await sess(f.v);
+ok(sBefore.n === 409, "session: before the callback it is 409 (still at Google)");
+c = await back(f);
+ok(c.n === 303 && c.loc === HOME + "#signin=done" && /Max-Age=0/.test(c.set), "callback: a good one goes home with #signin=done and clears the cookie");
+const callsBefore = tokenCalls.length;
+ok(word((await back(f)).loc) === "err" && tokenCalls.length === callsBefore, "callback: the same state a second time ends in err, and Google is not asked again");
+const tp = tokenCalls[tokenCalls.length - 1];
+ok(tp.get("code") === "good-code" && tp.get("client_secret") === SECRET && tp.get("client_id") === CLIENT && tp.get("grant_type") === "authorization_code"
+  && tp.get("redirect_uri") === "https://sync.test/auth/google/callback" && await digest(tp.get("code_verifier")) === f.q.code_challenge,
+  "callback: the code is traded server to server with the client secret and the PKCE verifier that matches the challenge");
+ok(db.accounts.size === 1 && db.identities.size === 1 && [...db.accounts.values()][0].m === "grownup@example.com" && [...db.accounts.values()][0].l === "de" && [...db.accounts.values()][0].f === null,
+  "callback: one account with the email in lower case, the language and no family; one identity");
+ok(!JSON.stringify([...db.accounts, ...db.identities, ...db.states]).match(/fake-access|fake-signature|Grownup@/), "no token and no mixed-case email is stored");
+ok((await sess("short")).n === 400 && (await sess(newV())).n === 404, "session: a bad v is 400, a wrong v is 404");
+const got = await sess(f.v);
+ok(got.n === 200 && /^[A-Za-z0-9_-]{43}$/.test(got.j.s) && got.j.p === "google" && got.j.m === "grownup@example.com" && got.j.f === null && typeof got.j.t === "number"
+  && Object.keys(got.j).join() === "p,s,m,t,f", "session: the right v gives 200 with a 43-character token (" + Object.keys(got.j || {}).join() + ")");
+ok(got.h.get("Cache-Control") === "no-store" && got.h.get("Referrer-Policy") === "no-referrer", "session: no-store and no referrer");
+ok(db.sessions.size === 1 && !JSON.stringify([...db.sessions]).includes(got.j.s) && db.sessions.has(await sha("loopy-session:" + got.j.s)), "session: the server keeps only the token's hash");
+ok((await sess(f.v)).n === 404 && db.sessions.size === 1, "session: the second time it is 404, no replay");
+ok(JSON.stringify([...db.grownups]) === grownupsBefore, "existing data: signing in changes no grownups row (even one with the same email)");
+const S1 = got.j.s, acct = [...db.accounts.keys()][0];
+
+// The same person again: same account; a changed email updates it; a new device gets its own session
+f = await begin();
+give(() => claims(f.nonce, { email: "Grownup@Example.com" }));
+await back(f);
+const again = await sess(f.v);
+ok(again.n === 200 && again.j.s !== S1 && db.accounts.size === 1 && db.identities.size === 1 && db.sessions.size === 2, "the same sub again: the same account, a second session");
+f = await begin();
+give(() => claims(f.nonce, { email: "New.Mail@Example.com" }));
+await back(f);
+await sess(f.v);
+ok(db.accounts.size === 1 && db.accounts.get(acct).m === "new.mail@example.com", "the same sub with a changed email: the account's email is updated");
+f = await begin();
+give(() => claims(f.nonce, { sub: "2222", email: "other@example.com" }));
+await back(f);
+const other = await sess(f.v);
+ok(db.accounts.size === 2, "another sub: another account");
+f = await begin();
+give(() => claims(f.nonce, { email: "other@example.com" }));
+await back(f);
+await sess(f.v);
+f = await begin();
+give(() => claims(f.nonce, { email: "other@example.com" }));
+ok(db.accounts.size === 2, "a changed email that another account has does not make two accounts");
+await back(f);
+ok(db.accounts.size === 2 && db.accounts.get(acct).m === "new.mail@example.com", "a changed email another account already has is not taken over");
+f = await begin();
+give(() => claims(f.nonce, { sub: "3333", email: "other@example.com" }));
+await back(f);
+ok(db.accounts.size === 2 && db.identities.size === 3, "a new sub with a verified email of an existing account joins that account");
+db.states.clear();
+
+// /auth/me, link, unlink, out
+r = await ac("/auth/me", { s: S1 });
+ok(r.n === 200 && r.j.m === "new.mail@example.com" && r.j.f === null && r.j.p === "google" && Object.keys(r.j).join() === "p,m,t,f", "me: with a session gives the account");
+ok((await ac("/auth/me", { s: "short" })).n === 400 && (await ac("/auth/me", { s: newV() })).n === 401, "me: a bad session is 400, an unknown one 401");
+ok((await ac("/auth/me", { s: S1, f: ID, w: OTHER })).n === 403 && db.accounts.get(acct).f === null, "me: linking with the wrong write key: 403");
+ok((await ac("/auth/me", { s: S1, f: ID })).n === 400 && (await ac("/auth/me", { s: S1, f: "nope", w: KEY })).n === 400, "me: a link without the write key or with a bad id: 400");
+ok((await ac("/auth/me", { s: S1, f: "00000000000000000000000000000000", w: KEY })).n === 403, "me: a link to a family that is not there: 403");
+r = await ac("/auth/me", { s: S1, f: ID, w: KEY });
+ok(r.n === 200 && r.j.f === ID && db.accounts.get(acct).f === ID, "me: linking with the family's write key works");
+ok(JSON.stringify([...db.grownups]) === grownupsBefore, "me: linking changes no grownups row");
+r = await ac("/auth/me", { s: S1, f: "" });
+ok(r.n === 200 && r.j.f === null && db.accounts.get(acct).f === null, "me: f empty text unlinks");
+await ac("/auth/me", { s: S1, f: ID, w: KEY });
+ok((await ac(`/f/${ID}?del=1`, { k: KEY })).n === 200 && db.accounts.get(acct).f === null, "deleting the family copy clears an account's family link");
+await call("POST", `/f/${ID}`, { k: KEY, b: copy(8) });
+await ac("/auth/me", { s: S1, f: ID, w: KEY });
+db.rows.get(ID).t = Date.now() - 401 * 86400000;
+await worker.scheduled({}, aenv);
+ok(!db.rows.has(ID) && db.accounts.get(acct).f === null, "the nightly job clears an account's link when the copy expires");
+await call("POST", `/f/${ID}`, { k: KEY, b: copy(8) });
+const hS1 = await sha("loopy-session:" + S1);
+db.sessions.get(hS1).e = Date.now() - 1;
+ok((await ac("/auth/me", { s: S1 })).n === 401 && !db.sessions.has(hS1), "me: an expired session is 401 and its row goes");
+ok((await ac("/auth/out", { s: again.j.s })).n === 200 && !db.sessions.has(await sha("loopy-session:" + again.j.s)) && db.sessions.has(await sha("loopy-session:" + other.j.s)),
+  "out: removes that one session only");
+ok((await ac("/auth/me", { s: other.j.s })).n === 200, "out: the other account's session still works");
+ok((await wf("GET", "/auth/me")).status === 405 && (await wf("POST", "/auth/nothing", {})).status === 404, "auth: GET /auth/me is 405, an unknown route 404");
+
+// The 10 newest sessions are kept
+for (let i = 0; i < 12; i++) { f = await begin(); give(() => claims(f.nonce, { sub: "4444", email: "many@example.com" })); await back(f); await sess(f.v); }
+ok([...db.sessions.values()].filter(x => x.a === [...db.accounts].find(([, a]) => a.m === "many@example.com")[0]).length === 10, "an account keeps at most its 10 newest sessions");
+
+// delete: the account, identities, sessions and the typed row with the same email; the family copy stays
+f = await begin();
+give(() => claims(f.nonce, { sub: "5555", email: "Parent@Example.com" }));
+await back(f);
+const parent = await sess(f.v);
+ok(db.grownups.has("parent@example.com") && JSON.stringify([...db.grownups]) === grownupsBefore, "a typed Stay in touch row with the same email is still unchanged after signing in");
+f = await begin();
+give(() => claims(f.nonce, { sub: "5555", email: "Parent@Example.com" }));
+await back(f);
+const parent2 = await sess(f.v);
+const pid = [...db.accounts].find(([, a]) => a.m === "parent@example.com")[0];
+ok((await ac("/auth/delete", { s: newV() })).n === 401, "delete: an unknown session is 401");
+ok((await ac("/auth/delete", { s: parent.j.s })).n === 200, "delete: with a session works");
+ok(!db.accounts.has(pid) && ![...db.identities.values()].some(x => x.a === pid) && ![...db.sessions.values()].some(x => x.a === pid), "delete: the account, its identities and all its sessions are gone");
+ok(!db.grownups.has("parent@example.com") && db.rows.has(ID), "delete: the Stay in touch row with the same email is gone, the family copy stays");
+ok((await ac("/auth/me", { s: parent2.j.s })).n === 401, "delete: the other device's session is 401 now");
+ok(db.accounts.size === 3 && [...db.accounts.values()].every(a => a.m !== "parent@example.com"), "delete: other accounts are untouched");
+
+// Nightly job
+db.states.clear();
+f = await begin();
+db.states.get(await sha("loopy-state:" + f.state)).e = Date.now() - 1;
+const oldId = [...db.accounts].find(([, a]) => a.m === "other@example.com")[0];
+db.accounts.get(oldId).t = Date.now() - 731 * 86400000;
+db.sessions.set("expired", { a: oldId, e: Date.now() - 1 });
+await worker.scheduled({}, aenv);
+ok(db.states.size === 0 && !db.sessions.has("expired"), "the daily job deletes expired sign-ins and sessions");
+ok(!db.accounts.has(oldId) && ![...db.identities.values()].some(x => x.a === oldId) && ![...db.sessions.values()].some(x => x.a === oldId), "the daily job deletes accounts not signed in for 2 years, with their identities and sessions");
+ok(db.accounts.size === 2, "the daily job keeps newer accounts");
+
+// Caps
+for (let i = 0; i < 1000; i++) db.states.set("fill" + i, { c: "c" + i, b: "", p: "google", r: HOME, l: "en", v: "", n: "", a: null, e: Date.now() + 60000 });
+f = await begin();
+ok(f.r.status === 302 && f.r.headers.get("Location") === HOME + "#signin=wait" && db.states.size === 1000, "start: 1000 sign-ins waiting: a short wait note, nothing stored");
+db.states.clear();
+
+// CORS and the rate limit
+r = await ac("/auth/me", { s: newV() });
+ok(r.h.get("Access-Control-Allow-Origin") === ORIGIN, "auth: the loopy site may read the answer");
+const evil = await worker.fetch(new Request("https://sync.test/auth/me", { method: "POST", body: JSON.stringify({ s: newV() }), headers: { Origin: "https://evil.example" } }), aenv);
+ok(!evil.headers.get("Access-Control-Allow-Origin"), "auth: another site may not read the answer");
+const authLimited = { ...aenv, LIMIT: limiter(100), LIMIT_AUTH: limiter(3), LIMIT_MAIL: limiter(100) };
+const startFrom = async ip => (await worker.fetch(new Request("https://sync.test/auth/google/start?c=" + "A".repeat(43) + "&r=" + encodeURIComponent(HOME),
+  { headers: { Origin: ORIGIN, "CF-Connecting-IP": ip } }), authLimited));
+codes = [];
+let lastLoc = "";
+for (let i = 0; i < 4; i++) { const x = await startFrom("9.9.9.9"); codes.push(x.status); lastLoc = x.headers.get("Location") || ""; }
+ok(codes.join() === "302,302,302,302" && lastLoc === HOME + "#signin=wait", "the 4th sign-in start in a minute from one address goes home with a wait note (" + codes.join() + ")");
+const cb = await worker.fetch(new Request("https://sync.test/auth/google/callback?state=x", { headers: { "CF-Connecting-IP": "9.9.9.9" } }), authLimited);
+const post429 = await worker.fetch(new Request("https://sync.test/auth/me", { method: "POST", body: "{}", headers: { "CF-Connecting-IP": "9.9.9.9" } }), authLimited);
+ok(cb.status === 429 && post429.status === 429, "other /auth requests over the limit get 429");
+ok(authLimited.LIMIT_AUTH.seen.get("9.9.9.9") === 6 && authLimited.LIMIT.seen.size === 0 && authLimited.LIMIT_MAIL.seen.size === 0, "/auth is counted apart from the copies and the emails");
+globalThis.fetch = realFetch;
 
 console.log(fails ? `${fails} failed` : "All sync server tests pass.");
 process.exit(fails ? 1 : 0);

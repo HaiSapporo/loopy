@@ -1,8 +1,8 @@
 // A small stand-in for Cloudflare D1, with just the queries sync/worker.js makes, for the tests
-// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats and grownups.
+// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats, grownups, and for sign-in accounts, identities, sessions and states.
 // One fake stands in for both databases (DB and GROWNUPS).
 export function fakeD1() {
-  const rows = new Map(), stats = new Map(), grownups = new Map();
+  const rows = new Map(), stats = new Map(), grownups = new Map(), accounts = new Map(), identities = new Map(), sessions = new Map(), states = new Map();
   const run = (sql, a) => {
     if (/^SELECT e, b FROM families WHERE id = \?$/.test(sql)) { const r = rows.get(a[0]); return { first: r ? { e: r.e, b: r.b } : null }; }
     if (/^SELECT e, k, t FROM families WHERE id = \?$/.test(sql)) { const r = rows.get(a[0]); return { first: r ? { e: r.e, k: r.k, t: r.t } : null }; }
@@ -38,10 +38,51 @@ export function fakeD1() {
       grownups.set(a[0], { k: a[1], l: a[2], t: a[3], f: a[4] }); return { changes: 1 };
     }
     if (/^DELETE FROM grownups WHERE t < \?$/.test(sql)) { let n = 0; for (const [m, r] of grownups) if (r.t < a[0]) { grownups.delete(m); n++; } return { changes: n }; }
+    if (/^DELETE FROM grownups WHERE m = \?$/.test(sql)) { return { changes: grownups.delete(a[0]) ? 1 : 0 }; }
+    if (/^UPDATE accounts SET f = NULL WHERE f = \?$/.test(sql)) { let n = 0; for (const r of accounts.values()) if (r.f === a[0]) { r.f = null; n++; } return { changes: n }; }
+    if (/^SELECT COUNT\(\*\) AS n FROM signin_state WHERE e > \?$/.test(sql)) return { first: { n: [...states.values()].filter(r => r.e > a[0]).length } };
+    if (/^INSERT INTO signin_state \(h, c, b, p, r, l, v, n, a, e\) VALUES \(\?, \?, \?, \?, \?, \?, \?, \?, NULL, \?\)$/.test(sql)) {
+      if (states.has(a[0]) || [...states.values()].some(r => r.c === a[1])) throw new Error("UNIQUE constraint failed: signin_state");
+      states.set(a[0], { c: a[1], b: a[2], p: a[3], r: a[4], l: a[5], v: a[6], n: a[7], a: null, e: a[8] }); return { changes: 1 };
+    }
+    if (/^SELECT b, p, r, l, v, n, a, e FROM signin_state WHERE h = \?$/.test(sql)) { const r = states.get(a[0]); return { first: r ? { b: r.b, p: r.p, r: r.r, l: r.l, v: r.v, n: r.n, a: r.a, e: r.e } : null }; }
+    if (/^SELECT h, p, a, e FROM signin_state WHERE c = \?$/.test(sql)) { for (const [h, r] of states) if (r.c === a[0]) return { first: { h, p: r.p, a: r.a, e: r.e } }; return { first: null }; }
+    if (/^DELETE FROM signin_state WHERE h = \?$/.test(sql)) { return { changes: states.delete(a[0]) ? 1 : 0 }; }
+    if (/^DELETE FROM signin_state WHERE h = \? AND a = \?$/.test(sql)) { const r = states.get(a[0]); const hit = r && r.a === a[1]; if (hit) states.delete(a[0]); return { changes: hit ? 1 : 0 }; }
+    if (/^UPDATE signin_state SET a = '' WHERE h = \? AND a IS NULL AND e > \?$/.test(sql)) { const r = states.get(a[0]); const hit = r && r.a === null && r.e > a[1]; if (hit) r.a = ""; return { changes: hit ? 1 : 0 }; }
+    if (/^UPDATE signin_state SET a = \? WHERE h = \? AND a = ''$/.test(sql)) { const r = states.get(a[1]); const hit = r && r.a === ""; if (hit) r.a = a[0]; return { changes: hit ? 1 : 0 }; }
+    if (/^DELETE FROM signin_state WHERE a = \?$/.test(sql)) { let n = 0; for (const [h, r] of states) if (r.a === a[0]) { states.delete(h); n++; } return { changes: n }; }
+    if (/^DELETE FROM signin_state WHERE e < \?$/.test(sql)) { let n = 0; for (const [h, r] of states) if (r.e < a[0]) { states.delete(h); n++; } return { changes: n }; }
+    if (/^SELECT a FROM identities WHERE p = \? AND u = \?$/.test(sql)) { const r = identities.get(a[0] + "|" + a[1]); return { first: r ? { a: r.a } : null }; }
+    if (/^SELECT p FROM identities WHERE a = \?$/.test(sql)) { for (const [k, r] of identities) if (r.a === a[0]) return { first: { p: k.split("|")[0] } }; return { first: null }; }
+    if (/^INSERT INTO identities \(p, u, a, t\) VALUES \(\?, \?, \?, \?\) ON CONFLICT\(p, u\) DO UPDATE SET a = excluded.a, t = excluded.t$/.test(sql)) { identities.set(a[0] + "|" + a[1], { a: a[2], t: a[3] }); return { changes: 1 }; }
+    if (/^DELETE FROM identities WHERE a = \?$/.test(sql)) { let n = 0; for (const [k, r] of identities) if (r.a === a[0]) { identities.delete(k); n++; } return { changes: n }; }
+    if (/^SELECT id, m, t, f FROM accounts WHERE id = \?$/.test(sql)) { const r = accounts.get(a[0]); return { first: r ? { id: a[0], m: r.m, t: r.t, f: r.f } : null }; }
+    if (/^SELECT id, m, t, f FROM accounts WHERE m = \?$/.test(sql)) { for (const [id, r] of accounts) if (r.m === a[0]) return { first: { id, m: r.m, t: r.t, f: r.f } }; return { first: null }; }
+    if (/^SELECT COUNT\(\*\) AS n FROM accounts$/.test(sql)) return { first: { n: accounts.size } };
+    if (/^INSERT INTO accounts \(id, m, l, f, c, t\) VALUES \(\?, \?, \?, NULL, \?, \?\)$/.test(sql)) {
+      if (accounts.has(a[0]) || [...accounts.values()].some(r => r.m === a[1])) throw new Error("UNIQUE constraint failed: accounts.m");
+      accounts.set(a[0], { m: a[1], l: a[2], f: null, c: a[3], t: a[4] }); return { changes: 1 };
+    }
+    if (/^UPDATE accounts SET t = \?, l = \? WHERE id = \?$/.test(sql)) { const r = accounts.get(a[2]); if (!r) return { changes: 0 }; Object.assign(r, { t: a[0], l: a[1] }); return { changes: 1 }; }
+    if (/^UPDATE accounts SET m = \? WHERE id = \?$/.test(sql)) {
+      const r = accounts.get(a[1]); if (!r) return { changes: 0 };
+      if ([...accounts.values()].some(x => x.m === a[0])) throw new Error("UNIQUE constraint failed: accounts.m");
+      r.m = a[0]; return { changes: 1 };
+    }
+    if (/^UPDATE accounts SET f = \? WHERE id = \?$/.test(sql)) { const r = accounts.get(a[1]); if (!r) return { changes: 0 }; r.f = a[0]; return { changes: 1 }; }
+    if (/^SELECT id FROM accounts WHERE t < \?$/.test(sql)) { return { all: [...accounts].filter(([, r]) => r.t < a[0]).map(([id]) => ({ id })) }; }
+    if (/^DELETE FROM accounts WHERE id = \?$/.test(sql)) { return { changes: accounts.delete(a[0]) ? 1 : 0 }; }
+    if (/^INSERT INTO sessions \(h, a, e\) VALUES \(\?, \?, \?\)$/.test(sql)) { sessions.set(a[0], { a: a[1], e: a[2] }); return { changes: 1 }; }
+    if (/^SELECT a, e FROM sessions WHERE h = \?$/.test(sql)) { const r = sessions.get(a[0]); return { first: r ? { a: r.a, e: r.e } : null }; }
+    if (/^SELECT h FROM sessions WHERE a = \? ORDER BY e DESC$/.test(sql)) { return { all: [...sessions].filter(([, r]) => r.a === a[0]).sort((x, y) => y[1].e - x[1].e).map(([h]) => ({ h })) }; }
+    if (/^DELETE FROM sessions WHERE h = \?$/.test(sql)) { return { changes: sessions.delete(a[0]) ? 1 : 0 }; }
+    if (/^DELETE FROM sessions WHERE a = \?$/.test(sql)) { let n = 0; for (const [h, r] of sessions) if (r.a === a[0]) { sessions.delete(h); n++; } return { changes: n }; }
+    if (/^DELETE FROM sessions WHERE e < \?$/.test(sql)) { let n = 0; for (const [h, r] of sessions) if (r.e < a[0]) { sessions.delete(h); n++; } return { changes: n }; }
     throw new Error("fake D1 does not know: " + sql);
   };
   return {
-    rows, stats, grownups,
+    rows, stats, grownups, accounts, identities, sessions, states,
     prepare(sql) {
       let args = [];
       const q = {
@@ -51,6 +92,8 @@ export function fakeD1() {
         async run() { const r = run(sql, args); return { meta: { changes: r.changes ?? 0 } }; }
       };
       return q;
-    }
+    },
+    // D1's batch: the statements one after the other (a stand-in; the real one is one transaction).
+    async batch(list) { const out = []; for (const q of list) out.push(await q.run()); return out; }
   };
 }

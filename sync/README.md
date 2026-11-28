@@ -20,6 +20,30 @@ A grown-up can leave their email in ⚙ Settings on the home page (above Family 
 
 **Linked to the family, on request** (issue #169). With Family sync on, the Stay in touch part shows a second tick box, **Also link my email to our Family sync**. Ticked, the save carries the family id (`f`) and the family's write key (`w`, checked against the family row, so only a device in that family can link to it), and the row keeps the id in the `f` column, so the owner can see which locked family copy goes with which email (`tools/sync-families.mjs` prints the family's 6-letter handle next to the email). The copy stays locked, so that still tells nothing about stars or names. A save without the tick sets `f` back to NULL, and so does deleting the family copy (`POST /f/<id>?del=1`) or the nightly job when a copy expires. The tick box is not shown while sync is off. The column was added after the table existed: the deploy job runs `grownups-link.sql` once when it is missing.
 
+## Sign in with Google
+
+A grown-up can also sign in with Google (issue #376). The Worker runs the whole sign-in (`auth.js`), so no loopy page loads anything from Google and the pages still talk only to loopy. An account is a checked email, the language, when they last signed in and, if they tick it, the family link. It lives in the same EU database (`loopy-grownups`), in four tables made by `accounts.sql`: `accounts`, `identities` (provider and the provider's user number), `sessions` and `signin_state`. No name, no picture and no Google token is kept. The accounts **extend** the Stay in touch list: signing in changes no `grownups` row. **Delete my account** removes the account, its identities and sessions, and the `grownups` row with the same email (Google proved who owns it). The family copy is not touched.
+
+How a sign-in goes:
+
+1. The page makes a secret `v` and keeps it on the device. It sends only `c`, the hash of `v`, to `GET /auth/google/start?c=&r=&l=`. `r` must be exactly one entry of `HOMES` in `wrangler.toml`, so nothing can be sent to another address. The Worker stores the one-time values (as hashes) for 10 minutes, sets the short cookie `__Host-signin` (HttpOnly, Secure, SameSite=Lax) and goes to Google.
+2. Google comes back to `GET /auth/google/callback`. The Worker needs the cookie (so a sign-in link sent to someone else signs nobody in), claims the state once, trades the code for the ID token server to server with the client secret and the PKCE verifier, and checks `iss`, `aud`, `azp`, `exp`, the nonce and that Google checked the email. Then it goes to `<home>#signin=done` (or `no`, `mail`, `err`, `wait`, `off`): a status word, never a secret.
+3. The page trades `v` for a session at `POST /auth/session`. That works once. `409` means the grown-up is still at Google. The session token is only in the device's storage, 90 days, and the server keeps its hash. No secret is ever in a URL or in history.
+
+Without `GOOGLE_CLIENT_ID` or the secret `GOOGLE_CLIENT_SECRET` the start goes to `#signin=off` and nothing else changes. Without the `GROWNUPS` database every `/auth` answer is `503`. The nightly job deletes finished sign-in rows, old sessions and accounts with no sign-in for 2 years; deleting a family copy, and the job when a copy expires, clear an account's family link (`accounts.f`).
+
+To add Google (the repo owner): in the Google Cloud console make a Web application client with the redirect `https://loopy-sync.loopy-1e2.workers.dev/auth/google/callback`, put its **Client ID** in `GOOGLE_CLIENT_ID` in `wrangler.toml` (a var set only in the dashboard is overwritten by the next deploy), and add the **Client secret** as the Worker secret `GOOGLE_CLIENT_SECRET` in the Cloudflare dashboard, before the merge. Never write the secret in the repo or a chat. Keep Workers logs off: the callback address carries `state`. A later provider is one more entry in `PROVIDERS` in `auth.js`, with its own `emailOk`.
+
+To read the list, one line per email, accounts first (**checked**) and the typed rows after them. In **loopy-grownups**, Console:
+
+```sql
+SELECT m AS email, l AS lang, substr(f, 1, 6) AS family, datetime(t / 1000, 'unixepoch') AS signed_in, 'checked' AS how FROM accounts
+UNION ALL
+SELECT m, l, substr(f, 1, 6), datetime(t / 1000, 'unixepoch'), 'typed' FROM grownups WHERE m NOT IN (SELECT m FROM accounts)
+ORDER BY 4 DESC;
+SELECT (SELECT COUNT(*) FROM accounts) AS signed_in, (SELECT COUNT(*) FROM grownups) AS typed;
+```
+
 To read the list: Cloudflare dashboard, **Storage & Databases**, **D1**, **loopy-grownups**, **Console**:
 
 ```sql
@@ -61,6 +85,12 @@ Four ways, all counts only on GitHub. Nobody can see who: the server has no name
 | `GET /stats` | The last 90 nightly rows of counts: `[{day, families, active7, active30, bytes}]` |
 | any, too often | `429` after 60 requests a minute from one address (6 a minute for `POST /g`). A family copy keeps everything on the device and tries again later. A Stay in touch save is not kept; the page says to wait a moment and tap Save again. See **Free plan limits** |
 | `POST /g` with `{m, l, k, f?, w?}` | Saves a grown-up's email `m` with language `l` and remove key `k`; `f` (the family id, 32 hex) with `w` (the family's write key) only when the grown-up ticked **Also link my email to our Family sync**, and a save without `f` drops an earlier link. `200 {}`. `400` not an email or not a family id. `403` no family with that id, or `w` is not its write key. `429` the same device saved it less than 10 seconds ago. `503` no emails database. An email already on the list keeps its first key: a save with another key changes nothing and still answers `200`, so nobody can take a row over or find out who is on the list |
+| `GET /auth/google/start?c=&r=&l=` | `302` to Google (and the short cookie). `400` when `c` is not 43 characters or `r` is not in `HOMES`. `404` unknown provider. `302` to `#signin=off` when the client id or secret is missing, `#signin=wait` when too many are waiting or the limit is hit. `503` no accounts database |
+| `GET /auth/google/callback?code=&state=` | `303` to `r#signin=done`, `no`, `mail` (Google could not confirm the email) or `err`. Needs the cookie set at the start |
+| `POST /auth/session` with `{v}` | `200 {p, s, m, t, f}` once: provider, session token, email, last sign-in, family id or `null`. `409` still at Google. `404` unknown, used or expired |
+| `POST /auth/me` with `{s}`, `{s, f, w}` or `{s, f: ""}` | `200 {p, m, t, f}`. A family link needs the family's write key `w`: `403` when wrong. `401` unknown or expired session |
+| `POST /auth/out` with `{s}` | `200`. Signs out that one session |
+| `POST /auth/delete` with `{s}` | `200`. Deletes the account, its identities and sessions and the `grownups` row with the same email. `401` bad session |
 | `POST /g?del=1` with `{m, k}` | Deletes that email. `200` deleted. `404` no row with this email and this key: unknown, or saved first from another device (the same answer for both, on purpose) |
 
 Requests are plain `GET` and `POST` with `text/plain`, so the browser sends them without an extra check first (no CORS preflight). Only the pages in `ORIGINS` (`wrangler.toml`) may read the answers. A copy is at most 70 KB. The server keeps a hash of the write key, never the key.
@@ -72,12 +102,14 @@ Requests are plain `GET` and `POST` with `text/plain`, so the browser sends them
 | `worker.js` | The server |
 | `schema.sql` | The tables `families` and `stats` in `loopy-sync` |
 | `grownups.sql` | The table `grownups` in `loopy-grownups` (EU) |
+| `accounts.sql` | The tables `accounts`, `identities`, `sessions` and `signin_state` in `loopy-grownups` (EU): Sign in with Google. Only `IF NOT EXISTS`, so the deploy job runs it every time |
+| `auth.js` | Sign in with Google: the routes under `/auth/`, the list of providers and the nightly clean-up |
 | `grownups-link.sql` | Adds the `f` column (the linked family id) to a `grownups` table made before it existed; the deploy job runs it once when the column is missing |
 | `wrangler.toml` | Cloudflare settings. `DATABASE_ID` and `GROWNUPS_ID` are filled in by the deploy job |
 | `package.json`, `package-lock.json` | wrangler, the deploy tool, pinned to one exact version with every package it needs. The deploy job and the Monday usage job install it with `npm ci --prefix sync --ignore-scripts`; Dependabot proposes updates after a 7-day wait, and a major version waits for a person |
 | `test.mjs`, `fake-d1.mjs` | Tests with a stand-in database: `node sync/test.mjs` (CI runs it on every change) |
 | `../tools/sync-usage.mjs` | The Monday report the **Family sync usage** job posts to the **Family sync and grown-ups** issue (counts only); `../tools/sync-usage.test.mjs` tests it |
-| `../tools/sync-families.mjs` | One row per family and the Stay in touch list, for the owner's own screen |
+| `../tools/sync-families.mjs` | One row per family and the Stay in touch list (signed-in grown-ups first, marked checked), for the owner's own screen |
 | `../tools/sync-d1.mjs` | The D1 query helper both scripts share |
 
 The browser side is `src/loopy-sync.js` and the Family sync part of ⚙ Settings in `index.html`. `tools/e2e/sync.mjs` tests both with this server and two browser profiles.
@@ -86,7 +118,7 @@ The browser side is `src/loopy-sync.js` and the Family sync part of ⚙ Settings
 
 Cloudflare's free plan allows 100,000 requests a day, and D1 allows 100,000 saves and 5 million reads a day with 5 GB of space. A family that plays every day uses a few dozen requests. So the free plan covers thousands of families.
 
-One address may make 60 requests a minute (6 a minute to Stay in touch); past that the server answers `429` until the minute is over (`[[ratelimits]]` in `wrangler.toml`, Cloudflare's rate-limiting binding, free). A family's devices on one Wi-Fi use a few a minute, so they never see it. A flood from one computer is cut to 60 database requests a minute, or 6 new rows a minute in the Stay in touch list. The requests under the limit still go through, and a missing or failing binding lets everything through (`tooMany` returns false then), so the limit slows a flood down rather than stopping it. The check runs inside the Worker, so each `429` still counts as one of the day's 100,000 Worker requests; keeping a flood off that allowance needs a rule in front of the Worker, which Cloudflare offers for a domain of its own (planned with loopykids.de). The count is per Cloudflare location, so it is roughly 60, not exact. A family copy that gets a `429` stays in the browser and the device tries again later (`src/loopy-sync.js` treats it like a short outage). Turn off everywhere keeps the code and keys until the server answers `200` or `404`, so after a `429` the page says to try again in a moment. A Stay in touch email that gets a `429` is not saved; the page asks to wait a moment and tap Save again.
+One address may make 60 requests a minute (6 a minute to Stay in touch, 20 a minute to `/auth`, `LIMIT_AUTH`); past that the server answers `429` until the minute is over (`[[ratelimits]]` in `wrangler.toml`, Cloudflare's rate-limiting binding, free). A family's devices on one Wi-Fi use a few a minute, so they never see it. A flood from one computer is cut to 60 database requests a minute, or 6 new rows a minute in the Stay in touch list. The requests under the limit still go through, and a missing or failing binding lets everything through (`tooMany` returns false then), so the limit slows a flood down rather than stopping it. The check runs inside the Worker, so each `429` still counts as one of the day's 100,000 Worker requests; keeping a flood off that allowance needs a rule in front of the Worker, which Cloudflare offers for a domain of its own (planned with loopykids.de). The count is per Cloudflare location, so it is roughly 60, not exact. A family copy that gets a `429` stays in the browser and the device tries again later (`src/loopy-sync.js` treats it like a short outage). Turn off everywhere keeps the code and keys until the server answers `200` or `404`, so after a `429` the page says to try again in a moment. A Stay in touch email that gets a `429` is not saved; the page asks to wait a moment and tap Save again.
 
 ## Set it up (the repo owner, once)
 
@@ -95,7 +127,7 @@ One address may make 60 requests a minute (6 a minute to Stay in touch); past th
 3. Make an API token with only what the deploy needs: profile icon, **My Profile**, **API Tokens**, **Create Token**, **Create Custom Token**. Add three **Account** permissions: **Workers Scripts: Edit**, **D1: Edit** and **Account Settings: Read**. Under Account Resources include only your account. Add no zone permissions and no IP filter (GitHub's runners change address). **Continue to summary**, **Create Token**, and copy it.
 4. Copy the **Account ID** from the right side of the Workers & Pages overview.
 5. In GitHub: **Settings**, **Secrets and variables**, **Actions**, **New repository secret**. Add `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-6. Run the **Family sync server** workflow (Actions tab, **Run workflow**), or push a change to `sync/`. It makes the `loopy-sync` database the first time (and `loopy-grownups` in the EU), sets up their tables and deploys the server.
+6. Run the **Family sync server** workflow (Actions tab, **Run workflow**), or push a change to `sync/`. It makes the `loopy-sync` database the first time (and `loopy-grownups` in the EU), sets up their tables (`accounts.sql` runs on every deploy) and deploys the server.
 7. Turn it on in the site: set `Loopy.syncHost = "loopy-sync.<name>.workers.dev";` in `src/loopy.js`, then run `python3 tools/build.py` and `python3 tools/csp.py`. The page policy now allows that one address. Until this step, the site shows nothing about Family sync and sends nothing. Done for loopy on 22 Oct 2026: the server is `loopy-sync.loopy-1e2.workers.dev`.
 
 ## Try it on your computer
@@ -105,6 +137,7 @@ npm ci --prefix sync --ignore-scripts     # once: wrangler, the exact version fr
 cd sync
 node_modules/.bin/wrangler d1 execute loopy-sync --local --file schema.sql
 node_modules/.bin/wrangler d1 execute loopy-grownups --local --file grownups.sql
+node_modules/.bin/wrangler d1 execute loopy-grownups --local --file accounts.sql
 node_modules/.bin/wrangler d1 execute loopy-grownups --local --command "SELECT f FROM grownups LIMIT 0" > /dev/null 2>&1 \
   || node_modules/.bin/wrangler d1 execute loopy-grownups --local --file grownups-link.sql   # a local table from before the f column
 node_modules/.bin/wrangler dev --local

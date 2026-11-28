@@ -1,0 +1,267 @@
+// "Sign in with Google" for grown-ups, run by the Family sync Worker (sync/worker.js calls this for /auth/*).
+// The Worker does the whole OpenID Connect flow, so no loopy page loads anything from Google. An account is a
+// checked email (plus an optional family link) in the GROWNUPS database (EU). See sync/README.md.
+//
+//   GET  /auth/<p>/start?c=&r=&l=   c: challenge, the hash of a secret v the page keeps. r: where to return (must be
+//                                   one entry of HOMES). l: en or de. 302 to the provider and a short cookie
+//   GET  /auth/<p>/callback         from the provider: checks state, cookie and ID token, then 303 to
+//                                   r#signin=done|no|mail|err (a status word, never a secret)
+//   POST /auth/session {v}          the page trades v for a session, once: 200 {p,s,m,t,f}, 409 still at the
+//                                   provider, 404 unknown, used or expired
+//   POST /auth/me {s} | {s,f,w} | {s,f:""}   200 {p,m,t,f}; link or unlink the family (needs its write key)
+//   POST /auth/out {s}              sign out this one session
+//   POST /auth/delete {s}           delete the account, its identities and sessions, and the Stay in touch row
+//                                   with the same email (the provider proved who owns it)
+//
+// Why the extra steps: no secret is ever in a URL (v is traded at POST /auth/session), and the short
+// __Host-signin cookie set at /start and required at /callback stops someone else's sign-in link from
+// signing a parent in to the attacker's session.
+// The client secret is the Worker secret GOOGLE_CLIENT_SECRET; the client id is the var GOOGLE_CLIENT_ID.
+// A provider is on only when both are set. The ID token comes straight from the token endpoint over TLS,
+// so its signature is not checked (OpenID Connect Core 3.1.3.7); iss, aud, azp, exp and nonce are. Neither
+// token is stored or logged.
+
+const ID = /^[0-9a-f]{32}$/;
+const KEY = /^[A-Za-z0-9_-]{43}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MAX_MAIL = 254;
+const MAX_SUB = 255;
+const MAX_ACCOUNTS = 50000;
+const MAX_WAITING = 1000;          // sign-ins on their way at once
+const MAX_SESSIONS = 10;           // newest sessions kept per account
+const STATE_MS = 10 * 60 * 1000;
+const SESSION_MS = 90 * 86400000;
+const KEEP_ACCOUNT_DAYS = 730;     // an account is deleted 2 years after its last sign-in
+const COOKIE = "__Host-signin";
+
+// A provider is one entry. emailOk says whether the provider has checked the email: an account is linked by
+// email only when it did (Microsoft's email claim is not verified by default, so it needs its own emailOk).
+const PROVIDERS = {
+  google: {
+    auth: "https://accounts.google.com/o/oauth2/v2/auth",
+    token: "https://oauth2.googleapis.com/token",
+    iss: ["https://accounts.google.com", "accounts.google.com"],
+    id: env => String(env.GOOGLE_CLIENT_ID || ""),
+    secret: env => String(env.GOOGLE_CLIENT_SECRET || ""),
+    emailOk: c => c.email_verified === true || c.email_verified === "true"
+  }
+};
+
+export async function sha(text) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, "0")).join("").slice(0, 32);
+}
+const b64 = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const rand = n => b64(crypto.getRandomValues(new Uint8Array(n)));
+const challenge = async v => b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))));
+const homes = env => String(env.HOMES || "").split(",").map(s => s.trim()).filter(Boolean);
+const cookie = (value, age) => COOKIE + "=" + value + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=" + age;
+
+function claimsOf(idToken) {
+  try {
+    const p = String(idToken).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(p + "=".repeat((4 - p.length % 4) % 4));
+    const j = JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, ch => ch.charCodeAt(0))));
+    return j && typeof j === "object" ? j : null;
+  } catch (e) { return null; }
+}
+
+// Too many requests from one address. For the sign-in start the grown-up lands back on the page with a
+// short "wait" note instead of a bare error.
+export function busy(env, url, head, send) {
+  const h = homes(env);
+  if (!/^\/auth\/[^/]+\/start$/.test(url.pathname) || !h.length) return send(429);
+  return new Response(null, { status: 302, headers: { ...head, Location: h[0] + "#signin=wait" } });
+}
+
+export async function auth(req, url, env, head, send) {
+  const db = env.GROWNUPS;
+  if (!db) return send(503);
+  const go = (status, loc, setCookie) => new Response(null,
+    { status, headers: { ...head, Location: loc, ...(setCookie ? { "Set-Cookie": setCookie } : {}) } });
+  const text = (status, msg) => new Response(msg, { status, headers: { ...head, "Content-Type": "text/plain" } });
+  const parts = url.pathname.split("/");   // "", "auth", ...
+  const home = homes(env);
+
+  if (parts.length === 4 && (parts[3] === "start" || parts[3] === "callback")) {
+    const prov = PROVIDERS[parts[2]];
+    if (!prov) return send(404);
+    if (req.method !== "GET") return send(405);
+    return parts[3] === "start" ? start(parts[2], prov) : callback(parts[2], prov);
+  }
+  if (parts.length === 3 && (parts[2] === "session" || parts[2] === "me" || parts[2] === "out" || parts[2] === "delete")) {
+    if (req.method !== "POST") return send(405);
+    return post(parts[2]);
+  }
+  return send(404);
+
+  async function start(p, prov) {
+    const c = url.searchParams.get("c") || "", r = url.searchParams.get("r") || "";
+    const l = url.searchParams.get("l") === "de" ? "de" : "en";
+    if (!KEY.test(c)) return text(400, "Bad request");
+    if (!home.includes(r)) return text(400, "Bad request");   // never a redirect to an unlisted address
+    const clientId = prov.id(env), secret = prov.secret(env);
+    if (!clientId || !secret) return go(302, r + "#signin=off");
+    const now = Date.now();
+    const waiting = await db.prepare("SELECT COUNT(*) AS n FROM signin_state WHERE e > ?").bind(now).first();
+    if (waiting && waiting.n >= MAX_WAITING) return go(302, home[0] + "#signin=wait");
+    const state = rand(32), nonce = rand(32), verifier = rand(32), mine = rand(32);
+    try {
+      await db.prepare("INSERT INTO signin_state (h, c, b, p, r, l, v, n, a, e) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)")
+        .bind(await sha("loopy-state:" + state), c, await sha("loopy-cookie:" + mine), p, r, l, verifier, nonce, now + STATE_MS).run();
+    } catch (e) { return go(302, home[0] + "#signin=err"); }   // the same challenge twice
+    const q = new URLSearchParams({
+      client_id: clientId, redirect_uri: url.origin + "/auth/" + p + "/callback", response_type: "code",
+      scope: "openid email", state, nonce, code_challenge: await challenge(verifier), code_challenge_method: "S256",
+      prompt: "select_account", hl: l
+    });
+    return go(302, prov.auth + "?" + q.toString(), cookie(mine, 600));
+  }
+
+  async function callback(p, prov) {
+    const clear = cookie("", 0);
+    const fail = (status, r, word) => go(status, (r || home[0] || "") + "#signin=" + word, clear);
+    if (!home.length) return text(400, "Bad request");
+    const state = url.searchParams.get("state") || "";
+    const mine = /(?:^|;\s*)__Host-signin=([A-Za-z0-9_-]+)/.exec(req.headers.get("Cookie") || "");
+    if (!KEY.test(state) || !mine) return fail(303, "", "err");
+    const h = await sha("loopy-state:" + state);
+    const row = await db.prepare("SELECT b, p, r, l, v, n, a, e FROM signin_state WHERE h = ?").bind(h).first();
+    if (!row || row.p !== p || row.e < Date.now() || row.a !== null || row.b !== await sha("loopy-cookie:" + mine[1])) return fail(303, "", "err");
+    const done = async word => { await db.prepare("DELETE FROM signin_state WHERE h = ?").bind(h).run(); return fail(303, row.r, word); };
+    const err = url.searchParams.get("error");
+    if (err) return done(err === "access_denied" ? "no" : "err");
+    const code = url.searchParams.get("code") || "";
+    if (!code || code.length > 2000) return done("err");
+    // Claim the row before the token call, so one state is used once.
+    const claim = await db.prepare("UPDATE signin_state SET a = '' WHERE h = ? AND a IS NULL AND e > ?").bind(h, Date.now()).run();
+    if (!claim.meta || claim.meta.changes !== 1) return fail(303, "", "err");
+    try {
+      const clientId = prov.id(env), secret = prov.secret(env);
+      if (!clientId || !secret) return done("off");
+      const res = await fetch(prov.token, {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ code, client_id: clientId, client_secret: secret, redirect_uri: url.origin + "/auth/" + p + "/callback",
+          grant_type: "authorization_code", code_verifier: row.v }).toString()
+      });
+      if (!res.ok) return done("err");
+      const tok = await res.json();
+      const c = tok && typeof tok.id_token === "string" ? claimsOf(tok.id_token) : null;
+      const now = Date.now();
+      if (!c || !prov.iss.includes(c.iss) || c.nonce !== row.n) return done("err");
+      if (!(c.aud === clientId || (Array.isArray(c.aud) && c.aud.includes(clientId)))) return done("err");
+      if (c.azp !== undefined && c.azp !== clientId) return done("err");
+      if (typeof c.exp !== "number" || c.exp * 1000 <= now) return done("err");
+      if (typeof c.sub !== "string" || !c.sub || c.sub.length > MAX_SUB) return done("err");
+      const m = typeof c.email === "string" ? c.email.trim().toLowerCase() : "";
+      if (!m || m.length > MAX_MAIL || !EMAIL.test(m)) return done("mail");
+      if (!prov.emailOk(c)) return done("mail");
+
+      let acc = null;
+      const idn = await db.prepare("SELECT a FROM identities WHERE p = ? AND u = ?").bind(p, c.sub).first();
+      if (idn) acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE id = ?").bind(idn.a).first();
+      if (!acc && prov.emailOk(c)) acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE m = ?").bind(m).first();
+      if (acc) {
+        await db.prepare("UPDATE accounts SET t = ?, l = ? WHERE id = ?").bind(now, row.l, acc.id).run();
+        if (acc.m !== m) {
+          const taken = await db.prepare("SELECT id, m, t, f FROM accounts WHERE m = ?").bind(m).first();
+          if (!taken) await db.prepare("UPDATE accounts SET m = ? WHERE id = ?").bind(m, acc.id).run();
+        }
+      } else {
+        const n = await db.prepare("SELECT COUNT(*) AS n FROM accounts").first();
+        if (n && n.n >= MAX_ACCOUNTS) return done("err");
+        acc = { id: rand(16) };
+        await db.prepare("INSERT INTO accounts (id, m, l, f, c, t) VALUES (?, ?, ?, NULL, ?, ?)").bind(acc.id, m, row.l, now, now).run();
+      }
+      await db.prepare("INSERT INTO identities (p, u, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(p, u) DO UPDATE SET a = excluded.a, t = excluded.t")
+        .bind(p, c.sub, acc.id, now).run();
+      const set = await db.prepare("UPDATE signin_state SET a = ? WHERE h = ? AND a = ''").bind(acc.id, h).run();
+      if (!set.meta || set.meta.changes !== 1) return done("err");
+      return fail(303, row.r, "done");
+    } catch (e) { return done("err"); }
+  }
+
+  async function post(what) {
+    const len = Number(req.headers.get("Content-Length") || 0);
+    if (len > 2000) return send(413);
+    const raw = await req.text();
+    if (raw.length > 2000) return send(413);
+    let body;
+    try { body = JSON.parse(raw); } catch (e) { return send(400); }
+    if (!body || typeof body !== "object") return send(400);
+    const now = Date.now();
+
+    if (what === "session") {
+      if (typeof body.v !== "string" || !KEY.test(body.v)) return send(400);
+      const row = await db.prepare("SELECT h, p, a, e FROM signin_state WHERE c = ?").bind(await challenge(body.v)).first();
+      if (!row || row.e < now) return send(404);
+      if (!row.a) return send(409);   // still at the provider (or being checked)
+      // Delete first and check it: only one request can trade this v.
+      const del = await db.prepare("DELETE FROM signin_state WHERE h = ? AND a = ?").bind(row.h, row.a).run();
+      if (!del.meta || del.meta.changes !== 1) return send(404);
+      const acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE id = ?").bind(row.a).first();
+      if (!acc) return send(404);
+      const s = rand(32);
+      await db.prepare("INSERT INTO sessions (h, a, e) VALUES (?, ?, ?)").bind(await sha("loopy-session:" + s), acc.id, now + SESSION_MS).run();
+      const mine = await db.prepare("SELECT h FROM sessions WHERE a = ? ORDER BY e DESC").bind(acc.id).all();
+      const extra = (mine.results || []).slice(MAX_SESSIONS);
+      if (extra.length) await db.batch(extra.map(x => db.prepare("DELETE FROM sessions WHERE h = ?").bind(x.h)));
+      return send(200, { p: row.p, s, m: acc.m, t: acc.t, f: acc.f || null });
+    }
+
+    if (typeof body.s !== "string" || !KEY.test(body.s)) return send(400);
+    const sh = await sha("loopy-session:" + body.s);
+    if (what === "out") {
+      await db.prepare("DELETE FROM sessions WHERE h = ?").bind(sh).run();
+      return send(200, {});
+    }
+    const ses = await db.prepare("SELECT a, e FROM sessions WHERE h = ?").bind(sh).first();
+    const acc = ses && ses.e > now ? await db.prepare("SELECT id, m, t, f FROM accounts WHERE id = ?").bind(ses.a).first() : null;
+    if (!acc) {
+      if (ses) await db.prepare("DELETE FROM sessions WHERE h = ?").bind(sh).run();
+      return send(401);
+    }
+
+    if (what === "delete") {
+      await db.batch([
+        db.prepare("DELETE FROM sessions WHERE a = ?").bind(acc.id),
+        db.prepare("DELETE FROM identities WHERE a = ?").bind(acc.id),
+        db.prepare("DELETE FROM signin_state WHERE a = ?").bind(acc.id),
+        db.prepare("DELETE FROM grownups WHERE m = ?").bind(acc.m),
+        db.prepare("DELETE FROM accounts WHERE id = ?").bind(acc.id)
+      ]);
+      return send(200, {});
+    }
+
+    let f = acc.f || null;
+    if (body.f !== undefined) {
+      if (body.f === "") f = null;
+      else {
+        if (typeof body.f !== "string" || !ID.test(body.f) || typeof body.w !== "string" || !KEY.test(body.w)) return send(400);
+        // Only a device that holds the family's write key may link the account to that family (as /g does).
+        const fam = await env.DB.prepare("SELECT k FROM families WHERE id = ?").bind(body.f).first();
+        if (!fam || fam.k !== await sha("loopy-key:" + body.w)) return send(403);
+        f = body.f;
+      }
+      await db.prepare("UPDATE accounts SET f = ? WHERE id = ?").bind(f, acc.id).run();
+    }
+    const idn = await db.prepare("SELECT p FROM identities WHERE a = ?").bind(acc.id).first();
+    return send(200, { p: idn ? idn.p : "google", m: acc.m, t: acc.t, f });
+  }
+}
+
+// Once a day (called by the scheduled job in worker.js): expired sign-ins and sessions go, and accounts with
+// no sign-in for 2 years, with their identities and sessions.
+export async function nightly(db, now) {
+  await db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now).run();
+  await db.prepare("DELETE FROM sessions WHERE e < ?").bind(now).run();
+  const old = await db.prepare("SELECT id FROM accounts WHERE t < ?").bind(now - KEEP_ACCOUNT_DAYS * 86400000).all();
+  for (const a of old.results || []) {
+    await db.batch([
+      db.prepare("DELETE FROM sessions WHERE a = ?").bind(a.id),
+      db.prepare("DELETE FROM identities WHERE a = ?").bind(a.id),
+      db.prepare("DELETE FROM signin_state WHERE a = ?").bind(a.id),
+      db.prepare("DELETE FROM accounts WHERE id = ?").bind(a.id)
+    ]);
+  }
+}
