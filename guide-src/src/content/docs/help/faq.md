@@ -10,11 +10,11 @@ Short answers to the most common questions. The same questions are on loopy's ow
 
 ## Is loopy free?
 
-Yes. There are no ads, no sign-up and nothing to buy.
+Yes. There are no ads, no sign-up to play and nothing to buy.
 
 ## Does loopy collect data about my child?
 
-No. There are no accounts, no ads, no tracking and no analytics. Stars and settings stay in this browser on this device. Even the fonts come from the loopy site. The one exception is [Family sync](/loopy/guide/stars/family-sync/), if a grown-up turns it on. Its copy is locked on your device first, so the server can't read it. A grown-up can also leave their own email under **Stay in touch**; nothing about the child is in it. The server counts how many families use Family sync and how many grown-ups left an email. Those counts are posted on GitHub every Monday. Counts only, never who. See [Is it safe?](/loopy/guide/start/is-it-safe/) and the [privacy note](/loopy/privacy/).
+No. Children never need an account. There are no ads, no tracking and no analytics. Stars and settings stay in this browser on this device. Even the fonts come from the loopy site. The one exception is [Family sync](/loopy/guide/stars/family-sync/), if a grown-up turns it on. Its copy is locked on your device first, so the server can't read it. A grown-up can also leave their own email under **Grown-ups**, or sign in with Google; nothing about the child is in it. The server counts how many families use Family sync and how many grown-ups left an email. Those counts are posted on GitHub every Monday. Counts only, never who. See [Is it safe?](/loopy/guide/start/is-it-safe/) and the [privacy note](/loopy/privacy/).
 
 ## Which ages is loopy for?
 
@@ -42,7 +42,7 @@ Yes, with Family sync. As long as no family code is set, the home page shows a r
 
 ## Can I hear about new games?
 
-Yes. In ⚙ Settings on the home page, under **Stay in touch**, type your email, tick the box and tap **Save**. Only grown-ups. loopy keeps the email, your language and the time, and **Remove** deletes it. With Family sync on, you can also tick **Also link my email to our Family sync**. Then your family id is kept next to the email too, so loopy's maker can see which family copy goes with your email. Nothing else is kept. See [Settings on the home page](/loopy/guide/settings/home-settings/).
+Yes. In ⚙ Settings on the home page, under **Grown-ups**, tick the box, then type your email under "or leave your email without signing in" and tap **Save**, or tap **Sign in with Google** so the email is checked. Only grown-ups. loopy keeps the email, your language and the time (or when you signed in). **Remove** deletes a typed email, and **Delete my account** deletes a Google sign-in. Some apps that open links inside themselves, such as Instagram, are not allowed by Google. If you see a Google error, open loopy in your normal browser. With Family sync on, you can also tick **Also link my email to our Family sync**. Then your family id is kept next to the email too, so loopy's maker can see which family copy goes with your email. Nothing else is kept. See [Settings on the home page](/loopy/guide/settings/home-settings/).
 
 ## Can I use loopy like an app, and offline?
 

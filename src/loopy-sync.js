@@ -487,26 +487,56 @@
     }, function () { msg.textContent = t("syNoNet"); return "off"; });
   }
 
-  // ---- "Stay in touch": a grown-up's email, a part of ⚙ Settings on the home page above Family sync ----
-  // Nothing is sent until a grown-up taps Save. The email, the language and the time go to the same server
-  // (POST /g), which keeps them apart from the family copies. This browser keeps "loopy.touch" as
+  // ---- "Grown-ups": sign in with Google, or leave an email. A part of ⚙ Settings on the home page above Family sync ----
+  // Both are optional and for grown-ups only. Nothing is sent until a grown-up taps Sign in or Save.
+  // Sign in with Google (issue #376): the button takes the whole tab to the sync server (Loopy.syncHost), which
+  // runs the Google sign-in and sends the browser back to loopy/#signin=done (a status word, never a secret).
+  // Before it leaves, this device makes a secret v and keeps it in "loopy.signin" as { p: provider, v, t: time }
+  // for 10 minutes; only a hash of v goes along. On the way back POST /auth/session {v} trades v for a session,
+  // once: 200 { p, s, m, t, f }, 409 (still at Google), 404 (failed or expired). The session is kept in
+  // "loopy.account" as { p, s: session, m: email, t: last sign-in, f: family id or "" }. Both keys are for the
+  // whole device, never per child, never in a stars code. They are not saved with Loopy.keep.soon: loopy-sync.js
+  // wraps that, and it would start a family sync save.
+  // The email way: the email, the language and the time go to the same server (POST /g), which keeps them apart
+  // from the family copies. This browser keeps "loopy.touch" as
   // { m: email, k: remove key, t: time saved, f: the family id it was linked to, or "" }: Remove sends the key, and the server
   // deletes the row. Never in a stars code, never per child, never shown in a game.
-  // With Family sync on, a second tick box, "Also link my email to our Family sync" (issue #169), sends the
+  // With Family sync on, a tick box, "Also link my email to our Family sync" (issue #169), sends the
   // family id (st.i) and write key (st.w) along, so the owner can see which family copy goes with which email
   // and nobody can link an email to a family that is not theirs. The copy stays locked (the lock key never goes). The box shows only while sync is on; Turn off everywhere drops the link on the server too.
   // The server answers 200 whether or not it took the link (an email saved first on another device keeps that
   // device's key, and the answer must not tell who is on the list), so the saved line says "unless ...".
-  var TOUCH = "loopy.touch";
+  var TOUCH = "loopy.touch", ACC = "loopy.account", SIG = "loopy.signin", PENDING = 600000;
+  // The ways to sign in. [] hides the button (one line to change if a way fails on a device).
+  var WAYS = ["google"];
+  var KEYRE = /^[A-Za-z0-9_-]{43}$/, MAILRE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, PROV = /^[a-z]{2,20}$/;
   Loopy.addStrings({
-    en: { stHead: "Grown-ups: stay in touch",
+    en: { acHead: "Grown-ups",
+      acText: "Optional. Sign in so your email is checked, and hear about new games a few times a year. Only grown-ups, please. Your child never sees this, and loopy stays free without it.",
+      acGoogle: "Sign in with Google",
+      acHow: "You go to Google's own page and come back. loopy's pages never load anything from Google. loopy keeps only your email.",
+      acOr: "or leave your email without signing in", acIn: "Signed in with Google", acSince: "{mail} · since {date}",
+      acKeeps: "loopy keeps your email, your language and when you signed in. Nothing about your child.",
+      acOut: "Sign out", acDel: "Delete my account", acDelSure: "Tap again to delete your account and your email at loopy. Stars and the family code stay.",
+      acDeleted: "Your account is deleted.", acDone: "Signed in. Thank you!", acElse: "Signed in. Go back to loopy, it shows there too.",
+      acNo: "Sign-in was cancelled. Nothing was saved.", acMail: "Google could not confirm this email. Try another Google account.",
+      acOff: "Signing in with Google is not ready yet. You can leave your email below.", acGone: "You were signed out. Sign in again any time.",
       stText: "Leave your email if you would like to hear about new games, a few times a year. Only grown-ups, please. It is never shown to your child and never shared. It is kept on loopy's own server in the EU. You can remove it here at any time.",
       stLabel: "Your email", stAgree: "I am a grown-up and I agree to the ", stNote: "privacy note", stSave: "Save", stRemove: "Remove",
       stSaved: "Saved: {mail}. Thank you!", stDone: "Saved. Thank you!", stGone: "Removed.", stBad: "That does not look like an email.",
       stTick: "Please tick the box first.", stWait: "Please wait a moment, then try again.", stElse: "Removed from this device. If you saved it on another device too, remove it there as well.",
       stLink: "Also link my email to our Family sync", stLinkWhy: "Then loopy's maker can see which family copy goes with your email, for example to help when sync goes wrong. The copy stays locked: the server still cannot read stars or names.",
       stLinked: "Linked to your Family sync, unless this email was saved first on another device. Remove and save again to unlink." },
-    de: { stHead: "Für Erwachsene: in Kontakt bleiben",
+    de: { acHead: "Für Erwachsene",
+      acText: "Freiwillig. Melde dich an, damit deine E-Mail geprüft ist, und höre ein paar Mal im Jahr von neuen Spielen. Nur für Erwachsene. Dein Kind sieht das nie, und loopy bleibt auch ohne kostenlos.",
+      acGoogle: "Mit Google anmelden",
+      acHow: "Du gehst auf Googles eigene Seite und kommst zurück. Die Seiten von loopy laden nichts von Google. loopy speichert nur deine E-Mail.",
+      acOr: "oder E-Mail ohne Anmeldung hinterlassen", acIn: "Mit Google angemeldet", acSince: "{mail} · seit {date}",
+      acKeeps: "loopy speichert deine E-Mail, deine Sprache und wann du dich angemeldet hast. Nichts über dein Kind.",
+      acOut: "Abmelden", acDel: "Mein Konto löschen", acDelSure: "Tippe noch einmal, um dein Konto und deine E-Mail bei loopy zu löschen. Sterne und Familien-Code bleiben.",
+      acDeleted: "Dein Konto ist gelöscht.", acDone: "Angemeldet. Danke!", acElse: "Angemeldet. Geh zurück zu loopy, dort siehst du es auch.",
+      acNo: "Anmeldung abgebrochen. Nichts wurde gespeichert.", acMail: "Google konnte diese E-Mail nicht bestätigen. Versuche ein anderes Google-Konto.",
+      acOff: "Die Anmeldung mit Google ist noch nicht bereit. Du kannst unten deine E-Mail hinterlassen.", acGone: "Du wurdest abgemeldet. Melde dich jederzeit wieder an.",
       stText: "Hinterlasse deine E-Mail, wenn du von neuen Spielen hören möchtest, ein paar Mal im Jahr. Nur für Erwachsene. Sie wird deinem Kind nie gezeigt und nie weitergegeben. Sie liegt auf loopys eigenem Server in der EU. Du kannst sie hier jederzeit löschen.",
       stLabel: "Deine E-Mail", stAgree: "Ich bin erwachsen und stimme dem ", stNote: "Datenschutzhinweis", stSave: "Speichern", stRemove: "Löschen",
       stSaved: "Gespeichert: {mail}. Danke!", stDone: "Gespeichert. Danke!", stGone: "Gelöscht.", stBad: "Das sieht nicht wie eine E-Mail aus.",
@@ -517,21 +547,97 @@
   function readTouch() {
     var s;
     try { s = JSON.parse(localStorage.getItem(TOUCH)); } catch (e) { return null; }
-    if (!s || typeof s !== "object" || typeof s.m !== "string" || s.m.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s.m) || !/^[A-Za-z0-9_-]{43}$/.test(s.k)) return null;
+    if (!s || typeof s !== "object" || typeof s.m !== "string" || s.m.length > 254 || !MAILRE.test(s.m) || !KEYRE.test(s.k)) return null;
     return { m: s.m, k: s.k, t: typeof s.t === "number" && isFinite(s.t) ? s.t : 0, f: /^[0-9a-f]{32}$/.test(s.f) ? s.f : "" };
   }
+  // The account of a signed-in grown-up, or null when s is not one (everything read from storage or the server is checked).
+  function acctOf(s) {
+    if (!s || typeof s !== "object" || !PROV.test(s.p) || !KEYRE.test(s.s) || typeof s.m !== "string" || s.m.length > 254 || !MAILRE.test(s.m)) return null;
+    return { p: s.p, s: s.s, m: s.m, t: typeof s.t === "number" && isFinite(s.t) ? s.t : 0, f: /^[0-9a-f]{32}$/.test(s.f) ? s.f : "" };
+  }
+  function readAccount() {
+    try { return acctOf(JSON.parse(localStorage.getItem(ACC))); } catch (e) { return null; }
+  }
+  function writeAccount(a) { try { if (a) localStorage.setItem(ACC, JSON.stringify(a)); else localStorage.removeItem(ACC); } catch (e) {} }
+  // A sign-in on its way, for 10 minutes; an older or odd one is dropped.
+  function readSignin() {
+    var s;
+    try { s = JSON.parse(localStorage.getItem(SIG)); } catch (e) { return null; }
+    var age = s && typeof s.t === "number" ? Date.now() - s.t : -1;
+    if (!s || typeof s !== "object" || !PROV.test(s.p) || !KEYRE.test(s.v) || age < -60000 || age > PENDING) {
+      if (localStorage.getItem(SIG) !== null) writeSignin(null);
+      return null;
+    }
+    return { p: s.p, v: s.v, t: s.t };
+  }
+  function writeSignin(s) { try { if (s) localStorage.setItem(SIG, JSON.stringify(s)); else localStorage.removeItem(SIG); } catch (e) {} }
   // A save whose answer was lost may have reached the server with its key, and a later 429 or error does not
   // say otherwise. So each email keeps its key, for as long as the page is open, until a save of it succeeds
   // (the server keeps the first key it saw), and Remove works afterwards.
   /** @type {Record<string, string>} */
   var tried = {};
-  // Redraws the open Stay in touch part from storage, set while it is on screen (Turn off everywhere uses it).
+  // Redraws the open Grown-ups part from storage, set while it is on screen (Turn off everywhere uses it).
   /** @type {(() => void) | null} */
   var refreshTouch = null;
+  // note: a message key waiting for the box (a sign-in result); the box says it once and opens Settings.
+  var note = "", finishing = false;
   function writeTouch(s) { try { if (s) localStorage.setItem(TOUCH, JSON.stringify(s)); else localStorage.removeItem(TOUCH); } catch (e) {} }
   function newKey() {
     var r = crypto.getRandomValues(new Uint8Array(32));
     return b64(r).slice(0, 43).replace(/\+/g, "-").replace(/\//g, "_");
+  }
+  // Open ⚙ Settings and the grown-ups fold, so the result of a sign-in is in view.
+  function openUp() {
+    var panel = document.getElementById("settings-panel"), gear = document.getElementById("settings-toggle"), fold = /** @type {HTMLDetailsElement | null} */ (document.getElementById("grown-fold"));
+    if (panel && panel.hidden && gear) gear.click();
+    if (fold) fold.open = true;
+  }
+  function announce(key) {
+    note = key;
+    if (refreshTouch) { refreshTouch(); openUp(); }
+  }
+  // The sign-in button: keep v, then go to loopy's server, which sends the browser on to the provider.
+  function startSignin(p) {
+    var v = newKey();
+    writeSignin({ p: p, v: v, t: Date.now() });
+    if (!readSignin()) return Promise.reject(new Error("no storage"));
+    return crypto.subtle.digest("SHA-256", enc(v)).then(function (d) {
+      var c = b64(new Uint8Array(d)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      location.assign("https://" + Loopy.syncHost + "/auth/" + p + "/start?c=" + c + "&r=" + encodeURIComponent(Loopy.root) + "&l=" + (Loopy.lang === "de" ? "de" : "en"));
+    });
+  }
+  // Trade v for a session. explicit: the page was opened by the return link, so say what happened.
+  function finish(explicit) {
+    var p = readSignin();
+    if (!p || finishing) return;
+    finishing = true;
+    send("/auth/session", { v: p.v }).then(function (r) {
+      finishing = false;
+      var now = readSignin();
+      if (!now || now.v !== p.v) { if (refreshTouch) refreshTouch(); return; }   // another tab of this device finished it
+      if (r.n === 200) {
+        var a = acctOf({ p: r.j.p, s: r.j.s, m: r.j.m, t: r.j.t, f: r.j.f || "" });
+        writeSignin(null);
+        if (a) { writeAccount(a); announce("acDone"); } else announce("syError");
+      } else if (r.n === 404) { writeSignin(null); if (explicit) announce("syError"); }
+      else if (explicit) announce(r.n === 0 ? "syNoNet" : "stWait");   // 409: still at Google; the sign-in stays for the next time
+    });
+  }
+  // The link back from the server: loopy/#signin=done|no|mail|off|wait|err. A link with nothing waiting here
+  // signs nobody in: only the device that holds v can trade it.
+  function returned() {
+    var m = /^#signin=(done|no|mail|off|wait|err)$/.exec(location.hash);
+    if (m) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
+    if (!m) { if (readSignin()) finish(false); return; }
+    var word = m[1];
+    if (word === "done") { if (readSignin()) finish(true); else announce("acElse"); return; }
+    writeSignin(null);
+    announce({ no: "acNo", mail: "acMail", off: "acOff", wait: "stWait", err: "syError" }[word]);
+  }
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState !== "hidden" && readSignin()) finish(false); });
+  window.addEventListener("pageshow", function () { if (readSignin()) finish(false); });
+  function dateText(t) {
+    return t ? new Date(t).toLocaleDateString(Loopy.lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
   }
   function touchPart(box) {
     var t = Loopy.t, saved = readTouch(), body = document.createElement("div"), msg = document.createElement("p");
@@ -539,56 +645,137 @@
     function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; }
     function btn(text, cls) { var b = el("button", cls || "kid-btn", text); b.type = "button"; return b; }
     msg.setAttribute("aria-live", "polite");
-    box.replaceChildren(el("p", "set-head", t("stHead")), el("p", "", t("stText")), body, msg);
+    box.replaceChildren(el("p", "set-head", t("acHead")), body, msg);
     box.hidden = false;
-    refreshTouch = function () { saved = readTouch(); draw(); };
-    function draw() {
-      var row = el("div", "kid-foot");
-      body.replaceChildren();
-      if (saved) {
-        var remove = btn(t("stRemove"), "kid-btn quiet");
-        remove.addEventListener("click", function () {
-          remove.disabled = true;
-          send("/g?del=1", { m: saved.m, k: saved.k }).then(function (r) {
-            remove.disabled = false;
-            if (r.n === 0) { msg.textContent = t("syNoNet"); return; }
-            // 429 (too many requests from this address) or a server error: nothing was deleted, so the email
-            // and its remove key stay here for the next try.
-            if (r.n !== 200 && r.n !== 404) { msg.textContent = t("stWait"); return; }
-            // 404: no row with this email and this device's key. Either it is gone already, or the same
-            // email was saved first on another device, which is the one that can delete it.
-            var elsewhere = r.n !== 200;
-            saved = null; writeTouch(null); draw();
-            msg.textContent = elsewhere ? t("stElse") : t("stGone");
-          });
+    refreshTouch = function () {
+      saved = readTouch(); draw();
+      if (note) { msg.textContent = t(note); note = ""; }
+    };
+    // Sign-in forgotten here (the server does not know this session any more).
+    function forgotten() { writeAccount(null); note = "acGone"; refreshTouch(); }
+    // The "Saved: ... Remove" line of a typed email.
+    function savedLine() {
+      var remove = btn(t("stRemove"), "kid-btn quiet"), row = el("div", "kid-foot");
+      remove.addEventListener("click", function () {
+        remove.disabled = true;
+        send("/g?del=1", { m: saved.m, k: saved.k }).then(function (r) {
+          remove.disabled = false;
+          if (r.n === 0) { msg.textContent = t("syNoNet"); return; }
+          // 429 (too many requests from this address) or a server error: nothing was deleted, so the email
+          // and its remove key stay here for the next try.
+          if (r.n !== 200 && r.n !== 404) { msg.textContent = t("stWait"); return; }
+          // 404: no row with this email and this device's key. Either it is gone already, or the same
+          // email was saved first on another device, which is the one that can delete it.
+          var elsewhere = r.n !== 200;
+          saved = null; writeTouch(null); draw();
+          msg.textContent = elsewhere ? t("stElse") : t("stGone");
         });
-        row.appendChild(remove);
-        body.append(el("p", "touch-saved", t("stSaved", { mail: saved.m })));
-        if (saved.f) body.append(el("p", "", t("stLinked")));
-        body.append(row);
-        return;
-      }
-      var line = el("div", "sync-join"), input = el("input"), lab = el("label", "touch-agree"), tick = el("input"), save = btn(t("stSave")), link = el("a", "", t("stNote"));
-      // "Also link my email to our Family sync": only while sync is on, so the box never offers what it can't do.
+      });
+      row.appendChild(remove);
+      body.append(el("p", "touch-saved", t("stSaved", { mail: saved.m })));
+      if (saved.f) body.append(el("p", "", t("stLinked")));
+      body.append(row);
+    }
+    // "Also link my email to our Family sync": only while sync is on, so the box never offers what it can't do.
+    function linkBox(checked) {
       var linkLab = el("label", "touch-link"), linkTick = el("input"), linkWords = el("span"), linkWhy = el("span", "touch-sub", t("stLinkWhy"));
-      linkTick.type = "checkbox"; linkTick.setAttribute("aria-label", t("stLink")); linkWhy.id = "touch-link-why"; linkTick.setAttribute("aria-describedby", linkWhy.id);
+      linkTick.type = "checkbox"; linkTick.checked = checked; linkTick.setAttribute("aria-label", t("stLink")); linkWhy.id = "touch-link-why"; linkTick.setAttribute("aria-describedby", linkWhy.id);
       linkWords.append(t("stLink"), linkWhy);
       linkLab.append(linkTick, linkWords);
       linkLab.hidden = !st;
-      input.type = "email"; input.className = "touch-mail"; input.autocomplete = "email"; input.spellcheck = false;
-      input.setAttribute("autocapitalize", "off"); input.placeholder = "name@example.com"; input.setAttribute("aria-label", t("stLabel"));
+      // Sync turned on or off below while the form is open: show or hide the link box, keep what was typed.
+      tell.push(function () { if (linkLab.isConnected) linkLab.hidden = !st; });
+      return { lab: linkLab, tick: linkTick };
+    }
+    function accountPart(acc) {
+      var who = el("div", "acct-row"), av = el("span", "acct-av", acc.m.charAt(0).toUpperCase()), txt = el("div", "acct-who");
+      av.setAttribute("aria-hidden", "true");
+      txt.append(el("p", "acct-in", t("acIn")), el("p", "acct-sub", t("acSince", { mail: acc.m, date: dateText(acc.t) })));
+      who.append(av, txt);
+      var lk = linkBox(!!st && acc.f === st.i), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-foot"), sure = false;
+      row.append(out, del);
+      body.append(who, lk.lab, el("p", "", t("acKeeps")), row);
+      lk.tick.addEventListener("change", function () {
+        var want = lk.tick.checked, a = readAccount();
+        if (!a || !st) { lk.tick.checked = !want; return; }
+        lk.tick.disabled = true; msg.textContent = t("syBusy");
+        send("/auth/me", want ? { s: a.s, f: st.i, w: st.w } : { s: a.s, f: "" }).then(function (r) {
+          lk.tick.disabled = false;
+          if (r.n === 200) {
+            msg.textContent = "";
+            var cur = readAccount();
+            if (cur) { cur.f = r.j && /^[0-9a-f]{32}$/.test(r.j.f) ? r.j.f : ""; writeAccount(cur); }
+            return;
+          }
+          lk.tick.checked = !want;
+          if (r.n === 401) forgotten();
+          else msg.textContent = r.n === 0 ? t("syNoNet") : r.n === 429 ? t("stWait") : t("syError");
+        });
+      });
+      // Sign out always clears this device; the server's session ends by itself after 90 days (or now, when it can).
+      out.addEventListener("click", function () {
+        writeAccount(null);
+        send("/auth/out", { s: acc.s });
+        draw(); msg.textContent = t("acGone");
+      });
+      del.addEventListener("click", function () {
+        if (!sure) { sure = true; del.classList.add("sure"); msg.textContent = t("acDelSure"); return; }
+        del.disabled = true; msg.textContent = t("syBusy");
+        send("/auth/delete", { s: acc.s }).then(function (r) {
+          del.disabled = false;
+          if (r.n === 0) { msg.textContent = t("syNoNet"); return; }
+          if (r.n !== 200 && r.n !== 401) { msg.textContent = r.n === 429 ? t("stWait") : t("syError"); return; }
+          // The server deleted the Stay in touch row with this email too, so the device forgets it.
+          writeAccount(null);
+          var tc = readTouch();
+          if (tc && tc.m === acc.m) writeTouch(null);
+          saved = readTouch(); draw();
+          msg.textContent = t("acDeleted");
+        });
+      });
+      if (saved) savedLine();
+    }
+    function draw() {
+      var acc = readAccount(), ways = WAYS.indexOf("google") >= 0;
+      body.replaceChildren();
+      if (acc) { accountPart(acc); return; }
+      var lab = el("label", "touch-agree"), tick = el("input"), link = el("a", "", t("stNote")), words = el("span");
       tick.type = "checkbox"; link.href = "privacy/"; link.target = "_blank"; link.rel = "noopener";
-      var words = el("span");
       words.append(t("stAgree"), link, ".");
       lab.append(tick, words);
-      line.appendChild(input);
-      row.appendChild(save);
-      body.append(line, lab, linkLab, row);
-      function go() {
+      body.append(el("p", "", t(ways ? "acText" : "stText")), lab);
+      if (ways) {
+        var go = btn("", "gbtn"), ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 48 48"); svg.setAttribute("class", "gbtn-g"); svg.setAttribute("aria-hidden", "true");
+        [["g-y", "M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"],
+          ["g-r", "M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"],
+          ["g-g", "M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"],
+          ["g-b", "M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571.001-.001.002-.001.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"]].forEach(function (a) {
+          var p = document.createElementNS(ns, "path");
+          p.setAttribute("class", a[0]); p.setAttribute("d", a[1]);
+          svg.appendChild(p);
+        });
+        go.append(svg, t("acGoogle"));
+        go.addEventListener("click", function () {
+          if (!tick.checked) { msg.textContent = t("stTick"); tick.focus(); return; }
+          if (navigator.onLine === false) { msg.textContent = t("syNoNet"); return; }
+          go.disabled = true; msg.textContent = t("syBusy");
+          startSignin("google").then(null, function () { go.disabled = false; msg.textContent = t("syError"); });
+        });
+        body.append(go, el("p", "", t("acHow")));
+      }
+      if (saved) { savedLine(); return; }
+      if (ways) body.append(el("p", "touch-or", t("acOr")));
+      var line = el("div", "sync-join"), input = el("input"), save = btn(t("stSave")), lk = linkBox(false);
+      input.type = "email"; input.className = "touch-mail"; input.autocomplete = "email"; input.spellcheck = false;
+      input.setAttribute("autocapitalize", "off"); input.placeholder = "name@example.com"; input.setAttribute("aria-label", t("stLabel"));
+      line.append(input, save);
+      body.append(line, lk.lab);
+      function save1() {
         var m = input.value.trim().toLowerCase();
-        if (m.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m)) { msg.textContent = t("stBad"); input.focus(); return; }
+        if (m.length > 254 || !MAILRE.test(m)) { msg.textContent = t("stBad"); input.focus(); return; }
         if (!tick.checked) { msg.textContent = t("stTick"); tick.focus(); return; }
-        var k = tried[m] || newKey(), f = st && !linkLab.hidden && linkTick.checked ? st.i : "";
+        var k = tried[m] || newKey(), f = st && !lk.lab.hidden && lk.tick.checked ? st.i : "";
         /** @type {{m: string, l: string, k: string, f?: string, w?: string}} */
         var out = { m: m, l: Loopy.lang === "de" ? "de" : "en", k: k };
         if (f) { out.f = f; out.w = st.w; }   // the family's write key proves this device is in that family
@@ -603,12 +790,21 @@
           else msg.textContent = t("syError");
         });
       }
-      save.addEventListener("click", go);
-      input.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
-      // Sync turned on or off below while the form is open: show or hide the link box, keep what was typed.
-      tell.push(function () { if (!saved) linkLab.hidden = !st; });
+      save.addEventListener("click", save1);
+      input.addEventListener("keydown", function (e) { if (e.key === "Enter") save1(); });
     }
     draw();
+    // Signed in: ask the server once per page whether the session still counts (401: forget it) and for the latest email and link.
+    var mine = readAccount();
+    if (mine) send("/auth/me", { s: mine.s }).then(function (r) {
+      var cur = readAccount();
+      if (!cur || cur.s !== mine.s) return;
+      if (r.n === 401) { forgotten(); return; }
+      if (r.n !== 200 || !r.j) return;
+      var a = acctOf({ p: cur.p, s: cur.s, m: r.j.m, t: r.j.t, f: r.j.f || "" });
+      if (a && JSON.stringify(a) !== JSON.stringify(cur)) { writeAccount(a); refreshTouch(); }
+    });
+    if (note) { msg.textContent = t(note); note = ""; openUp(); }
   }
 
   Loopy.sync = {
@@ -664,7 +860,10 @@
         if (r.n !== 200 && r.n !== 404) { if (st === s) later(); return false; }
         if (st === s) clear();          // Turn off was tapped meanwhile, or a new family made: leave that alone
         var tc = readTouch();           // the server dropped the Stay in touch links to this family: forget it here too
-        if (tc && tc.f === s.i) { tc.f = ""; writeTouch(tc); if (refreshTouch) refreshTouch(); }
+        if (tc && tc.f === s.i) { tc.f = ""; writeTouch(tc); }
+        var ac = readAccount();         // the same for a signed-in account's link
+        if (ac && ac.f === s.i) { ac.f = ""; writeAccount(ac); }
+        if (refreshTouch) refreshTouch();
         return true;
       });
       return ending;
@@ -677,9 +876,10 @@
     panel: panel,
     // Share the family link with the phone's share sheet or the clipboard.
     share: share,
-    // Fills the "Stay in touch" part of ⚙ Settings on the home page (box: an empty element).
+    // Fills the "Grown-ups" part (sign in, or leave an email) of ⚙ Settings on the home page (box: an empty element).
     touch: touchPart
   };
 
   start();
+  returned();
 })();

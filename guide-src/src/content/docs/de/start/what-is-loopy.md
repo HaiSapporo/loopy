@@ -12,11 +12,11 @@ loopy ist eine kostenlose Website mit Lernspielen für Kinder der Klassen 1 bis 
 
 ## Was es kostet
 
-Nichts. Es gibt keine Werbung, keine Anmeldung und nichts zu kaufen.
+Nichts. Es gibt keine Werbung, keine Anmeldung zum Spielen und nichts zu kaufen.
 
 ## Was loopy nicht macht
 
-- Keine Konten. Niemand braucht eine E-Mail oder ein Passwort.
+- Keine Konten für Kinder. Zum Spielen braucht niemand eine E-Mail oder ein Passwort. Ein Erwachsener kann sich mit Google anmelden, wenn er möchte.
 - Kein Tracking und keine Analyse.
 - Keine fremden Dienste. Sterne und Einstellungen bleiben im Browser auf deinem Gerät.
 

@@ -8,11 +8,11 @@ Yes. The loopy guide at https://amalrajvinoth.github.io/loopy/guide/ explains ev
 
 ## Is Loopy free?
 
-Yes. Loopy is free. There are no ads, no sign-up and nothing to buy.
+Yes. Loopy is free. There are no ads, no sign-up to play and nothing to buy.
 
 ## Does Loopy collect data about my child?
 
-No. There are no accounts, no ads, no tracking and no analytics. Stars and settings are saved only in this browser on this device. Even the fonts are stored on the Loopy site, so your browser only talks to Loopy. The one exception is Family sync, and only if a grown-up turns it on. It sends a copy of the stars. That copy is locked on your device first, so the server can't read it. A grown-up can also leave their own email under **Stay in touch** in Settings; nothing about the child is in it. The server counts how many families use Family sync and how many grown-ups left an email. Those counts are posted on GitHub every Monday. Counts only, never who. See the [privacy note](https://amalrajvinoth.github.io/loopy/privacy/).
+No. Children never need an account. There are no ads, no tracking and no analytics. Stars and settings are saved only in this browser on this device. Even the fonts are stored on the Loopy site, so your browser only talks to Loopy. The one exception is Family sync, and only if a grown-up turns it on. It sends a copy of the stars. That copy is locked on your device first, so the server can't read it. A grown-up can also leave their own email under **Grown-ups** in Settings; nothing about the child is in it. A grown-up can also sign in with Google instead; Loopy then keeps the checked email and nothing about the child. The server counts how many families use Family sync and how many grown-ups left an email. Those counts are posted on GitHub every Monday. Counts only, never who. See the [privacy note](https://amalrajvinoth.github.io/loopy/privacy/).
 
 ## Which ages is Loopy for?
 
@@ -60,7 +60,11 @@ It carries what a stars code carries: every child's name, stars, badges, streaks
 
 ## Can I hear about new games?
 
-Yes. On the home page, open ⚙ Settings, open **For grown-ups** and find **Stay in touch**. Type your email, tick the box and tap **Save**. Only grown-ups, please. Loopy keeps the email, your language and the time on its own server in the EU. Nothing else, unless you link it to Family sync (below). It sends a note a few times a year. Tap **Remove** in the same place to delete it; it is deleted by itself after 2 years anyway. Nothing is sent until you tap Save. With Family sync on, you can also tick **Also link my email to our Family sync**. Then your family id is kept next to the email, so Loopy's maker can see which locked family copy goes with your email. Only if you tick it. The [privacy note](https://amalrajvinoth.github.io/loopy/privacy/) has the details.
+Yes. On the home page, open ⚙ Settings, open **For grown-ups** and find **Grown-ups**. Type your email under "or leave your email without signing in", tick the box and tap **Save**. Only grown-ups, please. Loopy keeps the email, your language and the time on its own server in the EU. Nothing else, unless you link it to Family sync (below). It sends a note a few times a year. Tap **Remove** in the same place to delete it; it is deleted by itself after 2 years anyway. Nothing is sent until you tap Save. With Family sync on, you can also tick **Also link my email to our Family sync**. Then your family id is kept next to the email, so Loopy's maker can see which locked family copy goes with your email. Only if you tick it. The [privacy note](https://amalrajvinoth.github.io/loopy/privacy/) has the details.
+
+## Can I sign in with Google?
+
+Yes, but only if you want to, and only grown-ups. On the home page, open ⚙ Settings, open **For grown-ups**, tick the box and tap **Sign in with Google**. You go to Google's own page and come back. Loopy's pages never load anything from Google. Loopy keeps your email, your language and when you signed in, on its own server in the EU. Nothing about your child. Playing never needs it, and Family sync works the same with or without it. Tap **Sign out** to leave on this device, or tap **Delete my account** twice to delete it all at once. Some apps that open links inside themselves, such as Instagram, are not allowed by Google. If you see a Google error, open Loopy in your normal browser. The [privacy note](https://amalrajvinoth.github.io/loopy/privacy/) has the details.
 
 ## Can I use Loopy like an app?
 

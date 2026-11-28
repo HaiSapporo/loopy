@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 28 November 2026
+
+- **Grown-ups can sign in with Google, if they want to.** In ⚙ Settings, under **For grown-ups**, tick the box and tap **Sign in with Google**. You go to Google's own page and come back, and loopy keeps only your email, your language and when you signed in. **Sign out** and **Delete my account** are in the same place. Playing, stars and Family sync work as before, and typing an email without signing in still works.
+
 ## 27 November 2026
 
 - **Nothing hidden under a tablet's bar.** With loopy added to the home screen of an Android tablet, the bottom row of buttons no longer sits under the tablet's own bar (back, home and apps). In Chess Puzzles the board also keeps its full size when the first tip shows.

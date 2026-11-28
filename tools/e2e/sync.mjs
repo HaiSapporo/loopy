@@ -46,6 +46,10 @@ const realNow = Date.now;
 Date.now = () => realNow() + skew;
 const db = fakeD1();
 const env = { DB: db, GROWNUPS: db, ORIGINS: ORIGIN };
+// Sign in with Google (section 9): a fake Google. The page only ever navigates there; the Worker's own call to
+// Google's token address is answered in this process (see the stub below).
+const google = { sub: "g-1", email: "Grown.Up@Example.com", verified: true, cancel: false, hold: false };
+const codes = new Map();
 let dropNext = false;   // the server handles the next request, but its answer never reaches the browser
 
 const browser = await launch();
@@ -59,15 +63,17 @@ async function until(f, ms = 15000) {
 }
 
 // A device: its own browser profile. It counts what it loads: loopy-sync.js, and anything not from the site.
+const hop = (route, to, headers = {}) => { delete headers.location; delete headers["content-length"]; return route.fulfill({ status: 200, headers: { ...headers, "content-type": "text/html" }, body: `<!doctype html><script>location.replace(${JSON.stringify(to)})</script>` }); };
 async function device(name) {
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   // The first-visit welcome sheet was seen already (tools/e2e/hello.mjs tests it); here Settings is the way in.
   await ctx.addInitScript(() => { if (!localStorage.getItem("loopy.hello")) localStorage.setItem("loopy.hello", '{"w":1}'); });
-  const seen = { sync: 0, server: 0, other: [] };
+  const seen = { sync: 0, server: 0, other: [], google: [] };
   ctx.on("request", r => {
     const u = r.url();
     if (u.endsWith("/loopy-sync.js")) seen.sync++;
     if (u.startsWith(`https://${HOST}/`)) seen.server++;
+    else if (u.startsWith("https://accounts.google.com/")) seen.google.push({ type: r.resourceType(), nav: r.isNavigationRequest() });
     else if (!u.startsWith(ORIGIN) && !u.startsWith("data:") && !u.startsWith("blob:")) seen.other.push(u);
   });
   await ctx.route(`https://${HOST}/**`, async route => {
@@ -77,7 +83,22 @@ async function device(name) {
     if (dropNext) { dropNext = false; await route.abort("connectionreset"); return; }
     const out = {};
     r.headers.forEach((v, k) => { out[k] = v; });
+    // Playwright does not route a redirect that a fulfilled answer starts, so a redirect to a faked address
+    // becomes a page that goes there, as a top-level navigation (what the browser does anyway).
+    const loc = r.headers.get("Location") || "";
+    if (r.status >= 300 && r.status < 400 && /^https:\/\/(accounts\.google\.com|sync\.test)\//.test(loc)) { await hop(route, loc, out); return; }
     await route.fulfill({ status: r.status, headers: out, body: Buffer.from(await r.arrayBuffer()) });
+  });
+  await ctx.route("https://accounts.google.com/**", async route => {
+    const u = new URL(route.request().url()), state = u.searchParams.get("state"), to = u.searchParams.get("redirect_uri");
+    if (google.hold) { await route.fulfill({ status: 200, contentType: "text/html", body: "<p>Google</p>" }); return; }
+    let next = `${to}?error=access_denied&state=${state}`;
+    if (!google.cancel) {
+      const code = "code" + codes.size;
+      codes.set(code, { nonce: u.searchParams.get("nonce"), sub: google.sub, email: google.email, verified: google.verified, client: u.searchParams.get("client_id") });
+      next = `${to}?code=${code}&state=${state}`;
+    }
+    await hop(route, next);
   });
   const page = await ctx.newPage();
   page.on("pageerror", e => problems.push(`${name}: page error ${e.message}`));
@@ -347,12 +368,159 @@ await J.page.locator(".set-sync").getByRole("button", { name: "Sync now" }).clic
 check("Sync now with Settings open brings the family's new stars", await until(async () => await stars(J.page) === 7), String(await stars(J.page).catch(() => "?")));
 check("and the page shows them", await until(async () => /\b7\b/.test(await chip(J.page)) && await J.page.locator("#star-chip").isVisible()), chipWas + " -> " + await chip(J.page).catch(() => "?"));
 
-const others = [...A.seen.other, ...B.seen.other, ...R.seen.other, ...J.seen.other];
+// 9. Sign in with Google (issue #376): the Worker runs the sign-in, the page only goes there and comes back.
+env.HOMES = BASE;
+env.GOOGLE_CLIENT_ID = "test-client.apps.googleusercontent.com";
+env.GOOGLE_CLIENT_SECRET = "test-secret";
+const b64u = o => Buffer.from(JSON.stringify(o)).toString("base64url");
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (u, init) => {
+  if (String(u) !== "https://oauth2.googleapis.com/token") return realFetch(u, init);
+  const q = new URLSearchParams(init.body), c = codes.get(q.get("code"));
+  if (!c || q.get("client_secret") !== env.GOOGLE_CLIENT_SECRET) return new Response("{}", { status: 400 });
+  const id = [b64u({ alg: "none" }), b64u({ iss: "https://accounts.google.com", aud: c.client, sub: c.sub, email: c.email, email_verified: c.verified,
+    nonce: c.nonce, exp: Math.floor(realNow() / 1000) + 3600 }), "x"].join(".");
+  return new Response(JSON.stringify({ id_token: id, access_token: "fake" }));
+};
+const grownText = page => page.locator(".set-touch").innerText();
+const account = page => page.evaluate(() => JSON.parse(localStorage.getItem("loopy.account")));
+const startAt = async d => { await d.page.goto(BASE); await openSettings(d.page); await d.page.locator(".touch-agree").waitFor(); };
+const tapGoogle = d => d.page.locator(".set-touch").getByRole("button", { name: /Sign in with Google|Mit Google anmelden/ }).click({ noWaitAfter: true });
+
+const S1 = await device("S1");
+await startAt(S1);
+check("Signed out, Settings shows the Google button, its note and the email box", await S1.page.getByRole("button", { name: "Sign in with Google" }).isVisible()
+  && /Google's own page/.test(await grownText(S1.page)) && await S1.page.locator(".touch-mail").isVisible(), "");
+await tapGoogle(S1);
+check("Tapping Sign in without the tick asks for it and goes nowhere", await until(async () => /tick the box/.test(await grownText(S1.page))) && S1.page.url().startsWith(BASE) && S1.seen.google.length === 0, S1.page.url());
+await S1.page.locator(".touch-agree input").check();
+await tapGoogle(S1);
+check("With the tick, the browser goes through Google and comes back signed in", await until(async () => /Signed in with Google/.test(await grownText(S1.page)) && /grown\.up@example\.com/.test(await grownText(S1.page))), (await grownText(S1.page).catch(() => "")).slice(0, 80));
+check("The sign-in link is gone from the address", await S1.page.evaluate(() => location.hash === ""), await S1.page.url());
+check("Settings and the fold open by themselves", await S1.page.locator("#settings-panel").isVisible() && await S1.page.locator("#grown-fold").evaluate(d => d.open), "");
+check("The page itself asks Google for nothing: only the top-level page goes there", S1.seen.google.length > 0 && S1.seen.google.every(g => g.nav && g.type === "document"), JSON.stringify(S1.seen.google));
+check("The server made one account with the email in lower case, and no session token is stored in the clear", env.DB.accounts.size === 1 && [...env.DB.accounts.values()][0].m === "grown.up@example.com"
+  && !JSON.stringify([...env.DB.sessions]).includes((await account(S1.page)).s), String(env.DB.accounts.size));
+check("The device keeps the account and no waiting sign-in", await S1.page.evaluate(() => localStorage.getItem("loopy.signin") === null && localStorage.getItem("loopy.account") !== null), "");
+check("The account is in no stars code", !(await S1.page.evaluate(() => Loopy.backup && Loopy.backup.exportCode ? Loopy.backup.exportCode() : "")).includes("loopy.account"), "");
+await S1.page.reload();
+await openSettings(S1.page);
+check("A reload keeps the grown-up signed in", await until(async () => /Signed in with Google/.test(await grownText(S1.page))), "");
+
+// A second device: the same Google account gives the same loopy account.
+const S2 = await device("S2");
+await startAt(S2);
+await S2.page.locator(".touch-agree input").check();
+await tapGoogle(S2);
+check("A second device signs in to the same account", await until(async () => /Signed in with Google/.test(await grownText(S2.page))) && env.DB.accounts.size === 1 && env.DB.sessions.size === 2, env.DB.accounts.size + " accounts");
+
+// Sign out here leaves the other device signed in.
+await S1.page.getByRole("button", { name: "Sign out" }).click();
+check("Sign out clears this device", await until(async () => await S1.page.evaluate(() => localStorage.getItem("loopy.account") === null) && /Sign in with Google/.test(await grownText(S1.page))), "");
+check("and the server drops only that session", await until(() => env.DB.sessions.size === 1), env.DB.sessions.size + " sessions");
+await S2.page.reload();
+await openSettings(S2.page);
+check("The other device is still signed in", await until(async () => /Signed in with Google/.test(await grownText(S2.page))), "");
+
+// Another window: the return lands in a browser with its own storage; the first page finishes when it is shown again.
+google.hold = true;
+await startAt(S1);
+await S1.page.locator(".touch-agree input").check();
+const startReq = S1.page.waitForRequest(r => r.url().startsWith(`https://${HOST}/auth/google/start`));
+await tapGoogle(S1);
+const startUrl = (await startReq).url();
+check("The start address carries a hash of the secret, never the secret", /[?&]c=[A-Za-z0-9_-]{43}(&|$)/.test(startUrl) && !startUrl.includes(JSON.parse((await S1.ctx.storageState()).origins.flatMap(o => o.localStorage).find(i => i.name === "loopy.signin").value).v), "");
+google.hold = false;
+// The window that gets the return is a browser with its own storage but the same Worker cookie: it plays Google's answer.
+const googleUrl = S1.page.url();
+check("The first window waits at Google's page", googleUrl.startsWith("https://accounts.google.com/"), googleUrl.slice(0, 60));
+const O = await device("O");
+await O.ctx.addCookies(await S1.ctx.cookies(`https://${HOST}/`));
+await O.page.goto(googleUrl);
+check("A window with its own storage shows 'go back to loopy' and no sign-in", await until(async () => /Go back to loopy/.test(await grownText(O.page))) && await O.page.evaluate(() => localStorage.getItem("loopy.account") === null), "");
+await S1.page.goto(BASE);
+check("The first window finishes when it is shown again", await until(async () => await S1.page.evaluate(() => localStorage.getItem("loopy.account") !== null && localStorage.getItem("loopy.signin") === null)), "");
+await openSettings(S1.page);
+check("and shows signed in", await until(async () => /Signed in with Google/.test(await grownText(S1.page))), "");
+
+// A forged link with nothing waiting signs nobody in.
+const FG = await device("FG");
+await FG.page.goto(BASE + "#signin=done");
+await openSettings(FG.page);
+check("A forged #signin=done signs nobody in", await until(async () => /Go back to loopy/.test(await grownText(FG.page))) && await FG.page.evaluate(() => localStorage.getItem("loopy.account") === null && location.hash === ""), "");
+
+// Cancel, an unchecked email and a missing secret each say so and save nothing.
+const accountsBefore = env.DB.accounts.size;
+const E = await device("E");
+async function fails(setup, rx, what) {
+  setup();
+  await E.page.goto(BASE);
+  await E.page.evaluate(() => { localStorage.removeItem("loopy.account"); localStorage.removeItem("loopy.signin"); });
+  await startAt(E);
+  await E.page.locator(".touch-agree input").check();
+  await tapGoogle(E);
+  check(what, await until(async () => rx.test(await grownText(E.page))) && await E.page.evaluate(() => localStorage.getItem("loopy.account") === null && localStorage.getItem("loopy.signin") === null), "");
+}
+await fails(() => { google.cancel = true; }, /cancelled/, "Cancelling at Google says so");
+google.cancel = false;
+await fails(() => { google.verified = false; }, /could not confirm/, "An email Google has not checked says so");
+google.verified = true;
+await fails(() => { env.GOOGLE_CLIENT_SECRET = ""; }, /not ready yet/, "A missing secret says it is not ready, and the email box stays");
+check("The email box is still there when Google is not ready", await E.page.locator(".touch-mail").isVisible(), "");
+env.GOOGLE_CLIENT_SECRET = "test-secret";
+check("None of those made an account", env.DB.accounts.size === accountsBefore, env.DB.accounts.size + " accounts");
+
+// The link tick: while sync is on, the account can be linked to the family, and Turn off everywhere clears it.
+const F = await device("F");
+await F.page.goto(BASE);
+await openSettings(F.page);
+await F.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+check("Family sync turns on for the link test", await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await F.page.locator(".sync-code").innerText()).trim())), "");
+await F.page.locator(".touch-agree input").check();
+await tapGoogle(F);
+check("Signed in with sync on", await until(async () => /Signed in with Google/.test(await grownText(F.page))), "");
+const fam = await F.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i), mine = () => [...env.DB.accounts.values()][0];
+await F.page.locator(".touch-link input").check();
+check("The link tick links the account to the family", await until(() => mine().f === fam), String(mine().f));
+check("and this device remembers it", await until(async () => (await account(F.page)).f === fam), "");
+await openSettings(F.page);
+const forgetF = F.page.getByRole("button", { name: "Turn off everywhere" });
+await forgetF.click();
+await forgetF.click();
+check("Turn off everywhere clears the account's link on the server and here", await until(async () => mine().f === null && (await account(F.page)).f === ""), String(mine().f));
+check("and the link tick is hidden while sync is off", await until(() => F.page.locator(".touch-link").isHidden()), "");
+
+// Delete my account (tap twice) removes it; the other device is signed out the next time it opens Settings.
+await F.page.getByRole("button", { name: "Delete my account" }).click();
+check("Delete asks to be tapped again", await until(async () => /Tap again to delete/.test(await grownText(F.page))) && env.DB.accounts.size === 1, "");
+await F.page.getByRole("button", { name: "Delete my account" }).click();
+check("Delete removes the account, its sessions and identities on the server", await until(() => env.DB.accounts.size === 0 && env.DB.identities.size === 0), env.DB.accounts.size + " accounts");
+check("and signs this device out", await until(async () => await F.page.evaluate(() => localStorage.getItem("loopy.account") === null) && /deleted/.test(await grownText(F.page))), "");
+await S2.page.reload();
+await openSettings(S2.page);
+check("The other device is signed out when it opens Settings", await until(async () => /You were signed out/.test(await grownText(S2.page)) && await S2.page.evaluate(() => localStorage.getItem("loopy.account") === null)), "");
+
+// German: the whole box is German.
+const G = await device("G");
+await G.ctx.addInitScript(() => localStorage.setItem("loopy.lang", "de"));
+await startAt(G);
+const deText = await grownText(G.page);
+check("In German the signed-out box is German", /Mit Google anmelden/.test(deText) && /Googles eigene Seite/.test(deText) && /oder E-Mail ohne Anmeldung/.test(deText) && !/Sign in|Optional|privacy note/.test(deText), deText.slice(0, 60));
+await G.page.locator(".touch-agree input").check();
+const gStart = G.page.waitForRequest(r => r.url().startsWith(`https://${HOST}/auth/google/start`));
+await tapGoogle(G);
+check("In German the start address asks for German", /[?&]l=de(&|$)/.test((await gStart).url()), "");
+check("In German the signed-in box is German", await until(async () => /Mit Google angemeldet/.test(await grownText(G.page))) && /seit /.test(await grownText(G.page)) && /Mein Konto löschen/.test(await grownText(G.page)) && !/Signed|since|Sign out/.test(await grownText(G.page)), (await grownText(G.page)).slice(0, 80));
+await G.page.getByRole("button", { name: "Abmelden" }).click();
+globalThis.fetch = realFetch;
+
+const others = [A, B, R, J, S1, S2, O, FG, E, F, G].flatMap(d => d.seen.other);
 check("Nothing goes anywhere but the site and the sync server", others.length === 0, others.slice(0, 3).join(" "));
 await A.ctx.close();
 await B.ctx.close();
 await R.ctx.close();
 await J.ctx.close();
+for (const d of [S1, S2, O, FG, E, F, G]) await d.ctx.close();
 
 console.log("| Check | Result | Got |\n| --- | --- | --- |");
 for (const r of rows) console.log(`| ${r.join(" | ")} |`);
