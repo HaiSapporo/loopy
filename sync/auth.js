@@ -230,7 +230,10 @@ export async function auth(req, url, env, head, send) {
         await db.prepare("INSERT INTO accounts (id, m, l, f, c, t) VALUES (?, ?, ?, NULL, ?, ?)").bind(acc.id, m, row.l, now, now).run();
         const idr = await db.prepare("INSERT INTO identities (p, u, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(p, u) DO UPDATE SET t = excluded.t WHERE a = excluded.a")
           .bind(p, c.sub, acc.id, now).run();
-        if (!idr.meta || idr.meta.changes !== 1) return await done("err");
+        if (!idr.meta || idr.meta.changes !== 1) {
+          await db.prepare("DELETE FROM accounts WHERE id = ?").bind(acc.id).run();
+          return await done("err");
+        }
       }
       const set = await db.prepare("UPDATE signin_state SET a = ? WHERE h = ? AND a = ''").bind(acc.id, h).run();
       if (!set.meta || set.meta.changes !== 1) return await done("err");

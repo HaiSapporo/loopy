@@ -406,7 +406,7 @@ db.states.clear();
     if (/^UPDATE accounts SET t = \?, l = \?/.test(q)) { const run = x.run; x.run = async () => { if (hook) { const h = hook; hook = null; await h(); } return run(); }; }
     return x; }, batch: l => db.batch(l) } };
   const g1 = await begin();
-  hook = async () => { const s2 = [...db.sessions].find(([, x]) => x.a === sid[0]); if (!s2) { db.sessions.set("tmp", { a: sid[0], e: Date.now() + 1e6 }); } db.accounts.delete(sid[0]); db.identities.delete("google|9001"); };
+  hook = async () => { const s2 = [...db.sessions].find(([, x]) => x.a === sid[0]); if (!s2) { db.sessions.set("tmp", { a: sid[0], e: Date.now() + 1e6 }); } db.accounts.delete(sid[0]); };
   give(() => claims(g1.nonce, { sub: "9001", email: "stale@example.com" }));
   db.identities.set("google|9001", { a: sid[0], t: 1 });
   db.accounts.set(sid[0], { m: "stale@example.com", l: "en", f: null, c: 1, t: 1 });
