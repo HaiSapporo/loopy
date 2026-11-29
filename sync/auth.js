@@ -7,11 +7,13 @@
 //   GET  /auth/<p>/callback         from the provider: checks state, cookie and ID token, then 303 to
 //                                   r#signin=done|no|mail|taken|err (a status word, never a secret; /start adds from, wait and off)
 //   POST /auth/session {v}          the page trades v for a session, once: 200 {p,s,m,t,f}, 409 still at the
-//                                   provider, 404 unknown, used or expired
+//                                   provider, 404 unknown, used or expired, 503 the session could not be kept (the v is
+//                                   spent: sign in again). An account keeps its 10 newest sessions; an 11th device
+//                                   signs out the oldest.
 //   POST /auth/me {s} | {s,f,w} | {s,f:""}   200 {p,m,t,f}; link or unlink the family (needs its write key)
 //   POST /auth/out {s}              sign out this one session
 //   POST /auth/delete {s}           delete the account, its identities and sessions, and the Stay in touch row
-//                                   with the same email (the provider proved who owns it)
+//                                   with the same email (the provider checked the email)
 //
 // Why the extra steps: no secret is ever in a URL (v is traded at POST /auth/session), and the short
 // __Host-signin cookie set at /start and required at /callback ties the answer to the browser that began it.
@@ -152,69 +154,88 @@ export async function auth(req, url, env, head, send) {
     const mine = /(?:^|;\s*)__Host-signin=([A-Za-z0-9_-]+)/.exec(req.headers.get("Cookie") || "");
     if (!KEY.test(state) || !mine) return fail(303, "", "err");
     const h = await sha("loopy-state:" + state);
-    const row = await db.prepare("SELECT b, p, r, l, v, n, a, e FROM signin_state WHERE h = ?").bind(h).first();
-    if (!row || row.p !== p || row.e < Date.now() || row.a !== null || row.b !== await sha("loopy-cookie:" + mine[1])) return fail(303, "", "err");
-    const done = async word => { await db.prepare("DELETE FROM signin_state WHERE h = ?").bind(h).run(); return fail(303, row.r, word); };
-    const err = url.searchParams.get("error");
-    if (err) return done(err === "access_denied" ? "no" : "err");
-    const code = url.searchParams.get("code") || "";
-    if (!code || code.length > 2000) return done("err");
-    // Claim the row before the token call, so one state is used once.
-    const claim = await db.prepare("UPDATE signin_state SET a = '' WHERE h = ? AND a IS NULL AND e > ?").bind(h, Date.now()).run();
-    if (!claim.meta || claim.meta.changes !== 1) return fail(303, "", "err");
+    let row = null;
+    // A finished sign-in: drop the row (if the delete fails the row expires in 10 minutes) and go home with the word.
+    const done = async word => {
+      try { await db.prepare("DELETE FROM signin_state WHERE h = ?").bind(h).run(); } catch (e) { /* the row expires on its own */ }
+      return fail(303, row && row.r, word);
+    };
     try {
+      row = await db.prepare("SELECT b, p, r, l, v, n, a, e FROM signin_state WHERE h = ?").bind(h).first();
+      if (!row || row.p !== p || row.e < Date.now() || row.a !== null || row.b !== await sha("loopy-cookie:" + mine[1])) return fail(303, "", "err");
+      const err = url.searchParams.get("error");
+      if (err) return await done(err === "access_denied" ? "no" : "err");
+      const code = url.searchParams.get("code") || "";
+      if (!code || code.length > 2000) return await done("err");
+      // Claim the row before the token call, so one state is used once.
+      const claim = await db.prepare("UPDATE signin_state SET a = '' WHERE h = ? AND a IS NULL AND e > ?").bind(h, Date.now()).run();
+      if (!claim.meta || claim.meta.changes !== 1) return fail(303, "", "err");
       const clientId = prov.id(env), secret = prov.secret(env);
-      if (!clientId || !secret) return done("off");
+      if (!clientId || !secret) return await done("off");
       const res = await fetch(prov.token, {
         method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
         body: new URLSearchParams({ code, client_id: clientId, client_secret: secret, redirect_uri: url.origin + "/auth/" + p + "/callback",
           grant_type: "authorization_code", code_verifier: row.v }).toString()
       });
-      if (!res.ok) return done("err");
+      if (!res.ok) return await done("err");
       const tok = await res.json();
       const c = tok && typeof tok.id_token === "string" ? claimsOf(tok.id_token) : null;
       const now = Date.now();
-      if (!c || !prov.iss.includes(c.iss) || c.nonce !== row.n) return done("err");
-      if (!(c.aud === clientId || (Array.isArray(c.aud) && c.aud.includes(clientId)))) return done("err");
-      if (c.azp !== undefined && c.azp !== clientId) return done("err");
-      if (typeof c.exp !== "number" || c.exp * 1000 <= now) return done("err");
-      if (typeof c.sub !== "string" || !c.sub || c.sub.length > MAX_SUB) return done("err");
+      if (!c || !prov.iss.includes(c.iss) || c.nonce !== row.n) return await done("err");
+      if (!(c.aud === clientId || (Array.isArray(c.aud) && c.aud.includes(clientId)))) return await done("err");
+      if (c.azp !== undefined && c.azp !== clientId) return await done("err");
+      if (typeof c.exp !== "number" || c.exp * 1000 <= now) return await done("err");
+      if (typeof c.sub !== "string" || !c.sub || c.sub.length > MAX_SUB) return await done("err");
       const m = typeof c.email === "string" ? c.email.trim().toLowerCase() : "";
-      if (!m || m.length > MAX_MAIL || !EMAIL.test(m)) return done("mail");
-      if (!prov.emailOk(c)) return done("mail");
+      if (!m || m.length > MAX_MAIL || !EMAIL.test(m)) return await done("mail");
+      if (!prov.emailOk(c)) return await done("mail");
 
       let acc = null;
       const idn = await db.prepare("SELECT a FROM identities WHERE p = ? AND u = ?").bind(p, c.sub).first();
-      if (idn) acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE id = ?").bind(idn.a).first();
-      if (!acc && prov.emailOk(c)) {
+      if (idn) {
+        acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE id = ?").bind(idn.a).first();
+        // The account was deleted during an earlier sign-in: the identity left behind must not lock this person out.
+        if (!acc) await db.prepare("DELETE FROM identities WHERE p = ? AND u = ? AND a = ?").bind(p, c.sub, idn.a).run();
+      }
+      if (!acc) {
         acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE m = ?").bind(m).first();
         if (acc) {
           // Linked by email only across different providers. The same provider with a new sub on an address that
           // already has an account fails closed: nothing changes (no session, link or identity is touched), so an
           // account id is never handed to someone else and no in-flight request can act on a stale owner.
           const old = await db.prepare("SELECT u FROM identities WHERE a = ? AND p = ?").bind(acc.id, p).first();
-          if (old) return done("taken");
+          if (old && old.u !== c.sub) return await done("taken");
         }
       }
       if (acc) {
-        await db.prepare("UPDATE accounts SET t = ?, l = ? WHERE id = ?").bind(now, row.l, acc.id).run();
+        // The identity goes first: the unique index on (a, p) refuses a second Google account on this loopy
+        // account, and then nothing else has changed (the UNIQUE error ends in #signin=err below).
+        const idr = await db.prepare("INSERT INTO identities (p, u, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(p, u) DO UPDATE SET t = excluded.t WHERE a = excluded.a")
+          .bind(p, c.sub, acc.id, now).run();
+        if (!idr.meta || idr.meta.changes !== 1) return await done("err");
+        const up = await db.prepare("UPDATE accounts SET t = ?, l = ? WHERE id = ?").bind(now, row.l, acc.id).run();
+        if (!up.meta || up.meta.changes !== 1) {
+          // Deleted while this sign-in was running: keep nothing of it.
+          await db.prepare("DELETE FROM identities WHERE p = ? AND u = ? AND a = ?").bind(p, c.sub, acc.id).run();
+          return await done("err");
+        }
         if (acc.m !== m) {
           const taken = await db.prepare("SELECT id FROM accounts WHERE m = ? AND id <> ?").bind(m, acc.id).first();
           if (!taken) await db.prepare("UPDATE accounts SET m = ? WHERE id = ?").bind(m, acc.id).run();
         }
       } else {
         const n = await db.prepare("SELECT COUNT(*) AS n FROM accounts").first();
-        if (n && n.n >= MAX_ACCOUNTS) return done("err");
+        if (n && n.n >= MAX_ACCOUNTS) return await done("err");
         acc = { id: rand(16) };
         await db.prepare("INSERT INTO accounts (id, m, l, f, c, t) VALUES (?, ?, ?, NULL, ?, ?)").bind(acc.id, m, row.l, now, now).run();
+        const idr = await db.prepare("INSERT INTO identities (p, u, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(p, u) DO UPDATE SET t = excluded.t WHERE a = excluded.a")
+          .bind(p, c.sub, acc.id, now).run();
+        if (!idr.meta || idr.meta.changes !== 1) return await done("err");
       }
-      const idr = await db.prepare("INSERT INTO identities (p, u, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(p, u) DO UPDATE SET t = excluded.t WHERE a = excluded.a")
-        .bind(p, c.sub, acc.id, now).run();
-      if (!idr.meta || idr.meta.changes !== 1) return done("err");
       const set = await db.prepare("UPDATE signin_state SET a = ? WHERE h = ? AND a = ''").bind(acc.id, h).run();
-      if (!set.meta || set.meta.changes !== 1) return done("err");
+      if (!set.meta || set.meta.changes !== 1) return await done("err");
       return fail(303, row.r, "done");
-    } catch (e) { return done("err"); }
+    } catch (e) { return await done("err"); }
   }
 
   async function post(what) {
@@ -300,13 +321,15 @@ export async function auth(req, url, env, head, send) {
 
 // Once a day (called by the scheduled job in worker.js): expired sign-ins and sessions go, and accounts with
 // no sign-in for 2 years, with their identities and sessions.
-// Six statements in one batch however many accounts are old (the free plan allows about 50 queries a run);
+// Eight statements in one batch however many accounts are old (the free plan allows about 50 queries a run);
 // the accounts row goes last, after the rows that point at it.
 export async function nightly(db, now) {
   const cut = now - KEEP_ACCOUNT_DAYS * 86400000;
   const old = "(SELECT id FROM accounts WHERE t < ?)";
   await db.batch([
     db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now),
+    db.prepare("DELETE FROM identities WHERE a NOT IN (SELECT id FROM accounts)").bind(),   // left by a delete during a sign-in
+    db.prepare("DELETE FROM sessions WHERE a NOT IN (SELECT id FROM accounts)").bind(),
     db.prepare("DELETE FROM sessions WHERE e < ?").bind(now),
     db.prepare("DELETE FROM sessions WHERE a IN " + old).bind(cut),
     db.prepare("DELETE FROM identities WHERE a IN " + old).bind(cut),

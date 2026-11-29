@@ -13,6 +13,8 @@
 CREATE TABLE IF NOT EXISTS accounts (id TEXT PRIMARY KEY, m TEXT NOT NULL UNIQUE, l TEXT NOT NULL, f TEXT, c INTEGER NOT NULL, t INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS identities (p TEXT NOT NULL, u TEXT NOT NULL, a TEXT NOT NULL, t INTEGER NOT NULL, PRIMARY KEY (p, u));
 CREATE INDEX IF NOT EXISTS identities_a ON identities (a);
+-- One identity per provider on an account: two Google accounts with the same checked email cannot share one loopy account.
+CREATE UNIQUE INDEX IF NOT EXISTS identities_ap ON identities (a, p);
 CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, a TEXT NOT NULL, e INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS sessions_a ON sessions (a);
 CREATE TABLE IF NOT EXISTS signin_state (h TEXT PRIMARY KEY, c TEXT NOT NULL UNIQUE, b TEXT NOT NULL, p TEXT NOT NULL, r TEXT NOT NULL, l TEXT NOT NULL, v TEXT NOT NULL, n TEXT NOT NULL, a TEXT, e INTEGER NOT NULL);

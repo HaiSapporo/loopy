@@ -37,7 +37,6 @@ export function fakeD1() {
     if (/^DELETE FROM grownups WHERE m = \? AND k = \?$/.test(sql)) { const r = grownups.get(a[0]); const hit = r && r.k === a[1]; if (hit) grownups.delete(a[0]); return { changes: hit ? 1 : 0 }; }
     if (/^UPDATE grownups SET l = \?, t = \?, f = \? WHERE m = \? AND k = \?$/.test(sql)) { const r = grownups.get(a[3]); if (!r || r.k !== a[4]) return { changes: 0 }; Object.assign(r, { l: a[0], t: a[1], f: a[2] }); return { changes: 1 }; }
     if (/^UPDATE grownups SET f = NULL WHERE f = \?$/.test(sql)) { let n = 0; for (const r of grownups.values()) if (r.f === a[0]) { r.f = null; n++; } return { changes: n }; }
-    if (/^SELECT id FROM accounts WHERE m = \? AND id <> \?$/.test(sql)) { for (const [id, r] of accounts) if (r.m === a[0] && id !== a[1]) return { first: { id } }; return { first: null }; }
     if (/^SELECT COUNT\(\*\) AS n FROM grownups$/.test(sql)) return { first: { n: grownups.size } };
     if (/^INSERT INTO grownups \(m, k, l, t, f\) VALUES \(\?, \?, \?, \?, \?\) ON CONFLICT\(m\) DO NOTHING$/.test(sql)) {
       if (grownups.has(a[0])) return { changes: 0 };
@@ -63,12 +62,16 @@ export function fakeD1() {
     if (/^INSERT INTO identities \(p, u, a, t\) VALUES \(\?, \?, \?, \?\) ON CONFLICT\(p, u\) DO UPDATE SET t = excluded.t WHERE a = excluded.a$/.test(sql)) {
       const k = a[0] + "|" + a[1], r = identities.get(k);
       if (r && r.a !== a[2]) return { changes: 0 };
+      // The unique index identities_ap (a, p): one identity per provider on an account.
+      for (const [k2, x] of identities) if (k2 !== k && x.a === a[2] && k2.split("|")[0] === a[0]) throw new Error("UNIQUE constraint failed: identities.a, identities.p");
       identities.set(k, { a: a[2], t: a[3] }); return { changes: 1 };
     }
+    if (/^DELETE FROM identities WHERE p = \? AND u = \? AND a = \?$/.test(sql)) { const k = a[0] + "|" + a[1], r = identities.get(k); const hit = r && r.a === a[2]; if (hit) identities.delete(k); return { changes: hit ? 1 : 0 }; }
+    if (/^DELETE FROM identities WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const [k, r] of identities) if (!accounts.has(r.a)) { identities.delete(k); n++; } return { changes: n }; }
+    if (/^DELETE FROM sessions WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const [h, r] of sessions) if (!accounts.has(r.a)) { sessions.delete(h); n++; } return { changes: n }; }
     if (/^DELETE FROM identities WHERE a = \?$/.test(sql)) { let n = 0; for (const [k, r] of identities) if (r.a === a[0]) { identities.delete(k); n++; } return { changes: n }; }
     if (/^SELECT id, m, t, f FROM accounts WHERE id = \?$/.test(sql)) { const r = accounts.get(a[0]); return { first: r ? { id: a[0], m: r.m, t: r.t, f: r.f } : null }; }
     if (/^SELECT id, m, t, f FROM accounts WHERE m = \?$/.test(sql)) { for (const [id, r] of accounts) if (r.m === a[0]) return { first: { id, m: r.m, t: r.t, f: r.f } }; return { first: null }; }
-    if (/^SELECT id FROM accounts WHERE m = \? AND id <> \?$/.test(sql)) { for (const [id, r] of accounts) if (r.m === a[0] && id !== a[1]) return { first: { id } }; return { first: null }; }
     if (/^SELECT COUNT\(\*\) AS n FROM accounts$/.test(sql)) return { first: { n: accounts.size } };
     if (/^INSERT INTO accounts \(id, m, l, f, c, t\) VALUES \(\?, \?, \?, NULL, \?, \?\)$/.test(sql)) {
       if (accounts.has(a[0]) || [...accounts.values()].some(r => r.m === a[1])) throw new Error("UNIQUE constraint failed: accounts.m");
@@ -77,7 +80,7 @@ export function fakeD1() {
     if (/^UPDATE accounts SET t = \?, l = \? WHERE id = \?$/.test(sql)) { const r = accounts.get(a[2]); if (!r) return { changes: 0 }; Object.assign(r, { t: a[0], l: a[1] }); return { changes: 1 }; }
     if (/^UPDATE accounts SET m = \? WHERE id = \?$/.test(sql)) {
       const r = accounts.get(a[1]); if (!r) return { changes: 0 };
-      if ([...accounts.values()].some(x => x.m === a[0])) throw new Error("UNIQUE constraint failed: accounts.m");
+      if ([...accounts].some(([id, x]) => id !== a[1] && x.m === a[0])) throw new Error("UNIQUE constraint failed: accounts.m");
       r.m = a[0]; return { changes: 1 };
     }
     if (/^UPDATE accounts SET f = \? WHERE id = \?$/.test(sql)) { const r = accounts.get(a[1]); if (!r) return { changes: 0 }; r.f = a[0]; return { changes: 1 }; }

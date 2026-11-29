@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DbjjLY9DJQlrjpbwV8UinwL5fSIwZXOeaJSSQSaSoeI='; style-src 'self' 'sha256-bXHVTkgkhz3T8/kAvvqyPfLyy8G9aJIfzDDAoYQjywg='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DbjjLY9DJQlrjpbwV8UinwL5fSIwZXOeaJSSQSaSoeI='; style-src 'self' 'sha256-EChWOe1KQvjS3T7MF+ohTReJUnBXl7s5EUw3T7ZsoQk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -270,6 +270,7 @@ footer p { margin: 0; }
 /* stylelint-enable loopy/no-hard-colour */
 .set-touch p.touch-or:not(.set-head) { text-align: center; }
 .acct-row { display: flex; align-items: center; gap: var(--row-gap); }
+/* 44px matches the shared 44px tap size. */
 .acct-av { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c1); color: var(--on-accent); font-weight: 700; font-size: 1.2rem; }
 .acct-who { min-width: 0; }
 .set-touch p.acct-in:not(.set-head) { color: var(--ink); font-weight: 700; font-size: 1.05rem; }

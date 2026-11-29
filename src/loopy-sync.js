@@ -32,7 +32,7 @@
       t: typeof s.t === "number" && isFinite(s.t) ? s.t : 0, x: s.x === 1 ? 1 : 0 };
   }
   function write() { try { if (st) localStorage.setItem(KEY, JSON.stringify(st)); else localStorage.removeItem(KEY); } catch (e) {} }
-  function say(s) { status = s; tell.forEach(function (f) { try { f(s); } catch (e) {} }); }
+  function say(s) { status = s; tell.slice().forEach(function (f) { try { f(s); } catch (e) {} }); }
 
   // ---- the family code and the keys made from it ----
   // 16 letters and digits (80 bits), shown as 4 groups: "7K2M-QX9D-4HPT-W3RA". O counts as 0, I and L as 1.
@@ -626,9 +626,10 @@
     send("/auth/session", { v: p.v }).then(function (r) {
       finishing = false;
       var now = readSignin();
-      if (!now || now.v !== p.v) { if (refreshTouch) refreshTouch(); return; }   // another tab of this device finished it
+      if (now && now.v !== p.v) { if (refreshTouch) refreshTouch(); return; }   // a different sign-in is waiting here: this answer is not for it
+      if (!now && r.n !== 200) { if (refreshTouch) refreshTouch(); return; }   // another tab of this device finished or dropped it
       if (r.n === 200) {
-        writeSignin(null);   // v is spent on the server either way
+        if (now) writeSignin(null);   // v is spent on the server either way (when another tab got a 404 first, this good answer is still kept)
         // Another tab signed in or out meanwhile: this answer is not about the sign-in on screen, so it changes nothing.
         if (sessionOf() !== was) { if (refreshTouch) refreshTouch(); return; }
         var a = r.j ? acctOf({ p: r.j.p, s: r.j.s, m: r.j.m, t: r.j.t, f: r.j.f || "" }) : null;
@@ -705,7 +706,7 @@
       function watch() {
         if (linkLab.parentNode !== body) { var i = tell.indexOf(watch); if (i >= 0) tell.splice(i, 1); return; }
         linkLab.hidden = !st;
-        if (mineToo) { var a = readAccount(); linkTick.checked = !!(st && a && a.f === st.i); }   // the family changed: the tick follows the account's link
+        if (mineToo && !linkTick.disabled) { var a = readAccount(); linkTick.checked = !!(st && a && a.f === st.i); }   // the family changed: the tick follows the account's link
       }
       tell.push(watch);
       return { lab: linkLab, tick: linkTick };
@@ -724,11 +725,11 @@
         lk.tick.disabled = true; msg.textContent = t("acWait");
         send("/auth/me", want ? { s: a.s, f: st.i, w: st.w } : { s: a.s, f: "" }).then(function (r) {
           lk.tick.disabled = false;
-          if (sessionOf() !== a.s) return;   // signed out or in as someone else meanwhile: this answer is not for that account
+          if (sessionOf() !== a.s) { refreshTouch(true); return; }   // signed out or in as someone else meanwhile: this answer is not for that account
           if (r.n === 200) {
             msg.textContent = "";
             var cur = readAccount();
-            if (cur) { cur.f = r.j && /^[0-9a-f]{32}$/.test(r.j.f) ? r.j.f : ""; writeAccount(cur); }
+            if (cur) { cur.f = r.j && /^[0-9a-f]{32}$/.test(r.j.f) ? r.j.f : ""; writeAccount(cur); lk.tick.checked = !!(st && cur.f && cur.f === st.i); }
             return;
           }
           lk.tick.checked = !want;
@@ -748,7 +749,7 @@
         send("/auth/delete", { s: acc.s }).then(function (r) {
           del.disabled = false;
           var now = sessionOf();
-          if (now && now !== acc.s) return;   // another account is signed in now: leave it alone
+          if (now && now !== acc.s) { refreshTouch(true); return; }   // another account is signed in now: leave it alone
           if (r.n === 0) { msg.textContent = t("syNoNet"); return; }
           // 401: the server does not know this sign-in (any more), so nothing was deleted here: it is a sign-out, and it says so.
           if (r.n === 401) { forgotten("acLate"); return; }

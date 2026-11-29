@@ -364,14 +364,66 @@ const reuseId = [...db.accounts].find(([, a]) => a.m === "reuse@example.com")[0]
 db.accounts.get(reuseId).f = ID;
 f = await begin();
 give(() => claims(f.nonce, { sub: "6002", email: "reuse@example.com" }));
-const taken = await back(f);
 const nAcc = db.accounts.size, nSes = db.sessions.size;
+const taken = await back(f);
 ok(taken.n === 303 && word(taken.loc) === "taken" && /Max-Age=0/.test(taken.set), "the same provider with a new sub and an owned email: back with #signin=taken");
 ok(!db.identities.has("google|6002") && db.identities.get("google|6001").a === reuseId && db.accounts.get(reuseId).f === ID && db.accounts.size === nAcc && db.sessions.size === nSes,
   "taken: no identity, account, family link or session changed");
 ok((await ac("/auth/me", { s: oldHolder.j.s })).n === 200 && (await sess(f.v)).n === 404, "taken: the old session still works and the new sign-in gives no session");
 for (const [h, x] of db.sessions) if (x.a === reuseId) db.sessions.delete(h);
 db.accounts.delete(reuseId); db.identities.delete("google|6001");
+db.states.clear();
+
+// Two Google accounts with the same checked email at the same moment: one loopy account never gets both
+// (the unique index on identities (a, p) refuses the second; nothing else changes for it).
+{
+  db.accounts.set("shared", { m: "dup@example.com", l: "en", f: null, c: 1, t: 1 });
+  db.identities.set("microsoft|1", { a: "shared", t: 1 });
+  const f1 = await begin(), f2 = await begin();
+  // Both callbacks wait at Google's answer until both are there, then run side by side.
+  let waiting = 0, release; const gate = new Promise(r => { release = r; });
+  tokenReply = async p => { if (++waiting === 2) release(); await gate; const n = p.get("code") === "code-1" ? f1.nonce : f2.nonce; const sub = p.get("code") === "code-1" ? "7101" : "7102";
+    return new Response(JSON.stringify({ id_token: idToken(claims(n, { sub, email: "dup@example.com" })) }), { status: 200 }); };
+  const [r1, r2] = await Promise.all([back(f1, { code: "code-1" }), back(f2, { code: "code-2" })]);
+  const words = [word(r1.loc), word(r2.loc)].sort().join();
+  ok(words === "done,err", "two Google accounts with one email at once: one is done, the other ends in err (got " + words + ")");
+  ok([...db.identities].filter(([k, x]) => x.a === "shared" && k.startsWith("google|")).length === 1, "that loopy account has one Google identity");
+  for (const [k, x] of [...db.identities]) if (x.a === "shared") db.identities.delete(k);
+  db.accounts.delete("shared"); db.states.clear();
+}
+// A delete during a sign-in: a stale identity does not lock the person out, and a delete while the account is
+// being updated leaves no identity behind.
+{
+  db.identities.set("google|9001", { a: "gone", t: 1 });
+  f = await begin();
+  give(() => claims(f.nonce, { sub: "9001", email: "stale@example.com" }));
+  const st = await back(f);
+  const sid = [...db.accounts].find(([, a]) => a.m === "stale@example.com");
+  ok(word(st.loc) === "done" && sid && db.identities.get("google|9001").a === sid[0], "a stale identity (its account is gone) is replaced: the sign-in works");
+  // delete while the callback is between the identity and the account update
+  let hook = null;
+  const hooked = { ...aenv, GROWNUPS: { prepare: q => { const x = db.prepare(q);
+    if (/^UPDATE accounts SET t = \?, l = \?/.test(q)) { const run = x.run; x.run = async () => { if (hook) { const h = hook; hook = null; await h(); } return run(); }; }
+    return x; }, batch: l => db.batch(l) } };
+  const g1 = await begin();
+  hook = async () => { const s2 = [...db.sessions].find(([, x]) => x.a === sid[0]); if (!s2) { db.sessions.set("tmp", { a: sid[0], e: Date.now() + 1e6 }); } db.accounts.delete(sid[0]); db.identities.delete("google|9001"); };
+  give(() => claims(g1.nonce, { sub: "9001", email: "stale@example.com" }));
+  db.identities.set("google|9001", { a: sid[0], t: 1 });
+  db.accounts.set(sid[0], { m: "stale@example.com", l: "en", f: null, c: 1, t: 1 });
+  const gone = await back(g1, { env: hooked });
+  ok(word(gone.loc) === "err" && !db.identities.has("google|9001") && !db.accounts.has(sid[0]), "delete during a sign-in: it ends in err and Google's number is not kept");
+  f = await begin();
+  give(() => claims(f.nonce, { sub: "9001", email: "stale@example.com" }));
+  ok(word((await back(f)).loc) === "done", "after that delete a new sign-in works");
+  // the nightly job clears rows left behind
+  db.identities.set("google|9002", { a: "nobody", t: 1 }); db.sessions.set("orphan", { a: "nobody", e: Date.now() + 1e6 });
+  await worker.scheduled({}, aenv);
+  ok(!db.identities.has("google|9002") && !db.sessions.has("orphan"), "the nightly job removes identities and sessions whose account is gone");
+  const mine = [...db.accounts].filter(([, a]) => a.m === "stale@example.com").map(([id]) => id);
+  for (const [k, x] of [...db.identities]) if (mine.includes(x.a)) db.identities.delete(k);
+  for (const [k, x] of [...db.sessions]) if (mine.includes(x.a)) db.sessions.delete(k);
+  for (const id of mine) db.accounts.delete(id);
+}
 db.states.clear();
 
 // A database that fails at the start: back home with #signin=err, no cookie.

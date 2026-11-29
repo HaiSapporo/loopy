@@ -518,6 +518,7 @@ const fam = await F.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.s
 await F.page.locator(".touch-link input").check();
 check("The link tick links the account to the family", await until(() => mine().f === fam), String(mine().f));
 check("and this device remembers it", await until(async () => (await account(F.page)).f === fam), "");
+check("and the link tick stays ticked from the server's answer", await F.page.locator(".touch-link input").isChecked(), "");
 await openSettings(F.page);
 const forgetF = F.page.getByRole("button", { name: "Turn off everywhere" });
 await forgetF.click();
