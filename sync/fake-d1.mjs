@@ -19,7 +19,7 @@ export function fakeD1() {
       rows.set(a[0], { k: a[1], e: a[2], b: a[3], t: a[4] }); return { changes: 1 };
     }
     if (/^SELECT id FROM families WHERE t < \? LIMIT 1000$/.test(sql)) { return { all: [...rows].filter(([, r]) => r.t < a[0]).slice(0, 1000).map(([id]) => ({ id })) }; }
-    if (/^DELETE FROM families WHERE id IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const id of a) if (rows.delete(id)) n++; return { changes: n }; }
+    if (/^DELETE FROM families WHERE t < \? AND id IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const id of a.slice(1)) { const r = rows.get(id); if (r && r.t < a[0]) { rows.delete(id); n++; } } return { changes: n }; }
     if (/^UPDATE grownups SET f = NULL WHERE f IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const r of grownups.values()) if (a.includes(r.f)) { r.f = null; n++; } return { changes: n }; }
     if (/^UPDATE accounts SET f = NULL WHERE f IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const r of accounts.values()) if (a.includes(r.f)) { r.f = null; n++; } return { changes: n }; }
     if (/^DELETE FROM families WHERE t < \?$/.test(sql)) { let n = 0; for (const [id, r] of rows) if (r.t < a[0]) { rows.delete(id); n++; } return { changes: n }; }

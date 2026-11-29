@@ -204,7 +204,7 @@ ok((await wf("GET", "/auth/constructor/start?c=" + "A".repeat(43) + "&r=" + enco
 for (const [what, referer] of [["no Referer", null], ["a foreign Referer", "https://evil.example/"], ["a Referer that only starts like loopy's origin", ORIGIN + ".evil.example/"],
   ["a bad Referer", "not a url"], ["the origin null", "null"], ["the http form of loopy's origin", ORIGIN.replace("https", "http") + "/"]]) {
   f = await begin({ referer });
-  ok(f.r.status === 302 && f.loc === HOME + "#signin=err" && !f.set && db.states.size === 0, "start: " + what + " is sent home with #signin=err, no row, no cookie");
+  ok(f.r.status === 302 && f.loc === HOME + "#signin=from" && !f.set && db.states.size === 0, "start: " + what + " is sent home with #signin=from, no row, no cookie");
 }
 f = await begin({ referer: ORIGIN + "/loopy/?x=1#y" });
 ok(f.r.status === 302 && f.loc.startsWith("https://accounts.google.com/") && f.set && db.states.size === 1, "start: a Referer from loopy's origin (any path) is accepted");
@@ -362,6 +362,11 @@ await back(f);
 const oldHolder = await sess(f.v);
 const reuseId = [...db.accounts].find(([, a]) => a.m === "reuse@example.com")[0];
 db.accounts.get(reuseId).f = ID;
+// The old holder signs in once more and is finished at Google, but has not traded v yet.
+f = await begin();
+give(() => claims(f.nonce, { sub: "6001", email: "reuse@example.com" }));
+await back(f);
+const finishedOld = f.v;
 f = await begin();
 give(() => claims(f.nonce, { sub: "6002", email: "reuse@example.com" }));
 await back(f);
@@ -369,6 +374,7 @@ const newHolder = await sess(f.v);
 ok(newHolder.n === 200 && db.identities.get("google|6002").a === reuseId && !db.identities.has("google|6001") && db.accounts.get(reuseId).f === null,
   "the same provider with a new sub and an existing email: the old identity and family link are dropped, the account is taken over");
 ok((await ac("/auth/me", { s: oldHolder.j.s })).n === 401 && (await ac("/auth/me", { s: newHolder.j.s })).n === 200, "the old holder's session is gone, the new holder's works");
+ok((await sess(finishedOld)).n === 404, "the old holder's finished sign-in, not yet traded, is 404 after the takeover");
 for (const [h, x] of db.sessions) if (x.a === reuseId) db.sessions.delete(h);
 db.accounts.delete(reuseId); db.identities.delete("google|6002");
 db.states.clear();
@@ -436,14 +442,15 @@ ok(!db.accounts.has(oldId) && ![...db.identities.values()].some(x => x.a === old
 ok(db.accounts.size === 2, "the daily job keeps newer accounts");
 
 // Caps
-// A big night stays within the free plan's query allowance: 250 old copies and 250 old accounts are set-based, in chunks.
+// A big night stays within the free plan's query allowance: 1000 old copies and 250 old accounts are set-based, in chunks.
 {
   const keep = { families: new Map(db.rows), accounts: new Map(db.accounts), identities: new Map(db.identities), sessions: new Map(db.sessions) };
   for (const m of [db.rows, db.accounts, db.identities, db.sessions]) m.clear();
   const old = Date.now() - 800 * 86400000;
-  for (let i = 0; i < 250; i++) {
+  for (let i = 0; i < 1050; i++) {
     const fid = i.toString(16).padStart(32, "0");
     db.rows.set(fid, { k: "k", e: "e", b: "b", t: old });
+    if (i >= 250) continue;
     db.accounts.set("old" + i, { m: "o" + i + "@example.com", l: "en", f: fid, c: 1, t: old });
     db.identities.set("google|o" + i, { a: "old" + i, t: old });
     db.sessions.set("s" + i, { a: "old" + i, e: Date.now() + 1000 });
@@ -451,16 +458,17 @@ ok(db.accounts.size === 2, "the daily job keeps newer accounts");
   db.accounts.set("young", { m: "young@example.com", l: "en", f: "ffffffffffffffffffffffffffffffff", c: 1, t: Date.now() });
   db.identities.set("google|young", { a: "young", t: 1 });
   db.sessions.set("sy", { a: "young", e: Date.now() + 1000 });
-  let queries = 0;
-  const counted = { prepare: q => { queries++; return db.prepare(q); }, batch: async l => { return db.batch(l); } };
+  let queries = 0, maxBound = 0;
+  const counted = { prepare: q => { queries++; const p = db.prepare(q); return { bind: (...a) => { maxBound = Math.max(maxBound, a.length); p.bind(...a); return p; } }; }, batch: async l => { return db.batch(l); } };
   await worker.scheduled({}, { ...aenv, DB: counted, GROWNUPS: counted });
-  ok(db.rows.size === 0 && db.accounts.size === 1 && db.identities.size === 1 && db.sessions.size === 1 && db.accounts.has("young"), "a big night: all 250 old copies and old accounts go, with their identities and sessions; a young account stays");
+  ok(db.rows.size === 50 && db.accounts.size === 1 && db.identities.size === 1 && db.sessions.size === 1 && db.accounts.has("young"), "a big night: 1000 of 1050 old copies (the rest wait for the next night) and 250 old accounts go, with their identities and sessions; a young account stays");
   ok(db.accounts.get("young").f === "ffffffffffffffffffffffffffffffff", "a big night: an account's link to a copy that is not expiring is kept");
   ok(queries <= 50, "a big night uses " + queries + " queries (at most 50)");
+  ok(maxBound <= 100, "a big night binds at most " + maxBound + " values per statement (at most 100)");
   for (const [m, o] of [[db.rows, keep.families], [db.accounts, keep.accounts], [db.identities, keep.identities], [db.sessions, keep.sessions]]) { m.clear(); for (const [k, v] of o) m.set(k, v); }
 }
 
-// There is no cap on waiting sign-ins (the rate limit per address and the 10 minute expiry keep the table small);
+// There is no cap on waiting sign-ins (a start is limited per address and a row expires after 10 minutes);
 // a start deletes the rows that have expired.
 db.states.set("old1", { c: "c1", b: "", p: "google", r: HOME, l: "en", v: "", n: "", a: null, e: Date.now() - 1 });
 db.states.set("live1", { c: "c2", b: "", p: "google", r: HOME, l: "en", v: "", n: "", a: null, e: Date.now() + 60000 });
@@ -473,18 +481,18 @@ r = await ac("/auth/me", { s: newV() });
 ok(r.h.get("Access-Control-Allow-Origin") === ORIGIN, "auth: the loopy site may read the answer");
 const evil = await worker.fetch(new Request("https://sync.test/auth/me", { method: "POST", body: JSON.stringify({ s: newV() }), headers: { Origin: "https://evil.example" } }), aenv);
 ok(!evil.headers.get("Access-Control-Allow-Origin"), "auth: another site may not read the answer");
-const authLimited = { ...aenv, LIMIT: limiter(100), LIMIT_AUTH: limiter(3), LIMIT_MAIL: limiter(100) };
+const authLimited = { ...aenv, LIMIT: limiter(100), LIMIT_AUTH: limiter(0), LIMIT_AUTH_START: limiter(2), LIMIT_MAIL: limiter(100) };
 const startFrom = async ip => (await worker.fetch(new Request("https://sync.test/auth/google/start?c=" + "A".repeat(43) + "&r=" + encodeURIComponent(HOME),
-  { headers: { Origin: ORIGIN, "CF-Connecting-IP": ip } }), authLimited));
+  { headers: { Origin: ORIGIN, Referer: ORIGIN + "/", "CF-Connecting-IP": ip } }), authLimited));
 codes = [];
 let lastLoc = "";
 for (let i = 0; i < 4; i++) { const x = await startFrom("9.9.9.9"); codes.push(x.status); lastLoc = x.headers.get("Location") || ""; }
-ok(codes.join() === "302,302,302,302" && lastLoc === HOME + "#signin=wait", "the 4th sign-in start in a minute from one address goes home with a wait note (" + codes.join() + ")");
+ok(codes.join() === "302,302,302,302" && lastLoc === HOME + "#signin=wait" && (await startFrom("9.9.9.9")).headers.get("Location") === HOME + "#signin=wait", "the 3rd sign-in start in a minute from one address goes home with a wait note (" + codes.join() + ")");
 const cb = await worker.fetch(new Request("https://sync.test/auth/google/callback?state=x", { headers: { "CF-Connecting-IP": "9.9.9.9" } }), authLimited);
 const post429 = await worker.fetch(new Request("https://sync.test/auth/me", { method: "POST", body: "{}", headers: { "CF-Connecting-IP": "9.9.9.9" } }), authLimited);
 ok(cb.status === 302 && cb.headers.get("Location") === HOME + "#signin=wait" && /Max-Age=0/.test(cb.headers.get("Set-Cookie")) && post429.status === 429,
   "a callback over the limit goes home with a wait note and a cleared cookie; other /auth requests over the limit get 429");
-ok(authLimited.LIMIT_AUTH.seen.get("9.9.9.9") === 6 && authLimited.LIMIT.seen.size === 0 && authLimited.LIMIT_MAIL.seen.size === 0, "/auth is counted apart from the copies and the emails");
+ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_AUTH.seen.get("9.9.9.9") === 2 && authLimited.LIMIT.seen.size === 0 && authLimited.LIMIT_MAIL.seen.size === 0, "the sign-in start is counted apart from the rest of /auth, the copies and the emails");
 globalThis.fetch = realFetch;
 
 console.log(fails ? `${fails} failed` : "All sync server tests pass.");

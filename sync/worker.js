@@ -26,7 +26,7 @@
 //
 // All are "simple" requests (GET, or POST with text/plain), so browsers send no extra preflight request.
 // Too many requests from one address answer 429: 60 a minute for the copies and /stats, 6 a minute for /g
-// and 20 for /auth (wrangler.toml, [[ratelimits]]). A family's devices on one Wi-Fi make a few a minute. A flood from one
+// 20 for /auth and 6 for /auth/<p>/start (wrangler.toml, [[ratelimits]]). A family's devices on one Wi-Fi make a few a minute. A flood from one
 // address then reaches neither database: no reads or writes of the copies (D1's daily allowance), no junk
 // rows in the Stay in touch list. The check runs inside this Worker, so each 429 still counts as one of the
 // free plan's 100,000 requests a day; keeping a flood off that allowance needs a rule in front of the Worker
@@ -80,7 +80,7 @@ export default {
       { status, headers: body === undefined ? head : { ...head, "Content-Type": "application/json" } });
 
     const isAuth = url.pathname.startsWith("/auth/");
-    if (await tooMany(url.pathname === "/g" ? env.LIMIT_MAIL : isAuth ? env.LIMIT_AUTH : env.LIMIT, req)) return isAuth ? busy(env, url, head, send) : send(429);
+    if (await tooMany(url.pathname === "/g" ? env.LIMIT_MAIL : isAuth ? (/^\/auth\/[^/]+\/start$/.test(url.pathname) ? env.LIMIT_AUTH_START : env.LIMIT_AUTH) : env.LIMIT, req)) return isAuth ? busy(env, url, head, send) : send(429);
     if (isAuth) return auth(req, url, env, head, send);
 
     if (url.pathname === "/stats") {
@@ -156,12 +156,12 @@ export default {
     const now = Date.now();
     const cut = now - KEEP_DAYS * 86400000;
     // An email linked to a copy that expires would keep pointing at it: drop those links first, then delete the
-    // copies. Set-based, up to 100 ids per statement (D1's limit), all in one batch per database, so a night stays
+    // copies. Set-based, up to 99 ids per statement (D1 allows 100 bound values), all in one batch per database, so a night stays
     // well under the free plan's 50 queries. At most 1000 copies a night; the rest go the next night.
     const old = await env.DB.prepare("SELECT id FROM families WHERE t < ? LIMIT 1000").bind(cut).all();
     const ids = (old.results || []).map(r => r.id);
     const chunks = [];
-    for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100));
+    for (let i = 0; i < ids.length; i += 99) chunks.push(ids.slice(i, i + 99));
     const marks = c => "(" + c.map(() => "?").join(", ") + ")";
     if (env.GROWNUPS && chunks.length) {
       await env.GROWNUPS.batch(chunks.flatMap(c => [
@@ -169,7 +169,9 @@ export default {
         env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f IN " + marks(c)).bind(...c)
       ]));
     }
-    if (chunks.length) await env.DB.batch(chunks.map(c => env.DB.prepare("DELETE FROM families WHERE id IN " + marks(c)).bind(...c)));
+    // The age is checked again in the delete, so a copy written since the list was read stays. 99 ids and the age
+    // make at most 100 bound values.
+    if (chunks.length) await env.DB.batch(chunks.map(c => env.DB.prepare("DELETE FROM families WHERE t < ? AND id IN " + marks(c)).bind(cut, ...c)));
     if (env.GROWNUPS) await env.GROWNUPS.prepare("DELETE FROM grownups WHERE t < ?").bind(now - KEEP_MAIL_DAYS * 86400000).run();
     if (env.GROWNUPS) await nightly(env.GROWNUPS, now);
     const c = await env.DB.prepare("SELECT COUNT(*) AS f, COALESCE(SUM(t > ?), 0) AS a7, COALESCE(SUM(t > ?), 0) AS a30, COALESCE(SUM(length(b)), 0) AS bytes FROM families")

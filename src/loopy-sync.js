@@ -519,6 +519,8 @@
       acKeeps: "loopy keeps your email, your language, when you signed in and Google's number for you. Nothing about your child.",
       acOut: "Sign out", acDel: "Delete my account", acDelSure: "Tap again to delete your account and your email at loopy. Stars and the family code stay.",
       acDeleted: "Your account is deleted.", acDone: "Signed in. Thank you!", acElse: "If you signed in in another window, go back there.", acWait: "One moment…",
+      acLate: "You were already signed out, so nothing was deleted. Sign in again, then tap Delete my account.",
+      acFrom: "loopy could not tell this came from its own page. Turn off any add-on that hides where you came from, or leave your email without signing in.",
       acNo: "Sign-in was cancelled. Nothing was saved.", acMail: "Google could not confirm this email. Try another Google account.",
       acOff: "Signing in with Google is not ready yet. You can leave your email below.", acGone: "You were signed out. Sign in again any time.",
       stText: "Leave your email if you would like to hear about new games, a few times a year. Only grown-ups, please. It is never shown to your child and never shared. It is kept on loopy's own server in the EU. You can remove it here at any time.",
@@ -535,6 +537,8 @@
       acKeeps: "loopy speichert deine E-Mail, deine Sprache, wann du dich angemeldet hast und Googles Nummer für dich. Nichts über dein Kind.",
       acOut: "Abmelden", acDel: "Mein Konto löschen", acDelSure: "Tippe noch einmal, um dein Konto und deine E-Mail bei loopy zu löschen. Sterne und Familien-Code bleiben.",
       acDeleted: "Dein Konto ist gelöscht.", acDone: "Angemeldet. Danke!", acElse: "Hast du dich in einem anderen Fenster angemeldet, geh dorthin zurück.", acWait: "Einen Moment …",
+      acLate: "Du warst schon abgemeldet, darum wurde nichts gelöscht. Melde dich wieder an und tippe dann auf Mein Konto löschen.",
+      acFrom: "loopy konnte nicht erkennen, dass das von der eigenen Seite kam. Schalte Zusätze aus, die verbergen, woher du kommst, oder hinterlasse deine E-Mail ohne Anmeldung.",
       acNo: "Anmeldung abgebrochen. Nichts wurde gespeichert.", acMail: "Google konnte diese E-Mail nicht bestätigen. Versuche ein anderes Google-Konto.",
       acOff: "Die Anmeldung mit Google ist noch nicht bereit. Du kannst unten deine E-Mail hinterlassen.", acGone: "Du wurdest abgemeldet. Melde dich jederzeit wieder an.",
       stText: "Hinterlasse deine E-Mail, wenn du von neuen Spielen hören möchtest, ein paar Mal im Jahr. Nur für Erwachsene. Sie wird deinem Kind nie gezeigt und nie weitergegeben. Sie liegt auf loopys eigenem Server in der EU. Du kannst sie hier jederzeit löschen.",
@@ -577,7 +581,7 @@
   /** @type {Record<string, string>} */
   var tried = {};
   // Redraws the open Grown-ups part from storage, set while it is on screen (Turn off everywhere uses it).
-  /** @type {(() => void) | null} */
+  /** @type {((clear?: boolean) => void) | null} */
   var refreshTouch = null;
   // note: a message key waiting for the box (a sign-in result); the box says it once and opens Settings.
   var note = "", finishing = false;
@@ -600,7 +604,7 @@
   // The server refuses a start whose Referer is not loopy's own origin (it stops a link made by someone else), and
   // this page sends it: index.html says referrer strict-origin-when-cross-origin, so a move to the sync server
   // (another origin) carries the origin only. Keep that meta tag. A browser or add-on that strips the Referer
-  // lands back here with #signin=err; the typed email still works.
+  // lands back here with #signin=from (its own line); the typed email still works.
   function startSignin(p) {
     var v = newKey();
     writeSignin({ p: p, v: v, t: Date.now() });
@@ -627,20 +631,20 @@
       else if (explicit) announce(r.n === 0 ? "syNoNet" : "stWait");   // 409: still at Google; the sign-in stays for the next time
     });
   }
-  // The link back from the server: loopy/#signin=done|no|mail|off|wait|err. A link with nothing waiting here
+  // The link back from the server: loopy/#signin=done|no|mail|off|wait|from|err. A link with nothing waiting here
   // signs nobody in: only the device that holds v can trade it.
   function returned() {
-    var m = /^#signin=(done|no|mail|off|wait|err)$/.exec(location.hash);
+    var m = /^#signin=(done|no|mail|off|wait|from|err)$/.exec(location.hash);
     if (m) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
     if (!m) { if (readSignin()) finish(false); return; }
     var word = m[1];
     if (word === "done") { if (readSignin()) finish(true); else announce("acElse"); return; }
     writeSignin(null);
-    announce({ no: "acNo", mail: "acMail", off: "acOff", wait: "stWait", err: "syError" }[word]);
+    announce({ no: "acNo", mail: "acMail", off: "acOff", wait: "stWait", from: "acFrom", err: "syError" }[word]);
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState !== "hidden" && readSignin()) finish(false); });
   // Back to the page from the browser's cache (the back button after Google): redraw the box so no button stays greyed out.
-  window.addEventListener("pageshow", function (e) { if (e.persisted && refreshTouch) refreshTouch(); if (readSignin()) finish(false); });
+  window.addEventListener("pageshow", function (e) { if (e.persisted && refreshTouch) refreshTouch(true); if (readSignin()) finish(false); });
   function dateText(t) {
     return t ? new Date(t).toLocaleDateString(Loopy.lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
   }
@@ -652,12 +656,13 @@
     msg.setAttribute("aria-live", "polite");
     box.replaceChildren(el("p", "set-head", t("acHead")), body, msg);
     box.hidden = false;
-    refreshTouch = function () {
+    refreshTouch = function (clear) {
       saved = readTouch(); draw();
       if (note) { msg.textContent = t(note); note = ""; }
+      else if (clear) msg.textContent = "";   // back from the cache: an old "One moment…" must not stay
     };
     // Sign-in forgotten here (the server does not know this session any more).
-    function forgotten() { writeAccount(null); note = "acGone"; refreshTouch(); }
+    function forgotten(word) { writeAccount(null); note = word || "acGone"; refreshTouch(); }
     // The "Saved: ... Remove" line of a typed email.
     function savedLine() {
       var remove = btn(t("stRemove"), "kid-btn quiet"), row = el("div", "kid-foot");
@@ -697,11 +702,9 @@
       av.setAttribute("aria-hidden", "true");
       txt.append(el("p", "acct-in", t("acIn")), el("p", "acct-sub", t("acSince", { mail: acc.m, date: dateText(acc.t) })));
       who.append(av, txt);
-      var lk = linkBox(!!st && acc.f === st.i), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-foot"), sure = false;
-      row.append(out);
-      var delRow = el("div", "kid-foot");   // its own row, so a long word in German never squeezes the two buttons
-      delRow.append(del);
-      body.append(who, lk.lab, el("p", "", t("acKeeps")), row, delRow);
+      var lk = linkBox(!!st && acc.f === st.i), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-rows acct-foot"), sure = false;
+      row.append(out, del);   // one row that wraps, as in the child dialog
+      body.append(who, lk.lab, el("p", "", t("acKeeps")), row);
       lk.tick.addEventListener("change", function () {
         var want = lk.tick.checked, a = readAccount();
         if (!a || !st) { lk.tick.checked = !want; return; }
@@ -731,8 +734,8 @@
         send("/auth/delete", { s: acc.s }).then(function (r) {
           del.disabled = false;
           if (r.n === 0) { msg.textContent = t("syNoNet"); return; }
-          // 401: the server does not know this sign-in (any more), so nothing was deleted here: it is a sign-out.
-          if (r.n === 401) { forgotten(); return; }
+          // 401: the server does not know this sign-in (any more), so nothing was deleted here: it is a sign-out, and it says so.
+          if (r.n === 401) { forgotten("acLate"); return; }
           if (r.n !== 200) { msg.textContent = r.n === 429 ? t("stWait") : t("syError"); return; }
           // The server deleted the Stay in touch row with this email too, so the device forgets it.
           writeAccount(null);

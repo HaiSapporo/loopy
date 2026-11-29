@@ -40,7 +40,9 @@ crons = ["17 3 * * *"]
 # binding, free on every plan, counted per caller address at each Cloudflare location, so the limit is about
 # this, not exact. LIMIT covers the family copies and /stats: a family's devices on one Wi-Fi make a few requests
 # a minute. LIMIT_MAIL covers Stay in touch (/g), so nobody fills the list with junk addresses from one place. LIMIT_AUTH covers
-# Sign in with Google (/auth), 20 a minute, so nobody fills the sign-in table from one place.
+# Sign in with Google (/auth), 20 a minute. LIMIT_AUTH_START covers only the sign-in start (GET /auth/<p>/start), 6 a minute:
+# a start writes a row (with its indexes) before anyone has proved who they are, and deletes it later. One address adds
+# at most 6 a minute; many addresses can still add up.
 # The check runs inside the Worker, so it spares the databases, not the Worker's own daily request allowance.
 # period may only be 10 or 60 seconds. The tests (sync/test.mjs) use a stand-in; without the binding nothing is limited.
 [[ratelimits]]
@@ -57,3 +59,8 @@ simple = { limit = 6, period = 60 }
 name = "LIMIT_AUTH"
 namespace_id = "1003"
 simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_AUTH_START"
+namespace_id = "1004"
+simple = { limit = 6, period = 60 }

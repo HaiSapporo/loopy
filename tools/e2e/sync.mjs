@@ -422,6 +422,19 @@ check("and the server drops only that session", await until(() => env.DB.session
 await S2.page.reload();
 await openSettings(S2.page);
 check("The other device is still signed in", await until(async () => /Signed in with Google/.test(await grownText(S2.page))), "");
+// Sign out and Delete share one wrapping row: side by side on a tablet, left-aligned, and never wider than the box.
+const rowBox = page => page.evaluate(() => { const r = n => document.querySelector(n).getBoundingClientRect(), a = r(".acct-foot .kid-btn:not(.danger)"), d = r(".acct-foot .danger"), f = r(".acct-foot"), t = r(".set-touch");
+  return { sameRow: Math.abs(a.top - d.top) < 2, gap: Math.round(d.left - a.right), left: Math.round(a.left - f.left), inside: a.right <= t.right + 1 && d.right <= t.right + 1, scroll: document.documentElement.scrollWidth <= innerWidth }; });
+await S2.page.setViewportSize({ width: 820, height: 1180 });
+const wide = await rowBox(S2.page);
+check("At 820 px wide, EN, signed in: Sign out and Delete are side by side, close together, inside the box", wide.sameRow && wide.gap >= 0 && wide.gap <= 16 && wide.left === 0 && wide.inside && wide.scroll, JSON.stringify(wide));
+await S2.page.setViewportSize({ width: 360, height: 640 });
+const narrow = await rowBox(S2.page);
+check("At 360 px wide, EN, signed in: both buttons are inside the box with no sideways scroll", narrow.inside && narrow.scroll && narrow.left === 0, JSON.stringify(narrow));
+await S2.page.setViewportSize({ width: 1280, height: 720 });
+// Back from the browser's cache (pageshow with persisted): an old "One moment…" must not stay, and the box is drawn again.
+await S2.page.evaluate(() => { document.querySelector(".set-touch p[aria-live]").textContent = "One moment…"; window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
+check("A page shown again from the cache clears an old One moment… and keeps the signed-in box", await until(async () => !/One moment/.test(await grownText(S2.page)) && /Signed in with Google/.test(await grownText(S2.page))), (await grownText(S2.page)).slice(0, 60));
 
 // Another window: the return lands in a browser with its own storage; the first page finishes when it is shown again.
 google.hold = true;
@@ -476,7 +489,7 @@ check("None of those made an account", env.DB.accounts.size === accountsBefore, 
   const X = await device("X");
   const statesBefore = env.DB.states.size;
   await X.page.goto(`https://${HOST}/auth/google/start?c=${"A".repeat(43)}&r=${encodeURIComponent(BASE)}&l=en`);
-  check("A start link opened with no Referer ends on loopy with the error", await until(async () => X.page.url().startsWith(BASE)) && await until(async () => /Something went wrong/.test(await grownText(X.page))), X.page.url());
+  check("A start link opened with no Referer ends on loopy with its own line about where you came from", await until(async () => X.page.url().startsWith(BASE)) && await until(async () => /could not tell this came from its own page/.test(await grownText(X.page)) && !/Something went wrong/.test(await grownText(X.page))), X.page.url());
   check("and made no row and no cookie", env.DB.states.size === statesBefore && (await X.ctx.cookies(`https://${HOST}/`)).length === 0, String(env.DB.states.size));
   await X.ctx.close();
 }
@@ -509,7 +522,7 @@ check("and the link tick is hidden while sync is off", await until(() => F.page.
   await openSettings(S1.page);
   await S1.page.getByRole("button", { name: "Delete my account" }).click();
   await S1.page.getByRole("button", { name: "Delete my account" }).click();
-  check("Delete with a session the server forgot says signed out, not deleted", await until(async () => /You were signed out/.test(await grownText(S1.page)) && !/deleted/.test(await grownText(S1.page))), (await grownText(S1.page)).slice(0, 80));
+  check("Delete with a session the server forgot says signed out, not deleted", await until(async () => /You were already signed out, so nothing was deleted\. Sign in again, then tap Delete my account\./.test(await grownText(S1.page)) && !/account is deleted/.test(await grownText(S1.page))), (await grownText(S1.page)).slice(0, 80));
   check("and keeps the typed email on this device, while the account is untouched on the server", await S1.page.evaluate(() => localStorage.getItem("loopy.touch") !== null && localStorage.getItem("loopy.account") === null) && env.DB.accounts.size === 1, "");
 }
 
@@ -534,6 +547,9 @@ const gStart = G.page.waitForRequest(r => r.url().startsWith(`https://${HOST}/au
 await tapGoogle(G);
 check("In German the start address asks for German", /[?&]l=de(&|$)/.test((await gStart).url()), "");
 check("In German the signed-in box is German", await until(async () => /Mit Google angemeldet/.test(await grownText(G.page))) && /seit /.test(await grownText(G.page)) && /Mein Konto löschen/.test(await grownText(G.page)) && !/Signed|since|Sign out/.test(await grownText(G.page)), (await grownText(G.page)).slice(0, 80));
+await G.page.setViewportSize({ width: 360, height: 640 });
+const deNarrow = await rowBox(G.page);
+check("At 360 px wide, DE, signed in: both buttons are inside the box with no sideways scroll", deNarrow.inside && deNarrow.scroll && deNarrow.left === 0, JSON.stringify(deNarrow));
 await G.page.getByRole("button", { name: "Abmelden" }).click();
 globalThis.fetch = realFetch;
 

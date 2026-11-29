@@ -5,7 +5,7 @@
 //   GET  /auth/<p>/start?c=&r=&l=   c: challenge, the hash of a secret v the page keeps. r: where to return (must be
 //                                   one entry of HOMES). l: en or de. 302 to the provider and a short cookie
 //   GET  /auth/<p>/callback         from the provider: checks state, cookie and ID token, then 303 to
-//                                   r#signin=done|no|mail|err (a status word, never a secret)
+//                                   r#signin=done|no|mail|err (a status word, never a secret; /start adds from, wait and off)
 //   POST /auth/session {v}          the page trades v for a session, once: 200 {p,s,m,t,f}, 409 still at the
 //                                   provider, 404 unknown, used or expired
 //   POST /auth/me {s} | {s,f,w} | {s,f:""}   200 {p,m,t,f}; link or unlink the family (needs its write key)
@@ -18,8 +18,17 @@
 // That alone does not stop a start link made by someone else (the attacker keeps v, the parent signs in, the
 // attacker trades v). So /start also needs a Referer whose origin is one of ORIGINS: loopy's own page sends it
 // (its referrer policy is strict-origin-when-cross-origin), a link from a mail or another site does not, and
-// is sent home with #signin=err, with no row and no cookie. A browser or add-on that strips the Referer blocks
+// is sent home with #signin=from, with no row and no cookie. A browser or add-on that strips the Referer blocks
 // the Google button; the typed email still works.
+// What that check is and is not: browser storage is per origin, so every page on https://amalrajvinoth.github.io
+// (every Pages repo of this account) can read loopy.account and passes the Referer check. It stops links made by
+// other people, not scripts. An open redirect or XSS in any other Pages repo of this account would bring the login
+// CSRF back, so keep no other Pages repo with user content or open redirects on this account until loopy has its
+// own domain (each domain then gets its own storage).
+// /start writes a row to D1 before anyone has proved who they are. Each start has its own lower limit
+// (LIMIT_AUTH_START, 6 a minute per address) and the row lives 10 minutes. One address cannot add more than that,
+// but many addresses can still add up. A possible later hardening: seal the state under a Worker secret and
+// write nothing until the callback.
 // The client secret is the Worker secret GOOGLE_CLIENT_SECRET; the client id is the var GOOGLE_CLIENT_ID.
 // A provider is on only when both are set. The ID token comes straight from the token endpoint over TLS,
 // so its signature is not checked (OpenID Connect Core 3.1.3.7); iss, aud, azp, exp and nonce are. Neither
@@ -111,7 +120,7 @@ export async function auth(req, url, env, head, send) {
     let from = "";
     try { from = new URL(req.headers.get("Referer") || "").origin; } catch (e) { from = ""; }
     const allowed = String(env.ORIGINS || "").split(",").map(s => s.trim()).filter(Boolean);
-    if (!from || from === "null" || !allowed.includes(from)) return go(302, home[0] + "#signin=err");
+    if (!from || from === "null" || !allowed.includes(from)) return go(302, home[0] + "#signin=from");
     const c = url.searchParams.get("c") || "", r = url.searchParams.get("r") || "";
     const l = url.searchParams.get("l") === "de" ? "de" : "en";
     if (!KEY.test(c)) return text(400, "Bad request");
@@ -119,8 +128,8 @@ export async function auth(req, url, env, head, send) {
     const clientId = prov.id(env), secret = prov.secret(env);
     if (!clientId || !secret) return go(302, r + "#signin=off");
     const now = Date.now();
-    // Old rows go here, so the table stays small (a row lives 10 minutes, and /auth is rate limited per address).
-    // There is no count of all rows: it would read the whole table on every start.
+    // Old rows go here (a row lives 10 minutes). There is no count of all rows: it would read the whole table on
+    // every start. Nothing here proves who is asking yet, so a start is limited more tightly (LIMIT_AUTH_START).
     await db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now).run();
     const state = rand(32), nonce = rand(32), verifier = rand(32), mine = rand(32);
     try {
@@ -182,13 +191,15 @@ export async function auth(req, url, env, head, send) {
         if (acc) {
           // Linked by email only across different providers. The same provider with a new sub means the address
           // went to someone else (Google reuses addresses): take the account over, but drop the old sessions and
-          // the old family link first, and the old identity, so the earlier holder gets nothing.
+          // the old family link, the old identity and any finished sign-in of the earlier holder that is waiting to
+          // be traded for a session, so the earlier holder gets nothing.
           const old = await db.prepare("SELECT u FROM identities WHERE a = ? AND p = ?").bind(acc.id, p).first();
           if (old) {
             await db.batch([
               db.prepare("DELETE FROM sessions WHERE a = ?").bind(acc.id),
               db.prepare("UPDATE accounts SET f = NULL WHERE id = ?").bind(acc.id),
-              db.prepare("DELETE FROM identities WHERE a = ? AND p = ?").bind(acc.id, p)
+              db.prepare("DELETE FROM identities WHERE a = ? AND p = ?").bind(acc.id, p),
+              db.prepare("DELETE FROM signin_state WHERE a = ?").bind(acc.id)
             ]);
             acc.f = null;
           }
