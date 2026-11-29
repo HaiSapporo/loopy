@@ -18,7 +18,7 @@ Nichts. Es gibt keine Werbung, keine Anmeldung zum Spielen und nichts zu kaufen.
 
 - Keine Konten für Kinder. Zum Spielen braucht niemand eine E-Mail oder ein Passwort. Ein Erwachsener kann sich mit Google anmelden, wenn er möchte.
 - Kein Tracking und keine Analyse.
-- Keine fremden Dienste. Sterne und Einstellungen bleiben im Browser auf deinem Gerät.
+- Kein fremder Code. Sterne und Einstellungen bleiben im Browser auf deinem Gerät. Nur die freiwillige Anmeldung für Erwachsene geht zu Googles eigener Seite.
 
 Mehr dazu unter [Ist es sicher?](/loopy/guide/de/start/is-it-safe/).
 

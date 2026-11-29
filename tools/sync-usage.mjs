@@ -44,11 +44,13 @@ const nowC = { families: Number(c.families), active7: Number(c.d7), active30: Nu
 const last = {};
 for (const m of String(process.env.LAST || "").matchAll(/(\w+)=(-?\d+)/g)) last[m[1]] = Number(m[2]);
 const have = Object.keys(last).length > 0;
-const was = k => (have && k in last ? String(last[k]) : "–");
+// -1 means that count was not available (a database not set up, or it failed): never use it as a number.
+const known = k => have && k in last && last[k] >= 0;
+const was = k => (known(k) ? String(last[k]) : "–");
 
 // What is new: a family turned sync on, a family went quiet, a grown-up joined the list.
 const news = [];
-const up = (k, one, many) => { if (have && k in last && nowC[k] > last[k]) { const n = nowC[k] - last[k]; news.push(n === 1 ? one : many.replace("N", String(n))); } };
+const up = (k, one, many) => { if (known(k) && nowC[k] >= 0 && nowC[k] > last[k]) { const n = nowC[k] - last[k]; news.push(n === 1 ? one : many.replace("N", String(n))); } };
 up("families", "1 family turned sync on", "N families turned sync on");
 up("quiet", "1 family went quiet (no save for 30 days)", "N families went quiet (no save for 30 days)");
 if (grownups !== null) up("grownups", "1 grown-up joined the Stay in touch list", "N grown-ups joined the Stay in touch list");

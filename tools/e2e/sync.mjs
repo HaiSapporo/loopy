@@ -414,6 +414,10 @@ await startAt(S2);
 await S2.page.locator(".touch-agree input").check();
 await tapGoogle(S2);
 check("A second device signs in to the same account", await until(async () => /Signed in with Google/.test(await grownText(S2.page))) && env.DB.accounts.size === 1 && env.DB.sessions.size === 2, env.DB.accounts.size + " accounts");
+// Resolve each device's saved token on the server side: both sessions belong to the one account id.
+const sessionAccount = async page => env.DB.sessions.get(createHash("sha256").update("loopy-session:" + (await account(page)).s).digest("hex").slice(0, 32))?.a;
+const [accOne, accTwo] = [await sessionAccount(S1.page), await sessionAccount(S2.page)];
+check("Both devices' sessions point at the same account id", !!accOne && accOne === accTwo && env.DB.accounts.has(accOne), String(accOne) + " / " + String(accTwo));
 
 // Sign out here leaves the other device signed in.
 await S1.page.getByRole("button", { name: "Sign out" }).click();
@@ -444,6 +448,7 @@ const startReq = S1.page.waitForRequest(r => r.url().startsWith(`https://${HOST}
 await tapGoogle(S1);
 const startUrl = (await startReq).url();
 check("The start address carries a hash of the secret, never the secret", /[?&]c=[A-Za-z0-9_-]{43}(&|$)/.test(startUrl) && !startUrl.includes(JSON.parse((await S1.ctx.storageState()).origins.flatMap(o => o.localStorage).find(i => i.name === "loopy.signin").value).v), "");
+check("The first window is on Google's page before it is let go", await until(() => S1.page.url().startsWith("https://accounts.google.com/")), S1.page.url().slice(0, 60));
 google.hold = false;
 // The window that gets the return is a browser with its own storage but the same Worker cookie: it plays Google's answer.
 const googleUrl = S1.page.url();
@@ -462,6 +467,12 @@ const FG = await device("FG");
 await FG.page.goto(BASE + "#signin=done");
 await openSettings(FG.page);
 check("A forged #signin=done signs nobody in, and only says: if you signed in in another window, go back there", await until(async () => /If you signed in in another window, go back there\./.test(await grownText(FG.page))) && await FG.page.evaluate(() => localStorage.getItem("loopy.account") === null && location.hash === ""), "");
+
+// The "taken" word (the email belongs to an account with another Google account) says so and signs nobody in.
+const TK = await device("TK");
+await TK.page.goto(BASE + "#signin=taken");
+await openSettings(TK.page);
+check("#signin=taken says the email already has an account with another Google account", await until(async () => /already has a loopy account with another Google account/.test(await grownText(TK.page))) && await TK.page.evaluate(() => localStorage.getItem("loopy.account") === null), "");
 
 // Cancel, an unchecked email and a missing secret each say so and save nothing.
 const accountsBefore = env.DB.accounts.size;

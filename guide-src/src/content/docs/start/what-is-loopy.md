@@ -18,7 +18,7 @@ Nothing. There are no ads, no sign-up to play and nothing to buy.
 
 - No accounts for children. Nobody needs an email or a password to play. A grown-up can sign in with Google, if they want to.
 - No tracking and no analytics.
-- No outside services. Stars and settings stay in the browser on your device.
+- No outside code. Stars and settings stay in the browser on your device. Only the optional grown-up sign-in goes to Google's own page.
 
 See [Is it safe?](/loopy/guide/start/is-it-safe/) for the details.
 

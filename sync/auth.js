@@ -5,7 +5,7 @@
 //   GET  /auth/<p>/start?c=&r=&l=   c: challenge, the hash of a secret v the page keeps. r: where to return (must be
 //                                   one entry of HOMES). l: en or de. 302 to the provider and a short cookie
 //   GET  /auth/<p>/callback         from the provider: checks state, cookie and ID token, then 303 to
-//                                   r#signin=done|no|mail|err (a status word, never a secret; /start adds from, wait and off)
+//                                   r#signin=done|no|mail|taken|err (a status word, never a secret; /start adds from, wait and off)
 //   POST /auth/session {v}          the page trades v for a session, once: 200 {p,s,m,t,f}, 409 still at the
 //                                   provider, 404 unknown, used or expired
 //   POST /auth/me {s} | {s,f,w} | {s,f:""}   200 {p,m,t,f}; link or unlink the family (needs its write key)
@@ -130,12 +130,12 @@ export async function auth(req, url, env, head, send) {
     const now = Date.now();
     // Old rows go here (a row lives 10 minutes). There is no count of all rows: it would read the whole table on
     // every start. Nothing here proves who is asking yet, so a start is limited more tightly (LIMIT_AUTH_START).
-    await db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now).run();
     const state = rand(32), nonce = rand(32), verifier = rand(32), mine = rand(32);
     try {
+      await db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now).run();
       await db.prepare("INSERT INTO signin_state (h, c, b, p, r, l, v, n, a, e) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)")
         .bind(await sha("loopy-state:" + state), c, await sha("loopy-cookie:" + mine), p, r, l, verifier, nonce, now + STATE_MS).run();
-    } catch (e) { return go(302, home[0] + "#signin=err"); }   // the same challenge twice
+    } catch (e) { return go(302, r + "#signin=err"); }   // the same challenge twice, or the database is down
     const q = new URLSearchParams({
       client_id: clientId, redirect_uri: url.origin + "/auth/" + p + "/callback", response_type: "code",
       scope: "openid email", state, nonce, code_challenge: await challenge(verifier), code_challenge_method: "S256",
@@ -189,26 +189,17 @@ export async function auth(req, url, env, head, send) {
       if (!acc && prov.emailOk(c)) {
         acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE m = ?").bind(m).first();
         if (acc) {
-          // Linked by email only across different providers. The same provider with a new sub means the address
-          // went to someone else (Google reuses addresses): take the account over, but drop the old sessions and
-          // the old family link, the old identity and any finished sign-in of the earlier holder that is waiting to
-          // be traded for a session, so the earlier holder gets nothing.
+          // Linked by email only across different providers. The same provider with a new sub on an address that
+          // already has an account fails closed: nothing changes (no session, link or identity is touched), so an
+          // account id is never handed to someone else and no in-flight request can act on a stale owner.
           const old = await db.prepare("SELECT u FROM identities WHERE a = ? AND p = ?").bind(acc.id, p).first();
-          if (old) {
-            await db.batch([
-              db.prepare("DELETE FROM sessions WHERE a = ?").bind(acc.id),
-              db.prepare("UPDATE accounts SET f = NULL WHERE id = ?").bind(acc.id),
-              db.prepare("DELETE FROM identities WHERE a = ? AND p = ?").bind(acc.id, p),
-              db.prepare("DELETE FROM signin_state WHERE a = ?").bind(acc.id)
-            ]);
-            acc.f = null;
-          }
+          if (old) return done("taken");
         }
       }
       if (acc) {
         await db.prepare("UPDATE accounts SET t = ?, l = ? WHERE id = ?").bind(now, row.l, acc.id).run();
         if (acc.m !== m) {
-          const taken = await db.prepare("SELECT id, m, t, f FROM accounts WHERE m = ?").bind(m).first();
+          const taken = await db.prepare("SELECT id FROM accounts WHERE m = ? AND id <> ?").bind(m, acc.id).first();
           if (!taken) await db.prepare("UPDATE accounts SET m = ? WHERE id = ?").bind(m, acc.id).run();
         }
       } else {
@@ -217,8 +208,9 @@ export async function auth(req, url, env, head, send) {
         acc = { id: rand(16) };
         await db.prepare("INSERT INTO accounts (id, m, l, f, c, t) VALUES (?, ?, ?, NULL, ?, ?)").bind(acc.id, m, row.l, now, now).run();
       }
-      await db.prepare("INSERT INTO identities (p, u, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(p, u) DO UPDATE SET a = excluded.a, t = excluded.t")
+      const idr = await db.prepare("INSERT INTO identities (p, u, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(p, u) DO UPDATE SET t = excluded.t WHERE a = excluded.a")
         .bind(p, c.sub, acc.id, now).run();
+      if (!idr.meta || idr.meta.changes !== 1) return done("err");
       const set = await db.prepare("UPDATE signin_state SET a = ? WHERE h = ? AND a = ''").bind(acc.id, h).run();
       if (!set.meta || set.meta.changes !== 1) return done("err");
       return fail(303, row.r, "done");
@@ -246,10 +238,22 @@ export async function auth(req, url, env, head, send) {
       const acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE id = ?").bind(row.a).first();
       if (!acc) return send(404);
       const s = rand(32);
-      await db.prepare("INSERT INTO sessions (h, a, e) VALUES (?, ?, ?)").bind(await sha("loopy-session:" + s), acc.id, now + SESSION_MS).run();
-      const mine = await db.prepare("SELECT h FROM sessions WHERE a = ? ORDER BY e DESC").bind(acc.id).all();
-      const extra = (mine.results || []).slice(MAX_SESSIONS);
-      if (extra.length) await db.batch(extra.map(x => db.prepare("DELETE FROM sessions WHERE h = ?").bind(x.h)));
+      const sid = await sha("loopy-session:" + s);
+      try {
+        await db.prepare("INSERT INTO sessions (h, a, e) VALUES (?, ?, ?)").bind(sid, acc.id, now + SESSION_MS).run();
+        // Keep the newest by issue time (e = issue time + SESSION_MS); equal times are told apart by the hash.
+        const mine = await db.prepare("SELECT h FROM sessions WHERE a = ? ORDER BY e DESC, h DESC").bind(acc.id).all();
+        const rows = mine.results || [];
+        const extra = rows.slice(MAX_SESSIONS);
+        if (extra.length) await db.batch(extra.map(x => db.prepare("DELETE FROM sessions WHERE h = ?").bind(x.h)));
+        // Success only if this session survived the prune; otherwise keep nothing.
+        if (!rows.slice(0, MAX_SESSIONS).some(x => x.h === sid)) throw new Error("pruned");
+        const live = await db.prepare("SELECT h FROM sessions WHERE h = ?").bind(sid).first();
+        if (!live) throw new Error("pruned");
+      } catch (e) {
+        try { await db.prepare("DELETE FROM sessions WHERE h = ?").bind(sid).run(); } catch (e2) { /* nothing more to do */ }
+        return send(503);
+      }
       return send(200, { p: row.p, s, m: acc.m, t: acc.t, f: acc.f || null });
     }
 

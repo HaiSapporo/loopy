@@ -521,7 +521,7 @@
       acDeleted: "Your account is deleted.", acDone: "Signed in. Thank you!", acElse: "If you signed in in another window, go back there.", acWait: "One moment…",
       acLate: "You were already signed out, so nothing was deleted. Sign in again, then tap Delete my account.",
       acFrom: "loopy could not tell this came from its own page. Turn off any add-on that hides where you came from, or leave your email without signing in.",
-      acNo: "Sign-in was cancelled. Nothing was saved.", acMail: "Google could not confirm this email. Try another Google account.",
+      acNo: "Sign-in was cancelled. Nothing was saved.", acTaken: "This email already has a loopy account with another Google account. Sign in with that one, or leave your email below.", acMail: "Google could not confirm this email. Try another Google account.",
       acOff: "Signing in with Google is not ready yet. You can leave your email below.", acGone: "You were signed out. Sign in again any time.",
       stText: "Leave your email if you would like to hear about new games, a few times a year. Only grown-ups, please. It is never shown to your child and never shared. It is kept on loopy's own server in the EU. You can remove it here at any time.",
       stLabel: "Your email", stAgree: "I am a grown-up and I agree to the ", stNote: "privacy note", stAgreeEnd: ".", stSave: "Save", stRemove: "Remove",
@@ -539,7 +539,7 @@
       acDeleted: "Dein Konto ist gelöscht.", acDone: "Angemeldet. Danke!", acElse: "Hast du dich in einem anderen Fenster angemeldet, geh dorthin zurück.", acWait: "Einen Moment …",
       acLate: "Du warst schon abgemeldet, darum wurde nichts gelöscht. Melde dich wieder an und tippe dann auf Mein Konto löschen.",
       acFrom: "loopy konnte nicht erkennen, dass das von der eigenen Seite kam. Schalte Zusätze aus, die verbergen, woher du kommst, oder hinterlasse deine E-Mail ohne Anmeldung.",
-      acNo: "Anmeldung abgebrochen. Nichts wurde gespeichert.", acMail: "Google konnte diese E-Mail nicht bestätigen. Versuche ein anderes Google-Konto.",
+      acNo: "Anmeldung abgebrochen. Nichts wurde gespeichert.", acTaken: "Diese E-Mail hat schon ein loopy-Konto mit einem anderen Google-Konto. Melde dich mit diesem an oder hinterlasse unten deine E-Mail.", acMail: "Google konnte diese E-Mail nicht bestätigen. Versuche ein anderes Google-Konto.",
       acOff: "Die Anmeldung mit Google ist noch nicht bereit. Du kannst unten deine E-Mail hinterlassen.", acGone: "Du wurdest abgemeldet. Melde dich jederzeit wieder an.",
       stText: "Hinterlasse deine E-Mail, wenn du von neuen Spielen hören möchtest, ein paar Mal im Jahr. Nur für Erwachsene. Sie wird deinem Kind nie gezeigt und nie weitergegeben. Sie liegt auf loopys eigenem Server in der EU. Du kannst sie hier jederzeit löschen.",
       stLabel: "Deine E-Mail", stAgree: "Ich bin erwachsen und stimme dem ", stNote: "Datenschutzhinweis", stAgreeEnd: " zu.", stSave: "Speichern", stRemove: "Löschen",
@@ -556,7 +556,7 @@
   }
   // The account of a signed-in grown-up, or null when s is not one (everything read from storage or the server is checked).
   function acctOf(s) {
-    if (!s || typeof s !== "object" || !PROV.test(s.p) || !KEYRE.test(s.s) || typeof s.m !== "string" || s.m.length > 254 || !MAILRE.test(s.m)) return null;
+    if (!s || typeof s !== "object" || typeof s.p !== "string" || typeof s.s !== "string" || !PROV.test(s.p) || !KEYRE.test(s.s) || typeof s.m !== "string" || s.m.length > 254 || !MAILRE.test(s.m)) return null;
     return { p: s.p, s: s.s, m: s.m, t: typeof s.t === "number" && isFinite(s.t) ? s.t : 0, f: /^[0-9a-f]{32}$/.test(s.f) ? s.f : "" };
   }
   function readAccount() {
@@ -567,8 +567,9 @@
   function readSignin() {
     var s;
     try { s = JSON.parse(localStorage.getItem(SIG)); } catch (e) { return null; }
-    var age = s && typeof s.t === "number" ? Date.now() - s.t : -1;
-    if (!s || typeof s !== "object" || !PROV.test(s.p) || !KEYRE.test(s.v) || age < -60000 || age > PENDING) {
+    var good = !!s && typeof s === "object" && typeof s.p === "string" && typeof s.v === "string" && typeof s.t === "number" && isFinite(s.t);
+    var age = good ? Date.now() - s.t : 0;
+    if (!good || !PROV.test(s.p) || !KEYRE.test(s.v) || age < -60000 || age > PENDING) {
       if (localStorage.getItem(SIG) !== null) writeSignin(null);
       return null;
     }
@@ -614,33 +615,39 @@
       location.assign("https://" + Loopy.syncHost + "/auth/" + p + "/start?c=" + c + "&r=" + encodeURIComponent(Loopy.root) + "&l=" + (Loopy.lang === "de" ? "de" : "en"));
     });
   }
+  // The session token stored on this device ("" when signed out): what a request was sent with, to tell a late answer from a current one.
+  function sessionOf() { var a = readAccount(); return a ? a.s : ""; }
   // Trade v for a session. explicit: the page was opened by the return link, so say what happened.
   function finish(explicit) {
     var p = readSignin();
     if (!p || finishing) return;
     finishing = true;
+    var was = sessionOf();   // the session this device had when the trade began
     send("/auth/session", { v: p.v }).then(function (r) {
       finishing = false;
       var now = readSignin();
       if (!now || now.v !== p.v) { if (refreshTouch) refreshTouch(); return; }   // another tab of this device finished it
       if (r.n === 200) {
-        var a = acctOf({ p: r.j.p, s: r.j.s, m: r.j.m, t: r.j.t, f: r.j.f || "" });
-        writeSignin(null);
+        writeSignin(null);   // v is spent on the server either way
+        // Another tab signed in or out meanwhile: this answer is not about the sign-in on screen, so it changes nothing.
+        if (sessionOf() !== was) { if (refreshTouch) refreshTouch(); return; }
+        var a = r.j ? acctOf({ p: r.j.p, s: r.j.s, m: r.j.m, t: r.j.t, f: r.j.f || "" }) : null;
         if (a) { writeAccount(a); announce("acDone"); } else announce("syError");
       } else if (r.n === 404) { writeSignin(null); if (explicit) announce("syError"); }
       else if (explicit) announce(r.n === 0 ? "syNoNet" : "stWait");   // 409: still at Google; the sign-in stays for the next time
     });
   }
-  // The link back from the server: loopy/#signin=done|no|mail|off|wait|from|err. A link with nothing waiting here
+  // The link back from the server: loopy/#signin=done|no|mail|taken|off|wait|from|err. A link with nothing waiting here
   // signs nobody in: only the device that holds v can trade it.
   function returned() {
-    var m = /^#signin=(done|no|mail|off|wait|from|err)$/.exec(location.hash);
+    var m = /^#signin=(done|no|mail|taken|off|wait|from|err)$/.exec(location.hash);
     if (m) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
     if (!m) { if (readSignin()) finish(false); return; }
     var word = m[1];
     if (word === "done") { if (readSignin()) finish(true); else announce("acElse"); return; }
-    writeSignin(null);
-    announce({ no: "acNo", mail: "acMail", off: "acOff", wait: "stWait", from: "acFrom", err: "syError" }[word]);
+    // A word that is not "done" says what to show and leaves a live sign-in alone: it ends by itself (the server
+    // answers 404 once its row is gone, or after 10 minutes), so a stale or made-up link cannot cancel a real one.
+    announce({ no: "acNo", mail: "acMail", taken: "acTaken", off: "acOff", wait: "stWait", from: "acFrom", err: "syError" }[word]);
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState !== "hidden" && readSignin()) finish(false); });
   // Back to the page from the browser's cache (the back button after Google): redraw the box so no button stays greyed out.
@@ -687,14 +694,20 @@
       body.append(row);
     }
     // "Also link my email to our Family sync": only while sync is on, so the box never offers what it can't do.
-    function linkBox(checked) {
+    function linkBox(checked, mineToo) {
       var linkLab = el("label", "touch-link"), linkTick = el("input"), linkWords = el("span"), linkWhy = el("span", "touch-sub", t("stLinkWhy"));
       linkTick.type = "checkbox"; linkTick.checked = checked; linkTick.setAttribute("aria-label", t("stLink")); linkWhy.id = "touch-link-why"; linkTick.setAttribute("aria-describedby", linkWhy.id);
       linkWords.append(t("stLink"), linkWhy);
       linkLab.append(linkTick, linkWords);
       linkLab.hidden = !st;
       // Sync turned on or off below while the form is open: show or hide the link box, keep what was typed.
-      tell.push(function () { if (linkLab.isConnected) linkLab.hidden = !st; });
+      // The observer lets go of itself once the form is redrawn (the box is no longer in the page's form).
+      function watch() {
+        if (linkLab.parentNode !== body) { var i = tell.indexOf(watch); if (i >= 0) tell.splice(i, 1); return; }
+        linkLab.hidden = !st;
+        if (mineToo) { var a = readAccount(); linkTick.checked = !!(st && a && a.f === st.i); }   // the family changed: the tick follows the account's link
+      }
+      tell.push(watch);
       return { lab: linkLab, tick: linkTick };
     }
     function accountPart(acc) {
@@ -702,7 +715,7 @@
       av.setAttribute("aria-hidden", "true");
       txt.append(el("p", "acct-in", t("acIn")), el("p", "acct-sub", t("acSince", { mail: acc.m, date: dateText(acc.t) })));
       who.append(av, txt);
-      var lk = linkBox(!!st && acc.f === st.i), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-rows acct-foot"), sure = false;
+      var lk = linkBox(!!st && acc.f === st.i, true), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-rows acct-foot"), sure = false;
       row.append(out, del);   // one row that wraps, as in the child dialog
       body.append(who, lk.lab, el("p", "", t("acKeeps")), row);
       lk.tick.addEventListener("change", function () {
@@ -711,6 +724,7 @@
         lk.tick.disabled = true; msg.textContent = t("acWait");
         send("/auth/me", want ? { s: a.s, f: st.i, w: st.w } : { s: a.s, f: "" }).then(function (r) {
           lk.tick.disabled = false;
+          if (sessionOf() !== a.s) return;   // signed out or in as someone else meanwhile: this answer is not for that account
           if (r.n === 200) {
             msg.textContent = "";
             var cur = readAccount();
@@ -733,6 +747,8 @@
         del.disabled = true; msg.textContent = t("acWait");
         send("/auth/delete", { s: acc.s }).then(function (r) {
           del.disabled = false;
+          var now = sessionOf();
+          if (now && now !== acc.s) return;   // another account is signed in now: leave it alone
           if (r.n === 0) { msg.textContent = t("syNoNet"); return; }
           // 401: the server does not know this sign-in (any more), so nothing was deleted here: it is a sign-out, and it says so.
           if (r.n === 401) { forgotten("acLate"); return; }
@@ -757,7 +773,7 @@
       lab.append(tick, words);
       body.append(el("p", "", t(ways ? "acText" : "stText")), lab);
       if (ways) {
-        var go = btn("", "gbtn"), ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+        var go = btn("", "kid-btn quiet gbtn"), ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
         svg.setAttribute("viewBox", "0 0 48 48"); svg.setAttribute("class", "gbtn-g"); svg.setAttribute("aria-hidden", "true");
         [["g-y", "M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"],
           ["g-r", "M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"],
@@ -814,6 +830,7 @@
       if (!cur || cur.s !== mine.s) return;
       if (r.n === 401) { forgotten(); return; }
       if (r.n !== 200 || !r.j) return;
+      if (cur.f !== mine.f) return;   // the link was changed after this was sent: the answer is older than that
       var a = acctOf({ p: cur.p, s: cur.s, m: r.j.m, t: r.j.t, f: r.j.f || "" });
       if (a && JSON.stringify(a) !== JSON.stringify(cur)) { writeAccount(a); refreshTouch(); }
     });

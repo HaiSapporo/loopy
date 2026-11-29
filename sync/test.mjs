@@ -354,29 +354,45 @@ give(() => claims(f.nonce, { sub: "7777", email: "legacy@example.com" }));
 await back(f);
 ok(db.accounts.size === 3 && db.identities.get("google|7777").a === "legacy" && db.identities.has("microsoft|9"), "a new sub of another provider with a verified email of an existing account joins that account");
 db.accounts.delete("legacy"); db.identities.delete("microsoft|9"); db.identities.delete("google|7777");
-// The same provider with a new sub: the address was reused by someone else. Take the account over, drop the old
-// sessions, the family link and the old identity first.
+// The same provider with a new sub on an address that already has an account: fail closed with "taken". Nothing
+// changes: the old identity, family link and sessions stay, and no account id is ever handed to someone else.
 f = await begin();
 give(() => claims(f.nonce, { sub: "6001", email: "reuse@example.com" }));
 await back(f);
 const oldHolder = await sess(f.v);
 const reuseId = [...db.accounts].find(([, a]) => a.m === "reuse@example.com")[0];
 db.accounts.get(reuseId).f = ID;
-// The old holder signs in once more and is finished at Google, but has not traded v yet.
-f = await begin();
-give(() => claims(f.nonce, { sub: "6001", email: "reuse@example.com" }));
-await back(f);
-const finishedOld = f.v;
 f = await begin();
 give(() => claims(f.nonce, { sub: "6002", email: "reuse@example.com" }));
-await back(f);
-const newHolder = await sess(f.v);
-ok(newHolder.n === 200 && db.identities.get("google|6002").a === reuseId && !db.identities.has("google|6001") && db.accounts.get(reuseId).f === null,
-  "the same provider with a new sub and an existing email: the old identity and family link are dropped, the account is taken over");
-ok((await ac("/auth/me", { s: oldHolder.j.s })).n === 401 && (await ac("/auth/me", { s: newHolder.j.s })).n === 200, "the old holder's session is gone, the new holder's works");
-ok((await sess(finishedOld)).n === 404, "the old holder's finished sign-in, not yet traded, is 404 after the takeover");
+const taken = await back(f);
+const nAcc = db.accounts.size, nSes = db.sessions.size;
+ok(taken.n === 303 && word(taken.loc) === "taken" && /Max-Age=0/.test(taken.set), "the same provider with a new sub and an owned email: back with #signin=taken");
+ok(!db.identities.has("google|6002") && db.identities.get("google|6001").a === reuseId && db.accounts.get(reuseId).f === ID && db.accounts.size === nAcc && db.sessions.size === nSes,
+  "taken: no identity, account, family link or session changed");
+ok((await ac("/auth/me", { s: oldHolder.j.s })).n === 200 && (await sess(f.v)).n === 404, "taken: the old session still works and the new sign-in gives no session");
 for (const [h, x] of db.sessions) if (x.a === reuseId) db.sessions.delete(h);
-db.accounts.delete(reuseId); db.identities.delete("google|6002");
+db.accounts.delete(reuseId); db.identities.delete("google|6001");
+db.states.clear();
+
+// A database that fails at the start: back home with #signin=err, no cookie.
+{
+  const broken = { ...aenv, GROWNUPS: { prepare: q => (/signin_state/.test(q) ? { bind: () => ({ run: async () => { throw new Error("D1 down"); } }) } : db.prepare(q)), batch: l => db.batch(l) } };
+  const bf = await begin({ env: broken });
+  ok(bf.r.status === 302 && word(bf.loc) === "err" && bf.loc.startsWith(HOME) && !bf.set, "start: a database failure goes home with #signin=err and no cookie");
+}
+// A session that pruning would remove is not returned: 503 and nothing kept.
+{
+  f = await begin();
+  give(() => claims(f.nonce, { sub: "8801", email: "prune@example.com" }));
+  await back(f);
+  const pid2 = [...db.accounts].find(([, a]) => a.m === "prune@example.com")[0];
+  for (let i = 0; i < 10; i++) db.sessions.set("p" + i, { a: pid2, e: Date.now() + 91 * 86400000 });
+  const n0 = db.sessions.size;
+  const pr = await sess(f.v);
+  ok(pr.n === 503 && db.sessions.size === n0, "session: one that pruning would remove is 503 and nothing is kept");
+  for (const [h, x] of db.sessions) if (x.a === pid2) db.sessions.delete(h);
+  db.accounts.delete(pid2); db.identities.delete("google|8801");
+}
 db.states.clear();
 
 // /auth/me, link, unlink, out
@@ -457,7 +473,7 @@ ok(db.accounts.size === 2, "the daily job keeps newer accounts");
   }
   db.accounts.set("young", { m: "young@example.com", l: "en", f: "ffffffffffffffffffffffffffffffff", c: 1, t: Date.now() });
   db.identities.set("google|young", { a: "young", t: 1 });
-  db.sessions.set("sy", { a: "young", e: Date.now() + 1000 });
+  db.sessions.set("sy", { a: "young", e: Date.now() + 3600000 });   // an hour, so it stays live however slow the run
   let queries = 0, maxBound = 0;
   const counted = { prepare: q => { queries++; const p = db.prepare(q); return { bind: (...a) => { maxBound = Math.max(maxBound, a.length); p.bind(...a); return p; } }; }, batch: async l => { return db.batch(l); } };
   await worker.scheduled({}, { ...aenv, DB: counted, GROWNUPS: counted });

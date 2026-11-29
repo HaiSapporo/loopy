@@ -23,7 +23,7 @@ The same link is on loopy's Help page, under **Report a security problem**.
 ## What loopy does to stay safe
 
 - **No personal data.** Children never need an account. No ads, no tracking, no analytics. Stars and settings stay on your device. The one thing a grown-up can give is their own email, under **Grown-ups** in Settings: typed and saved, or checked by signing in with Google (then loopy also keeps Google's number for you and when you signed in). Only by a tap, and **Delete my account** removes it. Google's sign-in page is the only place Google sees you; loopy's pages load nothing from Google. See the [privacy note](/loopy/privacy/).
-- **Nothing from other sites.** Fonts and every file come from the loopy site itself. The page never sends data anywhere, except Family sync when a grown-up turns it on. Its copy is locked on the device first, so the server can't read it.
+- **Nothing from other sites.** Fonts and every file come from the loopy site itself. While a child plays, the page sends data nowhere. The exceptions are Family sync when a grown-up turns it on, and the optional grown-up sign-in, which sends the browser to Google's own page (loopy's pages still load nothing from Google). Its copy is locked on the device first, so the server can't read it.
 - **A strict security policy.** Each page tells the browser to load files only from loopy and to run only its own code.
 - **No outside code.** loopy uses no libraries or packages.
 - **Checked data.** Saved settings and stars codes are checked before use. Nothing in a code is ever run. Child names are plain text, at most 12 letters.

@@ -6,7 +6,7 @@ sidebar:
 ---
 Deine Sterne wohnen auf diesem Handy oder Computer. Sie bleiben da, wenn du loopy schließt.
 
-loopy hat keine Konten für Kinder. Ein Erwachsener kann sich mit Google anmelden, wenn er möchte, aber Sterne brauchen das nie. Alles liegt in diesem Browser, auf diesem Gerät. Nichts wird gesendet, außer ein Erwachsener schaltet den [Familien-Sync](/loopy/guide/de/stars/family-sync/) ein.
+loopy hat keine Konten für Kinder. Ein Erwachsener kann sich mit Google anmelden, wenn er möchte, aber Sterne brauchen das nie. Alles liegt in diesem Browser, auf diesem Gerät. Deine Sterne werden nirgends hingeschickt, außer ein Erwachsener schaltet den [Familien-Sync](/loopy/guide/de/stars/family-sync/) ein.
 
 ## Zwei Speicher im Browser
 

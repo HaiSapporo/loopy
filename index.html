@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DbjjLY9DJQlrjpbwV8UinwL5fSIwZXOeaJSSQSaSoeI='; style-src 'self' 'sha256-ThztmZwgeGx0A9pHNlb+iaVy4jUoyz13JMHsrc9htA8='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DbjjLY9DJQlrjpbwV8UinwL5fSIwZXOeaJSSQSaSoeI='; style-src 'self' 'sha256-bXHVTkgkhz3T8/kAvvqyPfLyy8G9aJIfzDDAoYQjywg='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -258,11 +258,11 @@ footer p { margin: 0; }
 /* The second tick box, "Also link my email to our Family sync", shows only while Family sync is on. Its why-line is small and muted. */
 .touch-link[hidden] { display: none; }
 .touch-link .touch-sub { display: block; margin-top: 4px; /* a line break under the words, not a size-class gap */ color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
-/* Sign in with Google: the button keeps Google's own colours (a brand mark, like a bank note picture), so it stays white in every theme. The signed-in row shows an initial and the email. */
-/* stylelint-disable loopy/no-hard-colour -- Google's brand colours and a white button, the same in every theme */
-.gbtn { display: flex; align-items: center; justify-content: center; gap: var(--row-gap); min-height: 48px; width: 100%; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px; background: #fff; color: #1f1f1f; font: inherit; font-weight: 700; cursor: pointer; }
+/* Sign in with Google: a quiet button (the theme's own colours and size) with Google's own "G" mark, whose four colours are a brand picture and stay the same in every theme. The signed-in row shows an initial and the email. */
+.kid-btn.quiet.gbtn { display: flex; align-items: center; justify-content: center; gap: var(--row-gap); width: 100%; background: var(--key); }
 .gbtn:disabled { opacity: 0.6; cursor: default; }
-.gbtn-g { flex: none; width: 24px; height: 24px; }
+.gbtn-g { flex: none; height: 1.5em; width: 1.5em; }
+/* stylelint-disable loopy/no-hard-colour -- Google's brand colours for its "G" mark, the same in every theme */
 .gbtn-g .g-y { fill: #ffc107; }
 .gbtn-g .g-r { fill: #ff3d00; }
 .gbtn-g .g-g { fill: #4caf50; }

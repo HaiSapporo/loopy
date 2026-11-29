@@ -84,6 +84,10 @@ ok(!/New since/.test(r), "fewer families than last week is not news");
 r = run("tools/sync-usage.mjs", { OUT: dir + "/acc", HAS_GROWNUPS: "1", LAST: "families=3 active7=2 active30=2 quiet=1 bytes=3584 grownups=2 accounts=1" });
 ok(/New since last week: 1 grown-up signed in with Google\./.test(r) && readFileSync(dir + "/acc/news", "utf8") === "1", "a new Google sign-in is news");
 
+// Last week the count was not available (-1): it is not a number to compare with, so no "signed in" line and a dash.
+r = run("tools/sync-usage.mjs", { OUT: dir + "/accmiss", HAS_GROWNUPS: "1", LAST: "families=3 active7=2 active30=2 quiet=1 bytes=3584 grownups=2 accounts=-1" });
+ok(!/signed in with Google\./.test(r) && /\| Grown-ups signed in with Google \| 2 \(1 de, 1 en\) \| – \|/.test(r), "an unavailable count last week is never the previous count: no signed-in line, a dash");
+
 // The accounts table does not exist yet (the first deploy has not run): the report still prints.
 r = run("tools/sync-usage.mjs", { HAS_GROWNUPS: "1", NO_ACCOUNTS_TABLE: "1" });
 ok(/\| Grown-ups signed in with Google \| not set up \| – \|/.test(r) && /\| Grown-ups on the Stay in touch list \| 2 /.test(r), "no accounts table yet: says not set up, the rest still counts");
