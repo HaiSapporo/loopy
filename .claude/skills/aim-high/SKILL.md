@@ -29,7 +29,7 @@ Check the goal from each, and write one pass line per viewpoint:
 Drop a viewpoint only if it truly does not apply, and say so.
 
 ## 4. Speed: split and run side by side
-- Cut the goal into pieces that do not touch the same file. One issue each, added to roadmap #21.
+- Cut the goal into pieces that do not touch the same file. One issue each, added to roadmap #21 once the owner wants the build (a plan-only ask creates none).
 - Run read-only work together (`researcher` with `Explore`, `qa-engineer` with `screens`). One `developer` owns a branch at a time.
 - A shared change goes first as its own pull request, the rest stack on it. Say the merge order.
 

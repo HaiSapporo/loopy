@@ -1611,11 +1611,14 @@ document.documentElement.classList.add("loopy-building");
     });
     return out;
   }
-  var data = clean(null);
-  try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) {}
-  function save() { Loopy.store.set(KEY, JSON.stringify(data)); }
+  var data = clean(null), mark = null; // mark: the text that is saved, as this window last saw it
+  try { mark = Loopy.store.get(KEY); data = clean(JSON.parse(mark)); } catch (e) {}
+  function save() { Loopy.store.set(KEY, JSON.stringify(data)); mark = Loopy.store.get(KEY); }
   // Another window logged answers: take its log in, so the next answer here adds to it.
-  Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); });
+  Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); mark = text; });
+  // Before an answer is added: if the saved text is not what this window last saw, another window saved, so take it in.
+  // If it is the same (also when a save here failed), the answers in memory stay.
+  function reread() { try { var now = Loopy.store.get(KEY); if (now && now !== mark) { data = clean(JSON.parse(now)); mark = now; } } catch (e) { /* keep this window's log */ } }
 
   Loopy.log = {
     MAX_WRONG: MAX_WRONG, clean: clean, // used by Loopy.backup
@@ -1625,8 +1628,7 @@ document.documentElement.classList.add("loopy-building");
     // { k } for a right one, so the grown-ups' page can say "7 of 10 right" per kind.
     add: function (game, ok, detail) {
       if (GAMES.indexOf(game) === -1) return;
-      // Read what is saved first: another window's save may be on its way here and must not be written over.
-      try { var saved = Loopy.store.get(KEY); if (saved) data = clean(JSON.parse(saved)); } catch (e) { /* keep this window's log */ }
+      reread(); // another window's save may be on its way here and must not be written over
       var today = Loopy.dayKey(0), row = data.days[today] = data.days[today] || {};
       var c = row[game] = row[game] || [0, 0];
       c[ok ? 0 : 1] = whole(c[ok ? 0 : 1] + 1);
@@ -1783,10 +1785,10 @@ document.documentElement.classList.add("loopy-building");
     });
     return out;
   }
-  var data = {};
-  try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) {}
-  function save() { Loopy.store.set(KEY, JSON.stringify(data)); }
-  Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); render(); });
+  var data = {}, mark = null; // mark: the text that is saved, as this window last saw it
+  try { mark = Loopy.store.get(KEY); data = clean(JSON.parse(mark)); } catch (e) {}
+  function save() { Loopy.store.set(KEY, JSON.stringify(data)); mark = Loopy.store.get(KEY); }
+  Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); mark = text; render(); });
 
   function render() {
     var box = document.getElementById("last5");
@@ -1807,7 +1809,7 @@ document.documentElement.classList.add("loopy-building");
     get: function (game) { return (data[game] || []).slice(); },
     add: function (game, ok) {
       if (GAMES.indexOf(game) === -1) return;
-      try { var saved = Loopy.store.get(KEY); if (saved) data = clean(JSON.parse(saved)); } catch (e) { /* keep this window's list */ }
+      try { var now = Loopy.store.get(KEY); if (now && now !== mark) { data = clean(JSON.parse(now)); mark = now; } } catch (e) { /* keep this window's list */ }
       data[game] = (data[game] || []).concat(ok ? 1 : 0).slice(-KEEP);
       save(); render();
     },
