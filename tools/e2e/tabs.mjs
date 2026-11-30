@@ -42,7 +42,7 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, re
 ctx.setDefaultTimeout(5000);
 const errors = [];
 // Registered before loopy.js, so a window can hold back the news of another window's save (window.__hold).
-await ctx.addInitScript(() => window.addEventListener("storage", e => { if (window.__hold) e.stopImmediatePropagation(); }, true));
+await ctx.addInitScript(() => window.addEventListener("storage", e => { if (window.__hold) { (window.__held = window.__held || []).push({ key: e.key, oldValue: e.oldValue, newValue: e.newValue }); e.stopImmediatePropagation(); } }, true));
 await ctx.addInitScript(() => {
   if (localStorage.getItem("loopy.kids")) return;
   localStorage.setItem("loopy.kids", JSON.stringify({ on: 1, next: 2, list: [{ id: 1, name: "Dio", pic: "\u{1F430}" }] }));
@@ -94,12 +94,21 @@ await right(B);
 const both = await A.evaluate(() => JSON.parse(localStorage.getItem("loopy.kid.1.loopy.rewards")).stars);
 check(both === 7, `7 stars are saved after one star in each window (not ${both})`);
 for (const w of [A, B]) await w.evaluate(() => { window.__hold = false; });
+// Now the held-back news arrives late, after each window has already saved its own answer: nothing may go backwards.
+for (const w of [A, B]) await w.evaluate(() => { for (const h of window.__held || []) window.dispatchEvent(new StorageEvent("storage", { key: h.key, oldValue: h.oldValue, newValue: h.newValue, storageArea: localStorage })); window.__held = []; });
+await A.waitForTimeout(200);
+check((await shown(A)) === 7 && (await shown(B)) === 7, "both windows show 7 stars after the late news");
+const late = await A.evaluate(() => { const l = JSON.parse(localStorage.getItem("loopy.kid.1.loopy.log")), d = Loopy.dayKey(0); return l.days[d]["plus-minus"].slice(0, 2); });
+check(JSON.stringify(late) === "[7,0]", "the answer log still counts 7 right");
+await right(A);
+const after = await B.evaluate(() => ({ stars: JSON.parse(localStorage.getItem("loopy.kid.1.loopy.rewards")).stars, right: JSON.parse(localStorage.getItem("loopy.kid.1.loopy.log")).days[Loopy.dayKey(0)]["plus-minus"][0] }));
+check(after.stars === 8 && after.right === 8, `an answer after the late news adds one (8 stars, 8 right; got ${after.stars}, ${after.right})`);
 
 console.log("2. A child added in window A: window B starts afresh");
 await Promise.all([B.waitForEvent("load"), A.evaluate(() => { Loopy.kids.create("Max", "\u{1F98A}"); })]);
 await B.waitForTimeout(300);
 check((await B.evaluate(() => Loopy.kids.list().length)) === 2, "window B lists both children");
-check((await shown(B)) === 7, "window B still shows Dio's 7 stars");
+check((await shown(B)) === 8, "window B still shows Dio's 8 stars");
 
 check(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join("; ") : ""));
 await ctx.close();

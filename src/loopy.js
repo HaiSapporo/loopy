@@ -1626,7 +1626,7 @@ document.documentElement.classList.add("loopy-building");
     add: function (game, ok, detail) {
       if (GAMES.indexOf(game) === -1) return;
       // Read what is saved first: another window's save may be on its way here and must not be written over.
-      try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) { /* keep this window's log */ }
+      try { var saved = Loopy.store.get(KEY); if (saved) data = clean(JSON.parse(saved)); } catch (e) { /* keep this window's log */ }
       var today = Loopy.dayKey(0), row = data.days[today] = data.days[today] || {};
       var c = row[game] = row[game] || [0, 0];
       c[ok ? 0 : 1] = whole(c[ok ? 0 : 1] + 1);
@@ -1807,7 +1807,7 @@ document.documentElement.classList.add("loopy-building");
     get: function (game) { return (data[game] || []).slice(); },
     add: function (game, ok) {
       if (GAMES.indexOf(game) === -1) return;
-      try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) { /* keep this window's list */ }
+      try { var saved = Loopy.store.get(KEY); if (saved) data = clean(JSON.parse(saved)); } catch (e) { /* keep this window's list */ }
       data[game] = (data[game] || []).concat(ok ? 1 : 0).slice(-KEEP);
       save(); render();
     },
