@@ -38,7 +38,7 @@ To add Google (the repo owner): in the Google Cloud console make a Web applicati
 
 Off unless the Worker secret `KEEP_KEY` is set: 32 random bytes, base64 (`openssl rand -base64 32`, set in the Cloudflare dashboard, never in the repo). A signed-in grown-up with Family sync on can tick **Keep our family code with my account**. The page sends the code to `POST /auth/keep`; the Worker seals it (AES-GCM, `KEEP_KEY`, with the account and family id as extra data) and keeps one row per account in the `kept` table (`a` account, `f` family id, `x` sealed code, `t` time). A new device that signs in with sync off is asked once ("Join your family's sync?"); only on **Join** does it call `POST /auth/code` (only within 10 minutes of sign-in), check that the code makes the family id it was given, and join as with a typed code. A device already in another family is never asked and never switched.
 
-**Limit:** `/auth/keep` has no freshness rule on purpose (the tick must work days after signing in). So a stolen session can store a code of the thief's own family, and the owner's next new device would be asked to join it. The question names the family (the first characters of its id), and a device never joins without a tap.
+**Limit:** `/auth/keep` has no freshness rule on purpose (the tick must work days after signing in). So a stolen session can store a code of the thief's own family, and the owner's next new device would be asked to join it. A device never joins without a tap.
 
 **To switch it off:** remove the secret `KEEP_KEY` and run `DELETE FROM kept` in the `loopy-grownups` D1 (the rows stay there otherwise, sealed but unused).
 

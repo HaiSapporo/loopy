@@ -1,6 +1,9 @@
 // "Sign in with Google" for grown-ups, run by the Family sync Worker (sync/worker.js calls this for /auth/*).
 // The Worker does the whole OpenID Connect flow, so no loopy page loads anything from Google. An account is a
-// checked email (plus an optional family link and, only if ticked, the family code sealed under KEEP_KEY) in the GROWNUPS database (EU). A stolen session can store a code of the thief's own family (/auth/keep has no freshness rule, so the tick works days after sign-in); a new device is then asked to join that family and the question names it, and it never joins without a tap. See sync/README.md.
+// checked email (plus an optional family link and, only if ticked, the family code sealed under KEEP_KEY) in the
+// GROWNUPS database (EU). A stolen session can store a code of the thief's own family (/auth/keep has no freshness
+// rule, so the tick works days after sign-in); a new device is then asked to join it, but never joins without a
+// tap. See sync/README.md.
 //
 //   GET  /auth/<p>/start?c=&r=&l=   c: challenge, the hash of a secret v the page keeps. r: where to return (must be
 //                                   one entry of HOMES). l: en or de. 302 to the provider and a short cookie

@@ -78,10 +78,10 @@ Keep the family code private, like a house key. Anyone with the code can join yo
 
 ## Keep the family code with your account (optional)
 
-A grown-up who is signed in with Google can tick **Keep our family code with my account** in ⚙ Settings, under **For grown-ups**. It shows only while Family sync is on, and it is off until you tick it.
+A grown-up who is signed in with Google can tick **Keep our family code with my account** in ⚙ Settings, under **For grown-ups**. With Family sync on it is always there, and off until you tick it. With sync off it shows (ticked) only while a code is kept, so you can remove it.
 
 - A new device that signs in with Google asks once: **Join your family's sync?** Tap **Join** and it joins with the kept code. Tap **Not now** and nothing happens. It never joins without a tap.
-- A device that is already in another family is never asked and never switched.
+- A device that is already in another family is never asked and never switched. There the box is unticked with a short line under it, and ticking replaces the kept code with this device's family.
 - **loopy's server can then open your family copy**, with your children's names and stars, because it holds the key to the kept code. So can anyone who can run loopy's server. Only tick it if you are happy with that.
 - A device can get the code only in the 10 minutes after it signed in. If that time has passed, sign out and sign in again.
 - **Untick** deletes the code from the server at once. **Sign out** keeps it, so your other devices still work. **Delete my account**, **Turn off everywhere**, a family copy that expires and an account that expires delete it too.

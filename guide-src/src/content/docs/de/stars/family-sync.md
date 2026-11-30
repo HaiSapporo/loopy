@@ -78,10 +78,10 @@ Halte den Familien-Code geheim, wie einen Hausschlüssel. Wer den Code hat, kann
 
 ## Familien-Code bei deinem Konto speichern (freiwillig)
 
-Ein Erwachsener, der mit Google angemeldet ist, kann in ⚙ Einstellungen unter **Für Erwachsene** **Unseren Familien-Code bei meinem Konto speichern** ankreuzen. Das Kästchen gibt es nur, solange der Familien-Sync an ist, und es ist aus, bis du es ankreuzt.
+Ein Erwachsener, der mit Google angemeldet ist, kann in ⚙ Einstellungen unter **Für Erwachsene** **Unseren Familien-Code bei meinem Konto speichern** ankreuzen. Ist der Familien-Sync an, ist das Kästchen immer da und aus, bis du es ankreuzt. Ist er aus, siehst du es (angekreuzt) nur, solange ein Code gespeichert ist, damit du ihn entfernen kannst.
 
 - Ein neues Gerät, das sich mit Google anmeldet, fragt einmal: **Dem Familien-Sync beitreten?** Tippe auf **Beitreten**, dann tritt es mit dem gespeicherten Code bei. Bei **Nicht jetzt** passiert nichts. Es tritt nie ohne Tipp bei.
-- Ein Gerät, das schon in einer anderen Familie ist, wird nie gefragt und nie gewechselt.
+- Ein Gerät, das schon in einer anderen Familie ist, wird nie gefragt und nie gewechselt. Dort ist das Kästchen nicht angekreuzt, mit einer kurzen Zeile darunter, und Ankreuzen ersetzt den gespeicherten Code durch die Familie dieses Geräts.
 - **Der Server von loopy kann dann eure Familien-Kopie öffnen**, mit den Namen und Sternen eurer Kinder, weil er den Schlüssel zum gespeicherten Code hat. Das kann auch jeder, der den Server von loopy betreiben darf. Kreuze es nur an, wenn das für dich in Ordnung ist.
 - Ein Gerät bekommt den Code nur in den 10 Minuten nach der Anmeldung. Ist die Zeit um, melde dich ab und wieder an.
 - **Häkchen wegnehmen** löscht den Code sofort vom Server. **Abmelden** behält ihn, damit eure anderen Geräte weiter gehen. **Mein Konto löschen**, **Überall ausschalten**, eine ablaufende Familien-Kopie und ein ablaufendes Konto löschen ihn auch.

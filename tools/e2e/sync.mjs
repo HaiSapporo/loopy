@@ -604,17 +604,29 @@ check("and it stays in its own family", await P.page.evaluate(() => JSON.parse(l
   const h2 = hashOf((await account(K2.page)).s), e2 = env.DB.sessions.get(h2).e;
   env.DB.sessions.get(h2).e = e2 - 11 * 60000;
   await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
-  check("After 10 minutes the question says to sign in again, and Join is still there", await until(async () => /Sign out and sign in again here to join/.test(await K2.page.locator("dialog[open]").innerText())) && await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).isVisible(), "");
+  check("After 10 minutes the question says to sign in again, and Join goes (a final answer)", await until(async () => /Sign out and sign in again here to join/.test(await K2.page.locator("dialog[open]").innerText())) && await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).isHidden(), "");
+  await K2.page.locator("dialog[open]").getByRole("button", { name: "Not now" }).click();
+  // sign out and in again here: a fresh session, so Join asks the server for the code, which does not make the family
   env.DB.sessions.get(h2).e = e2;
+  await K2.page.getByRole("button", { name: "Sign out" }).click();
+  await K2.page.locator(".touch-agree input").check();
+  await tapGoogle(K2);
+  await until(async () => (await askBox(K2, "Join your family's sync?").count()) === 1);
   await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
-  check("A kept code that does not make the family is refused: it says so, nothing is joined and Join goes", await until(async () => /gone or does not fit/.test(await K2.page.locator("dialog[open]").innerText()))
-    && await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).isHidden() && await K2.page.evaluate(() => localStorage.getItem("loopy.sync")) === null, "");
+  check("A kept code that does not make the family is refused: it says so, nothing is joined, Join goes and the useless row is dropped", await until(async () => /gone or does not fit/.test(await K2.page.locator("dialog[open]").innerText()))
+    && await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).isHidden() && await K2.page.evaluate(() => localStorage.getItem("loopy.sync")) === null && await until(() => env.DB.kept.size === 0), String(env.DB.kept.size));
   await K2.ctx.close();
+  // put a good code back, kept from the first device, so another device can remove it
+  await F.page.goto(BASE);
+  await openSettings(F.page);
+  await F.page.locator(".touch-keep input").check();
+  await until(() => env.DB.kept.size === 1);
   // The grown-up can always remove it: with sync off the ticked box is there and unticking deletes it.
   await K.page.reload();
   await K.page.evaluate(() => localStorage.removeItem("loopy.sync"));
   await K.page.reload();
   await openSettings(K.page);
+  check("(setup) sync is really off on that device", await K.page.evaluate(() => localStorage.getItem("loopy.sync")) === null && await K.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).isVisible(), "");
   check("With sync off and a code kept, the tick is there, ticked, so it can be removed", await until(async () => await K.page.locator(".touch-keep input").isVisible() && await K.page.locator(".touch-keep input").isChecked()), "");
   await K.page.locator(".touch-keep input").uncheck();
   check("Unticking with sync off deletes the kept code on the server", await until(() => env.DB.kept.size === 0), String(env.DB.kept.size));

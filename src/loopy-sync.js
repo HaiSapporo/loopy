@@ -329,27 +329,30 @@
   // in the box (it stays open and Join works again).
   function ask(title, yes, extra) {
     if (typeof HTMLDialogElement !== "function") return;
-    var t = Loopy.t, el = Loopy.el, dlg = el("dialog", "kid-dialog"), form = el("form"), h = el("h2", "", title), foot = el("div", "kid-foot"), say1 = el("p", "kid-note");
+    var t = Loopy.t, el = Loopy.el, dlg = el("dialog", "kid-dialog"), form = el("form"), h = el("h2", "", title), foot = el("div", "kid-foot"), say1 = el("span");
     var no = el("button", "kid-btn quiet", t("syAskNo")), go = el("button", "kid-btn", t("syAskYes"));
     no.type = "button"; go.type = "submit";
     h.id = "sync-ask";
     dlg.setAttribute("aria-labelledby", "sync-ask");
-    say1.setAttribute("aria-live", "polite"); say1.hidden = true;
+    say1.setAttribute("aria-live", "polite");   // a span at the end of the last note: empty it takes no room, and a screen reader hears the text when it comes
     no.addEventListener("click", function () { dlg.close(); });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       go.disabled = true;
       yes().then(function (r) {
         if (r === "stay") return;
-        // keGone and acGone are final answers: Join would only ask again, so it goes.
-        if (r) { say1.textContent = t(r); say1.hidden = false; if (r === "keGone" || r === "acGone") go.hidden = true; else go.disabled = false; return; }
+        // keGone, acGone and keAgain are final answers: Join would only ask again, so it goes.
+        if (r) { say1.textContent = " " + t(r); if (r === "keGone" || r === "acGone" || r === "keAgain") go.hidden = true; else go.disabled = false; return; }
         dlg.close();
-      }, function () { say1.textContent = t("syError"); say1.hidden = false; go.disabled = false; });
+      }, function () { say1.textContent = " " + t("syError"); go.disabled = false; });
     });
     foot.append(no, go);
-    form.append(h, el("p", "kid-note", t("syAskText")));
-    if (extra) form.append(el("p", "kid-note", extra));
-    form.append(say1, foot);
+    var notes = [el("p", "kid-note", t("syAskText"))];
+    if (extra) notes.push(el("p", "kid-note", extra));
+    notes[notes.length - 1].appendChild(say1);
+    form.append(h);
+    form.append.apply(form, notes);
+    form.append(foot);
     dlg.appendChild(form);
     dlg.addEventListener("close", function () { dlg.remove(); });
     document.body.appendChild(dlg);
@@ -369,10 +372,11 @@
         if (r.n === 403) return "keAgain";
         if (r.n === 429) return "stWait";
         var c = r.n === 200 && r.j ? clean(r.j.c) : "";
-        if (r.n === 404 || (r.n === 200 && (!c || r.j.f !== a.k))) { var cur = readAccount(); if (cur) { cur.k = ""; writeAccount(cur); } if (refreshTouch) refreshTouch(); return "keGone"; }
+        if (r.n === 404 || (r.n === 200 && (!c || r.j.f !== a.k))) { if (r.n === 200) send("/auth/keep", { s: a.s, c: "" });   // a useless row: drop it
+          var cur = readAccount(); if (cur) { cur.k = ""; writeAccount(cur); } if (refreshTouch) refreshTouch(); return "keGone"; }
         if (!c) return "syError";
         return derive(c).then(function (/** @type {any} */ d) {
-          if (d.i !== r.j.f) return "keGone";   // the server cannot check this: the code must be that family's
+          if (d.i !== r.j.f) { send("/auth/keep", { s: a.s, c: "" }); var bad = readAccount(); if (bad) { bad.k = ""; writeAccount(bad); } if (refreshTouch) refreshTouch(); return "keGone"; }   // the server cannot check this: the code must be that family's
           return Loopy.sync.join(c).then(function (res) {
             if (res === "changed") { location.reload(); return "stay"; }
             if (res === "ok") { if (redrawSync) redrawSync(); if (refreshTouch) refreshTouch(); openUp(); return ""; }
@@ -568,7 +572,7 @@
       acGoogle: "Sign in with Google",
       acHow: "You go to Google's own page and come back. loopy's pages never load anything from Google. What loopy keeps is in the privacy note.",
       acOr: "or leave your email without signing in", acIn: "Signed in with Google", acSince: "{mail} · since {date}",
-      acKeeps: "loopy keeps your email, your language, when you signed in and Google's number for you. Nothing about your child, and, only if you tick the box above, your family code, sealed.",
+      acKeeps: "loopy keeps your email, your language, when you signed in and Google's number for you. Nothing about your child, and, only if you tick “Keep our family code with my account”, your family code, sealed.",
       acOut: "Sign out", acDel: "Delete my account", acDelSure: "Tap again to delete your account and your email at loopy. Stars and the family code stay.",
       acDeleted: "Your account is deleted.", acDone: "Signed in. Thank you!", acElse: "If you signed in in another window, go back there.", acWait: "One moment…",
       acLate: "You were already signed out, so nothing was deleted. Sign in again, then tap Delete my account.",
@@ -590,7 +594,7 @@
       acGoogle: "Mit Google anmelden",
       acHow: "Du gehst auf Googles eigene Seite und kommst zurück. Die Seiten von loopy laden nichts von Google. Was loopy speichert, steht im Datenschutzhinweis.",
       acOr: "oder E-Mail ohne Anmeldung hinterlassen", acIn: "Mit Google angemeldet", acSince: "{mail} · seit {date}",
-      acKeeps: "loopy speichert deine E-Mail, deine Sprache, wann du dich angemeldet hast und Googles Nummer für dich. Nichts über dein Kind, und nur wenn du das Kästchen oben ankreuzt, euren Familien-Code, verschlossen.",
+      acKeeps: "loopy speichert deine E-Mail, deine Sprache, wann du dich angemeldet hast und Googles Nummer für dich. Nichts über dein Kind, und nur wenn du „Unseren Familien-Code bei meinem Konto speichern“ ankreuzt, euren Familien-Code, verschlossen.",
       acOut: "Abmelden", acDel: "Mein Konto löschen", acDelSure: "Tippe noch einmal, um dein Konto und deine E-Mail bei loopy zu löschen. Sterne und Familien-Code bleiben.",
       acDeleted: "Dein Konto ist gelöscht.", acDone: "Angemeldet. Danke!", acElse: "Hast du dich in einem anderen Fenster angemeldet, geh dorthin zurück.", acWait: "Einen Moment …",
       acLate: "Du warst schon abgemeldet, darum wurde nichts gelöscht. Melde dich wieder an und tippe dann auf Mein Konto löschen.",
