@@ -1613,7 +1613,7 @@ document.documentElement.classList.add("loopy-building");
   }
   var data = clean(null), mark = null; // mark: the text that is saved, as this window last saw it
   try { mark = Loopy.store.get(KEY); data = clean(JSON.parse(mark)); } catch (e) {}
-  function save() { Loopy.store.set(KEY, JSON.stringify(data)); mark = Loopy.store.get(KEY); }
+  function save() { var text = JSON.stringify(data); Loopy.store.set(KEY, text); if (Loopy.store.get(KEY) === text) mark = text; } // mark moves only when this text is what is saved
   // Another window logged answers: take its log in, so the next answer here adds to it.
   Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); mark = text; });
   // Before an answer is added: if the saved text is not what this window last saw, another window saved, so take it in.
@@ -1787,7 +1787,7 @@ document.documentElement.classList.add("loopy-building");
   }
   var data = {}, mark = null; // mark: the text that is saved, as this window last saw it
   try { mark = Loopy.store.get(KEY); data = clean(JSON.parse(mark)); } catch (e) {}
-  function save() { Loopy.store.set(KEY, JSON.stringify(data)); mark = Loopy.store.get(KEY); }
+  function save() { var text = JSON.stringify(data); Loopy.store.set(KEY, text); if (Loopy.store.get(KEY) === text) mark = text; } // mark moves only when this text is what is saved
   Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); mark = text; render(); });
 
   function render() {
