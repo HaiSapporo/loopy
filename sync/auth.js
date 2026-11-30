@@ -368,8 +368,10 @@ export async function auth(req, url, env, head, send) {
       const fam = await env.DB.prepare("SELECT k FROM families WHERE id = ?").bind(body.f).first();
       if (!fam || fam.k !== await sha("loopy-key:" + body.w)) return send(403);
       const x = await seal(key, body.c, acc.id, body.f);
-      await db.prepare("INSERT INTO kept (a, f, x, t) VALUES (?, ?, ?, ?) ON CONFLICT(a) DO UPDATE SET f = excluded.f, x = excluded.x, t = excluded.t")
-        .bind(acc.id, body.f, x, now).run();
+      // In one statement, and only while the account still exists: a delete between the session check and here keeps no row.
+      const put = await db.prepare("INSERT INTO kept (a, f, x, t) SELECT id, ?, ?, ? FROM accounts WHERE id = ? ON CONFLICT(a) DO UPDATE SET f = excluded.f, x = excluded.x, t = excluded.t")
+        .bind(body.f, x, now, acc.id).run();
+      if (!put.meta || put.meta.changes !== 1) return send(404);
       return send(200, { k: body.f });
     }
 

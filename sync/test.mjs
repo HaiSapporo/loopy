@@ -556,6 +556,18 @@ ok(db.accounts.size === 3 && [...db.accounts.values()].every(a => a.m !== "paren
   db.sessions.get(hA).e = Date.now() + SESSION + 5 * 60000;
   ok((await ac("/auth/code", { s: A.s }, kenv)).n === 403, "code: a session made in the future gets 403");
   db.sessions.get(hA).e = Date.now() + SESSION - 5 * 60000;
+  // the account deleted between the session check and the write: no row is left, and the answer is 404
+  {
+    await keep(A.s, { c: "" });
+    const racing = { ...kenv, GROWNUPS: { prepare: q => { const x = db.prepare(q);
+      if (/^INSERT INTO kept/.test(q)) { const run = x.run; x.run = async () => { db.accounts.delete(A.id); return run(); }; }
+      return x; }, batch: l => db.batch(l) } };
+    const acc0 = db.accounts.get(A.id);
+    r = await keep(A.s, { f: ID, w: KEY, c: CODE }, racing);
+    ok(r.n === 404 && !db.kept.has(A.id), "keep: an account deleted meanwhile gets 404 and no row is left");
+    db.accounts.set(A.id, acc0);
+    await keep(A.s, { f: ID, w: KEY, c: CODE });
+  }
   // a database error while reading what is kept does not break a sign-in answer
   const flaky = { ...kenv, GROWNUPS: { prepare: q => /FROM kept WHERE a = \?/.test(q) && !/x FROM/.test(q) && /^SELECT f FROM kept/.test(q) ? { bind: () => ({ first: async () => { throw new Error("D1 down"); } }) } : db.prepare(q), batch: l => db.batch(l) } };
   r = await ac("/auth/me", { s: A.s }, flaky);

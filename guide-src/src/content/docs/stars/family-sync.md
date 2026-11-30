@@ -55,7 +55,7 @@ Family sync carries the same things as a [stars code](/loopy/guide/stars/move-st
 
 - The color theme, **Easier to read**, sound and language. A brand-new device that has not picked any takes them from the family once.
 - Which child is playing right now.
-- The family code itself, and whether loopy is on the home screen.
+- The family code itself, unless a signed-in grown-up keeps it with their account (then it is also stored sealed on the server), and whether loopy is on the home screen.
 - Your email under **Grown-ups** (typed, or from signing in with Google). It is not part of the family at all. If you tick **Also link my email to our Family sync** there, your family id is kept next to the email on the server. The copy stays locked. See [Settings on the home page](/loopy/guide/settings/home-settings/).
 
 ## When it syncs
@@ -70,7 +70,7 @@ On its own, it never loads the page while a child is tapping, while a box or Set
 ## Is it safe?
 
 - Everything is **locked on your device** before it is sent. Only devices with your family code can open it.
-- The server keeps only the locked copy. It **can't read** names, stars or anything else. It never gets the family code, unless you choose to keep it with your account (see below).
+- The server keeps only the locked copy. It **can't read** names, stars or anything else, unless a signed-in grown-up keeps the family code with their account (see below). Otherwise it never gets the family code.
 - **No account**, no email, no password. Signing in with Google is optional and only needed for the keep tick below.
 - A family copy that nobody has saved for 400 days is deleted.
 
@@ -78,7 +78,7 @@ Keep the family code private, like a house key. Anyone with the code can join yo
 
 ## Keep the family code with your account (optional)
 
-A grown-up who is signed in with Google can tick **Keep our family code with my account** in ⚙ Settings, under **For grown-ups**. With Family sync on it is always there, and off until you tick it. With sync off it shows (ticked) only while a code is kept, so you can remove it.
+A grown-up who is signed in with Google can tick **Keep our family code with my account** in ⚙ Settings, under **For grown-ups**. With Family sync on it is always there (when loopy's server has the feature switched on), and off until you tick it. With sync off it shows (ticked) only while a code is kept, so you can remove it.
 
 - A new device that signs in with Google asks once: **Join your family's sync?** Tap **Join** and it joins with the kept code. Tap **Not now** and nothing happens. It never joins without a tap.
 - A device that is already in another family is never asked and never switched. There the box is unticked with a short line under it, and ticking replaces the kept code with this device's family.

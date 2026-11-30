@@ -100,6 +100,7 @@ export function fakeD1() {
     if (/^DELETE FROM sessions WHERE e < \?$/.test(sql)) { let n = 0; for (const [h, r] of sessions) if (r.e < a[0]) { sessions.delete(h); n++; } return { changes: n }; }
     if (/^SELECT f FROM kept WHERE a = \?$/.test(sql)) { const r = kept.get(a[0]); return { first: r ? { f: r.f } : null }; }
     if (/^SELECT f, x FROM kept WHERE a = \?$/.test(sql)) { const r = kept.get(a[0]); return { first: r ? { f: r.f, x: r.x } : null }; }
+    if (/^INSERT INTO kept \(a, f, x, t\) SELECT id, \?, \?, \? FROM accounts WHERE id = \? ON CONFLICT\(a\) DO UPDATE SET f = excluded.f, x = excluded.x, t = excluded.t$/.test(sql)) { if (!accounts.has(a[3])) return { changes: 0 }; kept.set(a[3], { f: a[0], x: a[1], t: a[2] }); return { changes: 1 }; }
     if (/^INSERT INTO kept \(a, f, x, t\) VALUES \(\?, \?, \?, \?\) ON CONFLICT\(a\) DO UPDATE SET f = excluded.f, x = excluded.x, t = excluded.t$/.test(sql)) { kept.set(a[0], { f: a[1], x: a[2], t: a[3] }); return { changes: 1 }; }
     if (/^DELETE FROM kept WHERE a = \?$/.test(sql)) { return { changes: kept.delete(a[0]) ? 1 : 0 }; }
     if (/^DELETE FROM kept WHERE f = \?$/.test(sql)) { let n = 0; for (const [k, r] of kept) if (r.f === a[0]) { kept.delete(k); n++; } return { changes: n }; }

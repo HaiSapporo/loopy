@@ -372,7 +372,9 @@
         if (r.n === 403) return "keAgain";
         if (r.n === 429) return "stWait";
         var c = r.n === 200 && r.j ? clean(r.j.c) : "";
-        if (r.n === 404 || (r.n === 200 && (!c || r.j.f !== a.k))) { if (r.n === 200) send("/auth/keep", { s: a.s, c: "" });   // a useless row: drop it
+        // Another device replaced the kept family while this question was open: its code is valid, so keep it (no delete), just refresh.
+        if (r.n === 200 && c && r.j.f !== a.k) { if (refreshTouch) refreshTouch(); return "keGone"; }
+        if (r.n === 404 || (r.n === 200 && !c)) { if (r.n === 200) send("/auth/keep", { s: a.s, c: "" });   // a useless row: drop it
           var cur = readAccount(); if (cur) { cur.k = ""; writeAccount(cur); } if (refreshTouch) refreshTouch(); return "keGone"; }
         if (!c) return "syError";
         return derive(c).then(function (/** @type {any} */ d) {
