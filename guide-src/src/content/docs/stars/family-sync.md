@@ -38,7 +38,7 @@ The other device may already have stars of its own. That is fine. Joining puts b
 
 The family code is the key to your family's stars. It is 16 letters and numbers in 4 groups, like `7K2M-QX9D-4HPT-W3RA`. Small or capital letters both work, with or without the dashes. The code never has an O, I, L or U. If you type an O, I or L, loopy reads 0 or 1.
 
-To see the code again, open ⚙ **Settings** on any device where Family sync is on. The code is not in a stars code, a backup file or the QR code under My stars, so each device joins by itself. If no device has the code any more, tap **Turn on** again. That makes a new family with a new code. Then join the other devices with it. More under [Settings on the home page](/loopy/guide/settings/home-settings/).
+To see the code again, open ⚙ **Settings** on any device where Family sync is on. The code is not in a stars code, a backup file or the QR code under My stars, so each device joins by itself. If no device has the code any more but your account keeps it, sign in with Google on a device and tap **Join** on the question that comes up (see below). Only when the code cannot be found anywhere, tap **Turn on** again. That makes a new family with a new code. Then join the other devices with it. More under [Settings on the home page](/loopy/guide/settings/home-settings/).
 
 ## What syncs, and what does not
 

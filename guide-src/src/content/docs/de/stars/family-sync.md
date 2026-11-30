@@ -38,7 +38,7 @@ Das andere Gerät darf schon eigene Sterne haben. Das ist in Ordnung. Beim Beitr
 
 Der Familien-Code ist der Schlüssel zu den Sternen eurer Familie. Er hat 16 Buchstaben und Zahlen in 4 Gruppen, zum Beispiel `7K2M-QX9D-4HPT-W3RA`. Kleine und große Buchstaben gehen beide, mit oder ohne Striche. Der Code hat nie ein O, I, L oder U. Tippst du ein O, I oder L ein, liest loopy 0 oder 1.
 
-Um den Code noch einmal zu sehen, öffne ⚙ **Einstellungen** auf einem Gerät, auf dem der Familien-Sync an ist. Der Code steckt nicht im Sterne-Code, nicht in der Sicherungsdatei und nicht im QR-Code unter Meine Sterne. Darum tritt jedes Gerät selbst bei. Hat kein Gerät den Code mehr, tippe noch einmal auf **Einschalten**. Das macht eine neue Familie mit neuem Code. Dann tritt mit den anderen Geräten bei. Mehr unter [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/).
+Um den Code noch einmal zu sehen, öffne ⚙ **Einstellungen** auf einem Gerät, auf dem der Familien-Sync an ist. Der Code steckt nicht im Sterne-Code, nicht in der Sicherungsdatei und nicht im QR-Code unter Meine Sterne. Darum tritt jedes Gerät selbst bei. Hat kein Gerät den Code mehr, aber dein Konto hat ihn gespeichert, melde dich auf einem Gerät mit Google an und tippe auf **Beitreten**, wenn die Frage kommt (siehe unten). Nur wenn der Code nirgends zu finden ist, tippe noch einmal auf **Einschalten**. Das macht eine neue Familie mit neuem Code. Dann tritt mit den anderen Geräten bei. Mehr unter [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/).
 
 ## Was abgeglichen wird, und was nicht
 
