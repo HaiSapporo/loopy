@@ -40,7 +40,7 @@ Stars: every right answer earns one, and badges come at 10, 25, 50, 100 and so o
 
 ## Where are the stars saved? Can I lose them?
 
-Stars are saved in your browser, in two places: a big store (IndexedDB) and a small one (localStorage). If one is cleared, loopy brings it back from the other. Once a child has stars, loopy asks the browser to keep them, so it does not clear them when the device is low on space. If you clear your browser data yourself or use a private window, they go away. To keep a backup, copy your stars code or link from the home page.
+Stars are saved in your browser, in two places: a big store (IndexedDB) and a small one (localStorage). If one is cleared, loopy brings it back from the other. Two windows of loopy open at once (a game and the home page, say) share the same stars, so one never writes over the other. Once a child has stars, loopy asks the browser to keep them, so it does not clear them when the device is low on space. If you clear your browser data yourself or use a private window, they go away. To keep a backup, copy your stars code or link from the home page.
 
 ## How do I move stars to another device?
 

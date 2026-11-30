@@ -24,7 +24,7 @@ Check the goal from each, and write one pass line per viewpoint:
 - **Child** (age 6 to 14, English and German, small phone): clear, fun, no dead ends, nothing cut off.
 - **Parent**: trust, no ads or tracking, easy to carry stars to a new device, plain words.
 - **Teacher**: right maths and spelling, the right level for the grade, nothing misleading.
-- **Privacy officer**: no outside requests, data stays on the device, nothing in the repo or logs that identifies a child.
+- **Privacy officer**: no outside requests, data stays on the device (Family sync is the one exception, and only when a grown-up turns it on), nothing in the repo or logs that identifies a child.
 - **Owner**: free tier, small pull requests, docs in plain English.
 Drop a viewpoint only if it truly does not apply, and say so.
 
@@ -43,7 +43,7 @@ Show the owner the rewritten prompt in this shape, no more than 15 lines:
 > **Pieces:** the issues and their order.
 > **Out of scope:** what this does not touch.
 
-Then go on and build it with the `development-loop` skill, one piece at a time. Stop for the owner only when a choice changes the goal, deletes something, or changes how the screen looks in a big way. Then use `plan-options`: numbered options, a picture each, a ⭐.
+If the owner only asked for a plan ("Plan for X"), run `plan-options` and stop at the options. Otherwise go on and build it with the `development-loop` skill, one piece at a time. Stop for the owner only when a choice changes the goal, deletes something, or changes how the screen looks in a big way. Then use `plan-options`: numbered options, a picture each, a ⭐.
 
 ## Limits that stay
 The stretch never overrides the project's rules: saved data is never lost, no outside requests, English and German, free tier, the owner's steps stay the owner's (merge, deploy, secrets, repo settings). A goal that needs one of those is a question for the owner, not a shortcut.

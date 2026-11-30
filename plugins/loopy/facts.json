@@ -29,6 +29,9 @@
     "checks.yml: Install the checker (exact versions from the lock file, no browser download)",
     "checks.yml: Install WebKit, the engine behind Safari (only for the WebKit run)",
     "checks.yml: Every game plays, and no question comes back too soon",
+    "checks.yml: fit test (part ${{ matrix.part }} of ${{ needs.changes.outputs.play == 'all' && 4 || 1 }})",
+    "checks.yml: Install the checker (exact versions from the lock file, no browser download)",
+    "checks.yml: Every game fits every screen size, in English and German",
     "checks.yml: Try again test",
     "checks.yml: Install the checker (exact versions from the lock file, no browser download)",
     "checks.yml: A mistake comes back in every game until it is fixed",
@@ -108,6 +111,7 @@
     "tools/ci_changes_test.py",
     "tools/csp.py",
     "tools/e2e/engine.mjs",
+    "tools/e2e/fit.mjs",
     "tools/e2e/hello.mjs",
     "tools/e2e/levels.mjs",
     "tools/e2e/offline.mjs",
@@ -163,5 +167,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "c8f0f90"
+  "learned_at": "d27e216"
 }

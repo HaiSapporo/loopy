@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Bd6kwjpACPohNaJQ1NkjOIU661uvE/3QVm7DHTcpxxI='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-N/MwXhhglkywixZaUF23yZjPYG4mbWqY/SlPFT0cvlI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-2T5GBdqoWY/tUhZvQsHiQ+n/9Tgfknwz3+MHZZFnpzo='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Bd6kwjpACPohNaJQ1NkjOIU661uvE/3QVm7DHTcpxxI='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-N/MwXhhglkywixZaUF23yZjPYG4mbWqY/SlPFT0cvlI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-e8DxW0pnW+A4ikb4OUlLBk2Sf4X+wymtJ0NjAe4WL+s='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -208,6 +208,8 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
   .play { flex: 1 1 auto; min-height: 0; }
   .problem-card { flex: 1 1 auto; min-height: 0; justify-content: center; overflow: hidden; }
   .feedback { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  /* The number line gives way first, so the line that says what to do is never cut off the card. */
+  .nl { flex: 0 20 auto; min-height: 32px; }
 }
 @media (orientation: landscape) and (min-width: 640px) {
   body { height: calc(100dvh - var(--safe-top) - var(--safe-bottom)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -216,6 +218,7 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
   .play { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
   .problem-card { min-height: 0; overflow: hidden; }
   .feedback { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  .nl { flex: 0 20 auto; min-height: 32px; }
 }
 @media (max-height: 500px) {
   .feedback { font-size: 0.9rem; line-height: 1.3; }

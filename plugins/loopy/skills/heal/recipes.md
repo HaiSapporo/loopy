@@ -217,3 +217,9 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Looks like: `plugins/sync.py --check` prints "Too long" with a `SKILL.md is N bytes (limit 6144)`, `the description is N characters (limit 200)` or `AGENTS.md is N bytes (limit 10240)`.
 - Cause: something was added to a skill or to a `RULES.md` and nothing was taken out. Every session reads AGENTS.md and the descriptions; a skill's body is read whole each time it is used.
 - Fix: replace or shorten what is there. Move detail that is needed only sometimes into a page next to the skill and say in the skill when to read it; move a how-to out of `RULES.md` into the skill, recipe or `tools/check.py` hint that uses it. Never raise the limit; the `LONGER` list in `plugins/sync.py` is only for a skill copied word for word from somewhere else. (22 Nov 2026)
+
+## Fit test: a game is cut off at a size
+- Looks like: `node tools/e2e/fit.mjs` or CI "Every game fits every screen size" names a game, a size, a language and what sticks out ("fresh", "after a wrong answer", "Settings open").
+- Cause: a card whose content is taller than the card (`overflow: hidden` hides the rest): a picture sized from the window, not the card (Times and Share dots), or a block that cannot shrink (Step by Step's number line). The test measures the real page, so it is right unless the page hides the text on purpose (then mark it `hidden`).
+- Fix: `GAME=<id> SIZE=360x640 LANG=de node tools/e2e/fit.mjs`, look at the picture, let the picture give way first (`flex: 0 1 auto; min-height`) or size it from `card.clientHeight`. Never loosen the test. Run again for every size. (30 Nov 2026)
+

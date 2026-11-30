@@ -80,7 +80,8 @@ function measure(mode) {
   if (mode !== "settings") {
     // Inside the card: nothing sticks out of it, and nothing in it is clipped by its own box.
     const card = document.getElementById("card") || document.querySelector(".problem-card");
-    if (card) {
+    // A card that is display: contents (Chess Puzzles on a wide screen) has no box of its own: its parts sit in the page's grid.
+    if (card && getComputedStyle(card).display !== "contents") {
       const c = card.getBoundingClientRect();
       for (const e of card.querySelectorAll("*")) {
         if (e.ownerSVGElement || e instanceof SVGElement) continue;

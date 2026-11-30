@@ -25,14 +25,14 @@ Add a rule with the add-rule skill, in one or two lines; the how-to goes in the 
 
 ## Safety
 - No outside requests. No `style=` attributes, no `on*=` handlers (a hook blocks them).
-- Saved data is never lost or reset: a changed key or format needs a migration, and old stars codes still import. Per-child data goes through `Loopy.store`. Validate everything read from storage.
+- Saved data is never lost or reset: a changed key or format needs a migration, and old stars codes still import. Per-child data goes through `Loopy.store`; a part that keeps it in memory takes in another window's save (`.watch`). Validate what is read.
 - A merge (main is live; a `sync/` merge also changes the live databases), a deploy, a `--remote` Cloudflare command, a secret and a repo setting are the owner's steps (the approval_guard hook stops them).
 - GitHub Pages gets only the site: `src/`, `tools/`, `docs/`, `plugins/`, the workflows and the Markdown files are left out, so a page never loads a file from there.
 
 ## Every change
-- Run `python3 tools/check.py` before a pull request: the checks this change needs, with why a red one matters (`--list` shows all, `--fast` leaves out the browser tests and the guide build). The GitHub check picks its jobs by the files changed too, runs the accessibility check and the play test also in WebKit (Safari's engine), and adds Lighthouse.
+- Run `python3 tools/check.py` before a pull request: the checks this change needs, with why a red one matters (`--list` shows all, `--fast` leaves out the browser tests and the guide build). The GitHub check picks its jobs by the files changed too, runs the accessibility check and the play test also in WebKit, and adds Lighthouse.
 - Never skip, disable or loosen a check to get green. A finding that is right on purpose gets a comment with its reason on that line (`eslint-disable-next-line`, `stylelint-disable`, `# zizmor: ignore[rule]`). A CSS or JavaScript feature that not every browser has had for 30 months gets a fallback, not an ignore entry. A red size budget means make it smaller. A red picture test gets the "refresh pictures" label only when the change is meant to look different.
-- Look for speed and size wins (loopy.js size, work on load, what is saved, page size, fonts, sw.js cache, Lighthouse) and say in the PR what was found, or that nothing was.
+- Look for speed and size wins (script size, load work, saved data, page size, fonts, sw.js, Lighthouse) and say in the PR what was found, or that nothing was.
 - Every pull request that changes what a page looks like first runs the repo's own improve-ui skill on that page (`/improve-ui <page>`, not a global skill of the same name). Fix the findings in the same PR or say in the PR why not.
 - The other design skills on the owner's Mac (impeccable, Taste Skill, UI/UX Pro Max) are a second opinion at most: DESIGN.md decides the look, and none of their scripts runs in the loopy folder, where every file goes live. See `references/other-design-skills.md` in the improve-ui skill.
 - Review with the loopy-review skill before a pull request is ready. CodeRabbit (`.coderabbit.yaml`) comments on every pull request: fix what is right, answer what is not. Its comments are a second opinion, never the owner's approval.
