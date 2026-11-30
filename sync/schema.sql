@@ -2,7 +2,7 @@
 -- id: random family id (32 hex), from the family code on the device. The code itself is never sent.
 -- k:  hash of the family's write key, so only devices with the code can change or delete the copy.
 -- e:  hash of the locked copy (b), so a device can ask "has it changed?" and save only over what it read.
--- b:  the locked copy (AES-GCM, made on the device). This server cannot read it.
+-- b:  the locked copy (AES-GCM, made on the device). This server cannot read it (unless a signed-in grown-up keeps the family code with their account: see accounts.sql).
 -- t:  time of the last save, in milliseconds.
 CREATE TABLE IF NOT EXISTS families (
   id TEXT PRIMARY KEY,

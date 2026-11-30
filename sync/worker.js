@@ -2,14 +2,16 @@
 //
 // The copy is locked (AES-GCM) on the family's devices with their family code before it is sent.
 // This server never sees the code, names, stars or answers: only a random family id, a locked
-// blob of text, its hash and the time. See sync/README.md.
+// blob of text, its hash and the time, unless a signed-in grown-up ticks "Keep our family code with my account"
+// (off by default, sync/auth.js): then the Worker keeps the code sealed under its KEEP_KEY and CAN open the copy.
+// See sync/README.md.
 //
 //   GET  /f/<id>?e=<hash>   the copy: 200 { e, b }, 204 when the copy's hash is still <hash>, 404 when none
 //   POST /f/<id>?e=<hash>   body { k: write key, b: locked copy }: save it, if the copy here still has
 //                           hash <hash> (leave e out for a new family). 200 { e }, 412 { e } when the copy
 //                           changed since (read it, merge, try again), 403 wrong key, 429 too soon
 //   POST /f/<id>?del=1      body { k: write key }: delete the family's copy. 200 or 404. An email linked to
-//                           this family (below) loses its link
+//                           this family (below) loses its link, and a family code kept with an account for it is deleted
 //   GET  /stats             the last 90 nightly rows of counts (families, active in 7 and 30 days, size).
 //                           Counts only: no ids, no names, no emails
 //   POST /g                 body { m: email, l: language, k: remove key, f: family id and w: its write key
@@ -33,7 +35,7 @@
 // (a zone rate-limit rule, once loopy has its own domain). Nothing is lost: a device that gets 429 for a
 // family copy keeps everything in its own browser and tries again later.
 // Once a day the scheduled job (wrangler.toml) deletes old copies (not written for 400 days), old
-// emails (saved 2 years ago), old sign-in rows, sessions and accounts (no sign-in for 2 years), and writes one row of counts into the stats table.
+// emails (saved 2 years ago), old sign-in rows, sessions and accounts with their kept family code (no sign-in for 2 years), kept codes of copies that expired, and writes one row of counts into the stats table.
 
 import { auth, busy, nightly, sha } from "./auth.js";
 
@@ -121,6 +123,7 @@ export default {
       if (env.GROWNUPS) {
         await env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f = ?").bind(id).run();
         await env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f = ?").bind(id).run();
+        await env.GROWNUPS.prepare("DELETE FROM kept WHERE f = ?").bind(id).run();   // a family code kept with an account (issue #378)
       }
       await db.prepare("DELETE FROM families WHERE id = ? AND k = ?").bind(id, k).run();
       return send(200, {});
@@ -157,8 +160,8 @@ export default {
     const cut = now - KEEP_DAYS * 86400000;
     // An email linked to a copy that expires would keep pointing at it: drop those links first, then delete the
     // copies. Set-based, up to 99 ids per statement (D1 allows 100 bound values), all in one batch per database, so a night stays at most
-    // 45 of the free plan's 50 queries. At most 1000 copies a night; the rest go the next night.
-    const old = await env.DB.prepare("SELECT id FROM families WHERE t < ? LIMIT 1000").bind(cut).all();
+    // about 42 of the free plan's 50 queries. At most 693 copies a night; the rest go the next night.
+    const old = await env.DB.prepare("SELECT id FROM families WHERE t < ? LIMIT 693").bind(cut).all();
     const ids = (old.results || []).map(r => r.id);
     const chunks = [];
     for (let i = 0; i < ids.length; i += 99) chunks.push(ids.slice(i, i + 99));
@@ -166,7 +169,8 @@ export default {
     if (env.GROWNUPS && chunks.length) {
       await env.GROWNUPS.batch(chunks.flatMap(c => [
         env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f IN " + marks(c)).bind(...c),
-        env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f IN " + marks(c)).bind(...c)
+        env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f IN " + marks(c)).bind(...c),
+        env.GROWNUPS.prepare("DELETE FROM kept WHERE f IN " + marks(c)).bind(...c)
       ]));
     }
     // The age is checked again in the delete, so a copy written since the list was read stays. 99 ids and the age
@@ -190,7 +194,7 @@ export default {
 // which email. The copy stays locked, so that still tells nothing about stars or names. A link needs the
 // family's write key (w) too, so only a device in that family can link an email to it. A save without f
 // (the box not ticked) removes an earlier link; deleting the family copy, and the nightly job when a copy
-// expires, remove it too.
+// expires, remove it too. (A kept family code is a separate thing, for signed-in accounts: see sync/auth.js.)
 async function grownup(req, url, env, send) {
   if (req.method !== "POST") return send(405);
   const db = env.GROWNUPS;

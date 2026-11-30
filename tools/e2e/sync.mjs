@@ -10,7 +10,7 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import worker from "../../sync/worker.js";
@@ -127,7 +127,7 @@ await off.page.goto(BASE);
 await openSettings(off.page);
 check("Settings has a Family sync part", await until(async () => /Family sync/i.test(await syncText(off.page))), "");
 check("Opening Settings sends nothing either", off.seen.server === 0, off.seen.server + " requests");
-check("With sync off, Stay in touch has no 'link my email' box", await off.page.locator(".touch-link").isHidden(), "");
+check("With sync off, Stay in touch has no 'link my email' box", await off.page.locator(".touch-link:not(.touch-keep)").isHidden(), "");
 
 // 2. A bad code and a code no family has: a clear message, sync stays off.
 await off.page.locator(".set-sync").getByRole("button", { name: "Join with a code" }).click();
@@ -515,16 +515,177 @@ await F.page.locator(".touch-agree input").check();
 await tapGoogle(F);
 check("Signed in with sync on", await until(async () => /Signed in with Google/.test(await grownText(F.page))), "");
 const fam = await F.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i), mine = () => [...env.DB.accounts.values()][0];
-await F.page.locator(".touch-link input").check();
+await F.page.locator(".touch-link:not(.touch-keep) input").check();
 check("The link tick links the account to the family", await until(() => mine().f === fam), String(mine().f));
 check("and this device remembers it", await until(async () => (await account(F.page)).f === fam), "");
-check("and the link tick stays ticked from the server's answer", await F.page.locator(".touch-link input").isChecked(), "");
+check("and the link tick stays ticked from the server's answer", await F.page.locator(".touch-link:not(.touch-keep) input").isChecked(), "");
 await openSettings(F.page);
 const forgetF = F.page.getByRole("button", { name: "Turn off everywhere" });
 await forgetF.click();
 await forgetF.click();
 check("Turn off everywhere clears the account's link on the server and here", await until(async () => mine().f === null && (await account(F.page)).f === ""), String(mine().f));
-check("and the link tick is hidden while sync is off", await until(() => F.page.locator(".touch-link").isHidden()), "");
+check("and the link tick is hidden while sync is off", await until(() => F.page.locator(".touch-link:not(.touch-keep)").isHidden()), "");
+
+// Keep the family code with the account (issue #378): off by default, a tick while signed in and sync is on, then a
+// new device that signs in is asked once. The server key is a fake one made here.
+const famK = async () => { await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await F.page.locator(".sync-code").innerText()).trim())); return F.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync"))); };
+await F.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+const famNow = await famK();
+check("Without the server key (KEEP_KEY) the keep tick is hidden, even with sync on", await F.page.locator(".touch-keep").isHidden() && env.DB.kept.size === 0, "");
+env.KEEP_KEY = randomBytes(32).toString("base64");
+await F.page.reload();
+await openSettings(F.page);
+check("With the key and sync on, the tick shows, unticked, with the plain warning", await until(async () => await F.page.locator(".touch-keep").isVisible()) && !(await F.page.locator(".touch-keep input").isChecked())
+  && /loopy's server can then open your family copy/.test(await F.page.locator(".touch-keep").innerText()), "");
+check("Nothing is kept until the box is ticked", env.DB.kept.size === 0, "");
+await F.page.locator(".touch-keep input").check();
+check("Ticking keeps the code on the server, sealed (the text holds no part of the code)", await until(() => env.DB.kept.size === 1) && ![...env.DB.kept.values()].some(r => r.f !== famNow.i || r.x.includes(famNow.c) || r.x.includes(famNow.c.slice(0, 4))), String(env.DB.kept.size));
+check("and this device remembers which family", await until(async () => (await account(F.page)).k === famNow.i), "");
+await F.page.goto(BASE + "math/plus-minus/");
+await until(() => F.page.evaluate(() => !!(window.Loopy && Loopy.sync)));
+const famRowE = () => env.DB.rows.get(famNow.i).e, wasE = famRowE();
+await earn(F.page, 3);
+await F.page.evaluate(() => {
+  Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+  document.dispatchEvent(new Event("visibilitychange"));
+});
+await until(() => famRowE() !== wasE);
+skew += 11000;
+await F.page.goto(BASE);
+const starsF = await stars(F.page);
+check("The first device has stars to share", starsF > 0, String(starsF));
+
+// A new device (sync off) signs in and is asked. Not now sends nothing for the code.
+const K = await device("K");
+const kAsks = [];
+K.page.on("request", r => { if (r.url().includes("/auth/code")) kAsks.push(r.url()); });
+await startAt(K);
+await K.page.locator(".touch-agree input").check();
+await tapGoogle(K);
+const askBox = (d, title) => d.page.locator("dialog[open] h2", { hasText: title });
+check("A new device that signs in with sync off is asked to join", await until(async () => (await askBox(K, "Join your family's sync?").count()) === 1), "");
+await K.page.locator("dialog[open]").getByRole("button", { name: "Not now" }).click();
+check("Not now joins nothing and asks the server for no code", await K.page.evaluate(() => localStorage.getItem("loopy.sync")) === null && kAsks.length === 0, kAsks.length + " requests");
+await K.page.getByRole("button", { name: "Sign out" }).click();
+check("Sign out ends this device's sign-in but KEEPS the code on the server", await until(async () => await K.page.evaluate(() => localStorage.getItem("loopy.account") === null)) && env.DB.kept.size === 1, "");
+await K.page.locator(".touch-agree input").check();
+await tapGoogle(K);
+check("Signing in again asks again", await until(async () => (await askBox(K, "Join your family's sync?").count()) === 1), "");
+await K.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
+check("Join gives this device the first device's stars and the same family", await until(async () => (await stars(K.page)) === starsF && (await K.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i)) === famNow.i), String(await stars(K.page).catch(() => "?")));
+check("The code was asked for once, only after Join", kAsks.length === 1, kAsks.length + " requests");
+
+// A device that is already in another family is never asked and never switched.
+const P = await device("P");
+await P.page.goto(BASE);
+await openSettings(P.page);
+await P.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+await until(async () => await P.page.locator(".sync-code").count() === 1);
+const ownP = await P.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i);
+await P.page.locator(".touch-agree input").check();
+await tapGoogle(P);
+check("A device in another family: no question, the tick is there but unticked, and a plain line says the kept code is not used here", await until(async () => /another family's sync/.test(await grownText(P.page))) && await P.page.locator("dialog[open]").count() === 0
+  && await P.page.locator(".touch-keep input").isVisible() && !(await P.page.locator(".touch-keep input").isChecked()), "");
+check("and it stays in its own family", await P.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i) === ownP && ownP !== famNow.i, "");
+
+// A kept code that does not make the family it names is refused: nothing is joined, and Join goes. A session
+// older than 10 minutes gets the "sign in again" line first.
+{
+  const ses = (await account(F.page)).s, hashOf = t => createHash("sha256").update("loopy-session:" + t).digest("hex").slice(0, 32);
+  const bad = await worker.fetch(new Request(`https://${HOST}/auth/keep`, { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "text/plain" },
+    body: JSON.stringify({ s: ses, f: famNow.i, w: famNow.w, c: "2345-6789-ABCD-EFGH" }) }), env);
+  check("(setup) the server keeps a code that is not that family's", bad.status === 200 && env.DB.kept.size === 1, String(bad.status));
+  const K2 = await device("K2");
+  await startAt(K2);
+  await K2.page.locator(".touch-agree input").check();
+  await tapGoogle(K2);
+  await until(async () => (await askBox(K2, "Join your family's sync?").count()) === 1);
+  check("The question names the family by the start of its id", /starts with/.test(await K2.page.locator("dialog[open]").innerText()) && (await K2.page.locator("dialog[open]").innerText()).includes(famNow.i.slice(0, 4)), "");
+  const h2 = hashOf((await account(K2.page)).s), e2 = env.DB.sessions.get(h2).e;
+  env.DB.sessions.get(h2).e = e2 - 11 * 60000;
+  await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
+  check("After 10 minutes the question says to sign in again, and Join goes (a final answer)", await until(async () => /Sign out and sign in again here to join/.test(await K2.page.locator("dialog[open]").innerText())) && await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).isHidden(), "");
+  await K2.page.locator("dialog[open]").getByRole("button", { name: "Not now" }).click();
+  // sign out and in again here: a fresh session, so Join asks the server for the code, which does not make the family
+  env.DB.sessions.get(h2).e = e2;
+  await K2.page.getByRole("button", { name: "Sign out" }).click();
+  await K2.page.locator(".touch-agree input").check();
+  await tapGoogle(K2);
+  await until(async () => (await askBox(K2, "Join your family's sync?").count()) === 1);
+  await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
+  check("A kept code that does not make the family is refused: it says so, nothing is joined, Join goes and the useless row is dropped", await until(async () => /gone or does not fit/.test(await K2.page.locator("dialog[open]").innerText()))
+    && await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).isHidden() && await K2.page.evaluate(() => localStorage.getItem("loopy.sync")) === null && await until(() => env.DB.kept.size === 0), String(env.DB.kept.size));
+  await K2.ctx.close();
+  // put a good code back, kept from the first device, so another device can remove it
+  await F.page.goto(BASE);
+  await openSettings(F.page);
+  await F.page.locator(".touch-keep input").check();
+  await until(() => env.DB.kept.size === 1);
+  // The grown-up can always remove it: with sync off the ticked box is there and unticking deletes it.
+  await K.page.reload();
+  await K.page.evaluate(() => localStorage.removeItem("loopy.sync"));
+  await K.page.reload();
+  await openSettings(K.page);
+  check("(setup) sync is really off on that device", await K.page.evaluate(() => localStorage.getItem("loopy.sync")) === null && await K.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).isVisible(), "");
+  check("With sync off and a code kept, the tick is there, ticked, so it can be removed", await until(async () => await K.page.locator(".touch-keep input").isVisible() && await K.page.locator(".touch-keep input").isChecked()), "");
+  await K.page.locator(".touch-keep input").uncheck();
+  check("Unticking with sync off deletes the kept code on the server", await until(() => env.DB.kept.size === 0), String(env.DB.kept.size));
+  // put a good one back for the German step below
+  await F.page.goto(BASE);
+  await openSettings(F.page);
+  await F.page.locator(".touch-keep input").check();
+  check("(setup) the good code is kept again", await until(() => env.DB.kept.size === 1), "");
+}
+
+// The "ok" path: a join that brings no stars redraws the Family sync part by itself (no reload).
+{
+  const keep0 = { sub: google.sub, email: google.email };
+  google.sub = "g-ok"; google.email = "ok.path@example.com";
+  const X = await device("X");
+  await X.page.goto(BASE); await openSettings(X.page);
+  await X.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+  await until(async () => await X.page.locator(".sync-code").count() === 1);
+  await X.page.locator(".touch-agree input").check(); await tapGoogle(X);
+  await until(async () => await X.page.locator(".touch-keep input").isVisible());
+  await X.page.locator(".touch-keep input").check();
+  await until(() => env.DB.kept.size === 2);
+  const famX = await X.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i);
+  const Y = await device("Y");
+  await startAt(Y); await Y.page.locator(".touch-agree input").check(); await tapGoogle(Y);
+  await until(async () => (await askBox(Y, "Join your family's sync?").count()) === 1);
+  await Y.page.evaluate(() => { window.__marker = 1; });
+  await Y.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
+  check("Join with nothing new to bring ('ok') shows the family code in Family sync without a reload", await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await Y.page.locator(".set-sync .sync-code").innerText().catch(() => "")).trim()))
+    && await Y.page.evaluate(() => window.__marker === 1) && await Y.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i) === famX, "");
+  // clean up the second account so the later steps see one account
+  const id2 = [...env.DB.accounts].find(([, a]) => a.m === "ok.path@example.com")[0];
+  for (const m of [env.DB.sessions, env.DB.identities]) for (const [k, v] of [...m]) if (v.a === id2) m.delete(k);
+  env.DB.kept.delete(id2); env.DB.accounts.delete(id2);
+  google.sub = keep0.sub; google.email = keep0.email;
+  await X.ctx.close(); await Y.ctx.close();
+}
+
+// German: the question and the line are German.
+const Gd = await device("Gd");
+await Gd.ctx.addInitScript(() => localStorage.setItem("loopy.lang", "de"));
+await startAt(Gd);
+await Gd.page.locator(".touch-agree input").check();
+await tapGoogle(Gd);
+check("In German the question is German", await until(async () => (await askBox(Gd, "Dem Familien-Sync beitreten?").count()) === 1)
+  && !/Join|Not now|sync\?/.test(await Gd.page.locator("dialog[open]").innerText()) && /Nicht jetzt/.test(await Gd.page.locator("dialog[open]").innerText()), "");
+await Gd.page.locator("dialog[open]").getByRole("button", { name: "Nicht jetzt" }).click();
+await Gd.page.locator(".set-sync").getByRole("button", { name: "Einschalten" }).click();
+check("In German the 'another family' line is German", await until(async () => /Sync einer anderen Familie/.test(await grownText(Gd.page))) && !/another family|Keep our/.test(await grownText(Gd.page)), (await grownText(Gd.page)).slice(0, 80));
+
+// Untick deletes it from the server at once.
+await openSettings(F.page);
+await F.page.locator(".touch-keep input").uncheck();
+check("Unticking deletes the kept code on the server and on this device", await until(async () => env.DB.kept.size === 0 && (await account(F.page)).k === ""), String(env.DB.kept.size));
+await Gd.page.reload();
+await openSettings(Gd.page);
+check("In German the tick and its warning are German", await until(async () => await Gd.page.locator(".touch-keep").isVisible()) && /Unseren Familien-Code bei meinem Konto speichern/.test(await Gd.page.locator(".touch-keep").innerText())
+  && /Aber der Server von loopy kann dann eure Familien-Kopie öffnen/.test(await Gd.page.locator(".touch-keep").innerText()) && !/Keep our|Untick/.test(await Gd.page.locator(".touch-keep").innerText()), "");
+delete env.KEEP_KEY;
 
 // Delete when the server no longer knows this sign-in (401): the device is signed out, it does not say "deleted", and the typed email stays.
 {
@@ -565,13 +726,13 @@ check("At 360 px wide, DE, signed in: both buttons are inside the box with no si
 await G.page.getByRole("button", { name: "Abmelden" }).click();
 globalThis.fetch = realFetch;
 
-const others = [A, B, R, J, S1, S2, O, FG, E, F, G].flatMap(d => d.seen.other);
+const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd].flatMap(d => d.seen.other);
 check("Nothing goes anywhere but the site and the sync server", others.length === 0, others.slice(0, 3).join(" "));
 await A.ctx.close();
 await B.ctx.close();
 await R.ctx.close();
 await J.ctx.close();
-for (const d of [S1, S2, O, FG, E, F, G]) await d.ctx.close();
+for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd]) await d.ctx.close();
 
 console.log("| Check | Result | Got |\n| --- | --- | --- |");
 for (const r of rows) console.log(`| ${r.join(" | ")} |`);

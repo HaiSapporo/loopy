@@ -1,8 +1,8 @@
 // A small stand-in for Cloudflare D1, with just the queries sync/worker.js makes, for the tests
-// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats, grownups, and for sign-in accounts, identities, sessions and states.
+// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats, grownups, and for sign-in accounts, identities, sessions and states, and kept (family codes kept with an account).
 // One fake stands in for both databases (DB and GROWNUPS).
 export function fakeD1() {
-  const rows = new Map(), stats = new Map(), grownups = new Map(), accounts = new Map(), identities = new Map(), sessions = new Map(), states = new Map();
+  const rows = new Map(), stats = new Map(), grownups = new Map(), accounts = new Map(), identities = new Map(), sessions = new Map(), states = new Map(), kept = new Map();
   const run = (sql, a) => {
     if (/^SELECT e, b FROM families WHERE id = \?$/.test(sql)) { const r = rows.get(a[0]); return { first: r ? { e: r.e, b: r.b } : null }; }
     if (/^SELECT e, k, t FROM families WHERE id = \?$/.test(sql)) { const r = rows.get(a[0]); return { first: r ? { e: r.e, k: r.k, t: r.t } : null }; }
@@ -18,7 +18,7 @@ export function fakeD1() {
       if (rows.has(a[0])) return { changes: 0 };
       rows.set(a[0], { k: a[1], e: a[2], b: a[3], t: a[4] }); return { changes: 1 };
     }
-    if (/^SELECT id FROM families WHERE t < \? LIMIT 1000$/.test(sql)) { return { all: [...rows].filter(([, r]) => r.t < a[0]).slice(0, 1000).map(([id]) => ({ id })) }; }
+    if (/^SELECT id FROM families WHERE t < \? LIMIT 693$/.test(sql)) { return { all: [...rows].filter(([, r]) => r.t < a[0]).slice(0, 693).map(([id]) => ({ id })) }; }
     if (/^DELETE FROM families WHERE t < \? AND id IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const id of a.slice(1)) { const r = rows.get(id); if (r && r.t < a[0]) { rows.delete(id); n++; } } return { changes: n }; }
     if (/^UPDATE grownups SET f = NULL WHERE f IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const r of grownups.values()) if (a.includes(r.f)) { r.f = null; n++; } return { changes: n }; }
     if (/^UPDATE accounts SET f = NULL WHERE f IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const r of accounts.values()) if (a.includes(r.f)) { r.f = null; n++; } return { changes: n }; }
@@ -98,10 +98,19 @@ export function fakeD1() {
     if (/^DELETE FROM sessions WHERE h = \?$/.test(sql)) { return { changes: sessions.delete(a[0]) ? 1 : 0 }; }
     if (/^DELETE FROM sessions WHERE a = \?$/.test(sql)) { let n = 0; for (const [h, r] of sessions) if (r.a === a[0]) { sessions.delete(h); n++; } return { changes: n }; }
     if (/^DELETE FROM sessions WHERE e < \?$/.test(sql)) { let n = 0; for (const [h, r] of sessions) if (r.e < a[0]) { sessions.delete(h); n++; } return { changes: n }; }
+    if (/^SELECT f FROM kept WHERE a = \?$/.test(sql)) { const r = kept.get(a[0]); return { first: r ? { f: r.f } : null }; }
+    if (/^SELECT f, x FROM kept WHERE a = \?$/.test(sql)) { const r = kept.get(a[0]); return { first: r ? { f: r.f, x: r.x } : null }; }
+    if (/^INSERT INTO kept \(a, f, x, t\) SELECT id, \?, \?, \? FROM accounts WHERE id = \? ON CONFLICT\(a\) DO UPDATE SET f = excluded.f, x = excluded.x, t = excluded.t$/.test(sql)) { if (!accounts.has(a[3])) return { changes: 0 }; kept.set(a[3], { f: a[0], x: a[1], t: a[2] }); return { changes: 1 }; }
+    if (/^INSERT INTO kept \(a, f, x, t\) VALUES \(\?, \?, \?, \?\) ON CONFLICT\(a\) DO UPDATE SET f = excluded.f, x = excluded.x, t = excluded.t$/.test(sql)) { kept.set(a[0], { f: a[1], x: a[2], t: a[3] }); return { changes: 1 }; }
+    if (/^DELETE FROM kept WHERE a = \?$/.test(sql)) { return { changes: kept.delete(a[0]) ? 1 : 0 }; }
+    if (/^DELETE FROM kept WHERE f = \?$/.test(sql)) { let n = 0; for (const [k, r] of kept) if (r.f === a[0]) { kept.delete(k); n++; } return { changes: n }; }
+    if (/^DELETE FROM kept WHERE f IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const [k, r] of kept) if (a.includes(r.f)) { kept.delete(k); n++; } return { changes: n }; }
+    if (/^DELETE FROM kept WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const k of [...kept.keys()]) if (!accounts.has(k)) { kept.delete(k); n++; } return { changes: n }; }
+    if (/^DELETE FROM kept WHERE a IN \(SELECT id FROM accounts WHERE t < \?\)$/.test(sql)) { let n = 0; for (const k of [...kept.keys()]) { const r = accounts.get(k); if (r && r.t < a[0]) { kept.delete(k); n++; } } return { changes: n }; }
     throw new Error("fake D1 does not know: " + sql);
   };
   return {
-    rows, stats, grownups, accounts, identities, sessions, states,
+    rows, stats, grownups, accounts, identities, sessions, states, kept,
     prepare(sql) {
       let args = [];
       const q = {

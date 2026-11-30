@@ -38,7 +38,7 @@ Das andere Gerät darf schon eigene Sterne haben. Das ist in Ordnung. Beim Beitr
 
 Der Familien-Code ist der Schlüssel zu den Sternen eurer Familie. Er hat 16 Buchstaben und Zahlen in 4 Gruppen, zum Beispiel `7K2M-QX9D-4HPT-W3RA`. Kleine und große Buchstaben gehen beide, mit oder ohne Striche. Der Code hat nie ein O, I, L oder U. Tippst du ein O, I oder L ein, liest loopy 0 oder 1.
 
-Um den Code noch einmal zu sehen, öffne ⚙ **Einstellungen** auf einem Gerät, auf dem der Familien-Sync an ist. Der Code steckt nicht im Sterne-Code, nicht in der Sicherungsdatei und nicht im QR-Code unter Meine Sterne. Darum tritt jedes Gerät selbst bei. Hat kein Gerät den Code mehr, tippe noch einmal auf **Einschalten**. Das macht eine neue Familie mit neuem Code. Dann tritt mit den anderen Geräten bei. Mehr unter [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/).
+Um den Code noch einmal zu sehen, öffne ⚙ **Einstellungen** auf einem Gerät, auf dem der Familien-Sync an ist. Der Code steckt nicht im Sterne-Code, nicht in der Sicherungsdatei und nicht im QR-Code unter Meine Sterne. Darum tritt jedes Gerät selbst bei. Hat kein Gerät den Code mehr, aber dein Konto hat ihn gespeichert, melde dich auf einem Gerät, auf dem der Familien-Sync aus ist, mit Google an und tippe auf **Beitreten**, wenn die Frage kommt (siehe unten). Nur wenn der Code nirgends zu finden ist, tippe noch einmal auf **Einschalten**. Das macht eine neue Familie mit neuem Code. Dann tritt mit den anderen Geräten bei. Mehr unter [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/).
 
 ## Was abgeglichen wird, und was nicht
 
@@ -55,7 +55,7 @@ Der Familien-Sync trägt dasselbe wie ein [Sterne-Code](/loopy/guide/de/stars/mo
 
 - Das Farbthema, **Leichter lesen**, Ton und Sprache. Ein ganz neues Gerät, das noch nichts gewählt hat, übernimmt sie einmal von der Familie.
 - Welches Kind gerade spielt.
-- Der Familien-Code selbst, und ob loopy auf dem Home-Bildschirm ist.
+- Der Familien-Code selbst, außer ein angemeldeter Erwachsener speichert ihn bei seinem Konto (dann liegt er auch verschlossen auf dem Server), und ob loopy auf dem Home-Bildschirm ist.
 - Deine E-Mail unter **Für Erwachsene** (getippt oder durch die Anmeldung mit Google). Sie gehört gar nicht zur Familie. Kreuzt du dort **Meine E-Mail auch mit unserem Familien-Sync verknüpfen** an, liegt eure Familien-Nummer auf dem Server neben der E-Mail. Die Kopie bleibt verschlossen. Siehe [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/).
 
 ## Wann abgeglichen wird
@@ -70,16 +70,26 @@ Von selbst lädt es die Seite nie neu, während ein Kind tippt, während ein Fel
 ## Ist das sicher?
 
 - Alles wird **auf deinem Gerät verschlossen**, bevor es gesendet wird. Nur Geräte mit eurem Familien-Code können es öffnen.
-- Der Server hat nur die verschlossene Kopie. Er **kann nichts lesen**: keine Namen, keine Sterne, nichts. Den Familien-Code bekommt er nie.
-- **Kein Konto**, keine E-Mail, kein Passwort.
+- Der Server hat nur die verschlossene Kopie. Er **kann nichts lesen**: keine Namen, keine Sterne, nichts, außer ein angemeldeter Erwachsener speichert den Familien-Code bei seinem Konto (siehe unten). Sonst bekommt er den Familien-Code nie.
+- **Kein Konto**, keine E-Mail, kein Passwort. Die Anmeldung mit Google ist freiwillig und nur für das Häkchen unten nötig.
 - Eine Familien-Kopie, die 400 Tage niemand gespeichert hat, wird gelöscht.
 
 Halte den Familien-Code geheim, wie einen Hausschlüssel. Wer den Code hat, kann eurer Familie beitreten.
 
+## Familien-Code bei deinem Konto speichern (freiwillig)
+
+Ein Erwachsener, der mit Google angemeldet ist, kann in ⚙ Einstellungen unter **Für Erwachsene** **Unseren Familien-Code bei meinem Konto speichern** ankreuzen. Ist der Familien-Sync an, ist das Kästchen immer da (wenn loopys Server die Funktion eingeschaltet hat) und aus, bis du es ankreuzt. Ist er aus, siehst du es (angekreuzt) nur, solange ein Code gespeichert ist, damit du ihn entfernen kannst.
+
+- Ein neues Gerät, das sich mit Google anmeldet, fragt einmal: **Dem Familien-Sync beitreten?** Tippe auf **Beitreten**, dann tritt es mit dem gespeicherten Code bei. Bei **Nicht jetzt** passiert nichts. Es tritt nie ohne Tipp bei.
+- Ein Gerät, das schon in einer anderen Familie ist, wird nie gefragt und nie gewechselt. Dort ist das Kästchen nicht angekreuzt, mit einer kurzen Zeile darunter, und Ankreuzen ersetzt den gespeicherten Code durch die Familie dieses Geräts.
+- **Der Server von loopy kann dann eure Familien-Kopie öffnen**, mit den Namen und Sternen eurer Kinder, weil er den Schlüssel zum gespeicherten Code hat. Das kann auch jeder, der den Server von loopy betreiben darf. Kreuze es nur an, wenn das für dich in Ordnung ist.
+- Ein Gerät bekommt den Code nur in den 10 Minuten nach der Anmeldung. Ist die Zeit um, melde dich ab und wieder an.
+- **Häkchen wegnehmen** löscht den Code sofort vom Server. **Abmelden** behält ihn, damit eure anderen Geräte weiter gehen. **Mein Konto löschen**, **Überall ausschalten**, eine ablaufende Familien-Kopie und ein ablaufendes Konto löschen ihn auch.
+
 ## Ausschalten
 
 - **Ausschalten** beendet den Sync auf diesem Gerät. Die anderen Geräte gleichen weiter ab.
-- **Überall ausschalten** (zweimal tippen) löscht die Familien-Kopie auf dem Server. Alle Geräte hören auf abzugleichen.
+- **Überall ausschalten** (zweimal tippen) löscht die Familien-Kopie auf dem Server, und den gespeicherten Code, falls es einen gibt. Alle Geräte hören auf abzugleichen.
 
 So oder so bleiben die Sterne auf jedem Gerät.
 

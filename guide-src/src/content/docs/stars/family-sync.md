@@ -38,7 +38,7 @@ The other device may already have stars of its own. That is fine. Joining puts b
 
 The family code is the key to your family's stars. It is 16 letters and numbers in 4 groups, like `7K2M-QX9D-4HPT-W3RA`. Small or capital letters both work, with or without the dashes. The code never has an O, I, L or U. If you type an O, I or L, loopy reads 0 or 1.
 
-To see the code again, open ⚙ **Settings** on any device where Family sync is on. The code is not in a stars code, a backup file or the QR code under My stars, so each device joins by itself. If no device has the code any more, tap **Turn on** again. That makes a new family with a new code. Then join the other devices with it. More under [Settings on the home page](/loopy/guide/settings/home-settings/).
+To see the code again, open ⚙ **Settings** on any device where Family sync is on. The code is not in a stars code, a backup file or the QR code under My stars, so each device joins by itself. If no device has the code any more but your account keeps it, sign in with Google on a device where Family sync is off and tap **Join** on the question that comes up (see below). Only when the code cannot be found anywhere, tap **Turn on** again. That makes a new family with a new code. Then join the other devices with it. More under [Settings on the home page](/loopy/guide/settings/home-settings/).
 
 ## What syncs, and what does not
 
@@ -55,7 +55,7 @@ Family sync carries the same things as a [stars code](/loopy/guide/stars/move-st
 
 - The color theme, **Easier to read**, sound and language. A brand-new device that has not picked any takes them from the family once.
 - Which child is playing right now.
-- The family code itself, and whether loopy is on the home screen.
+- The family code itself, unless a signed-in grown-up keeps it with their account (then it is also stored sealed on the server), and whether loopy is on the home screen.
 - Your email under **Grown-ups** (typed, or from signing in with Google). It is not part of the family at all. If you tick **Also link my email to our Family sync** there, your family id is kept next to the email on the server. The copy stays locked. See [Settings on the home page](/loopy/guide/settings/home-settings/).
 
 ## When it syncs
@@ -70,16 +70,26 @@ On its own, it never loads the page while a child is tapping, while a box or Set
 ## Is it safe?
 
 - Everything is **locked on your device** before it is sent. Only devices with your family code can open it.
-- The server keeps only the locked copy. It **can't read** names, stars or anything else. It never gets the family code.
-- **No account**, no email, no password.
+- The server keeps only the locked copy. It **can't read** names, stars or anything else, unless a signed-in grown-up keeps the family code with their account (see below). Otherwise it never gets the family code.
+- **No account**, no email, no password. Signing in with Google is optional and only needed for the keep tick below.
 - A family copy that nobody has saved for 400 days is deleted.
 
 Keep the family code private, like a house key. Anyone with the code can join your family.
 
+## Keep the family code with your account (optional)
+
+A grown-up who is signed in with Google can tick **Keep our family code with my account** in ⚙ Settings, under **For grown-ups**. With Family sync on it is always there (when loopy's server has the feature switched on), and off until you tick it. With sync off it shows (ticked) only while a code is kept, so you can remove it.
+
+- A new device that signs in with Google asks once: **Join your family's sync?** Tap **Join** and it joins with the kept code. Tap **Not now** and nothing happens. It never joins without a tap.
+- A device that is already in another family is never asked and never switched. There the box is unticked with a short line under it, and ticking replaces the kept code with this device's family.
+- **loopy's server can then open your family copy**, with your children's names and stars, because it holds the key to the kept code. So can anyone who can run loopy's server. Only tick it if you are happy with that.
+- A device can get the code only in the 10 minutes after it signed in. If that time has passed, sign out and sign in again.
+- **Untick** deletes the code from the server at once. **Sign out** keeps it, so your other devices still work. **Delete my account**, **Turn off everywhere**, a family copy that expires and an account that expires delete it too.
+
 ## Turn it off
 
 - **Turn off** stops sync on this device. The other devices go on syncing.
-- **Turn off everywhere** (tap twice) deletes the family copy on the server. Every device stops syncing.
+- **Turn off everywhere** (tap twice) deletes the family copy on the server, and the kept code if there is one. Every device stops syncing.
 
 Either way, the stars on each device stay.
 

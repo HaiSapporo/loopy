@@ -12,7 +12,7 @@
 // the family handle when the grown-up ticked "Also link my email to our Family sync", so you can see which
 // family copy goes with which email). One line per email: grown-ups who signed in with Google come first,
 // marked "checked" (Google checked the email); a typed email with the same address is not listed twice.
-// The server cannot open a locked copy, so there is no column for children, stars or games, on purpose.
+// The server cannot open a locked copy (it can open a kept family code only for an account that ticked keeping it, and this report never reads that), so there is no column for children, stars or games, on purpose.
 // Run it from the repo root, not from sync/, so wrangler finds the databases by name.
 
 import { dirname, join } from "node:path";

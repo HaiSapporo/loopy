@@ -1,18 +1,31 @@
 // "Sign in with Google" for grown-ups, run by the Family sync Worker (sync/worker.js calls this for /auth/*).
 // The Worker does the whole OpenID Connect flow, so no loopy page loads anything from Google. An account is a
-// checked email (plus an optional family link) in the GROWNUPS database (EU). See sync/README.md.
+// checked email (plus an optional family link and, only if ticked, the family code sealed under KEEP_KEY) in the
+// GROWNUPS database (EU). A stolen session can store a code of the thief's own family (/auth/keep has no freshness
+// rule, so the tick works days after sign-in); a new device is then asked to join it, but never joins without a
+// tap. See sync/README.md.
 //
 //   GET  /auth/<p>/start?c=&r=&l=   c: challenge, the hash of a secret v the page keeps. r: where to return (must be
 //                                   one entry of HOMES). l: en or de. 302 to the provider and a short cookie
 //   GET  /auth/<p>/callback         from the provider: checks state, cookie and ID token, then 303 to
 //                                   r#signin=done|no|mail|taken|err (a status word, never a secret; /start adds from, wait and off)
-//   POST /auth/session {v}          the page trades v for a session, once: 200 {p,s,m,t,f}, 409 still at the
+//   POST /auth/session {v}          the page trades v for a session, once: 200 {p,s,m,t,f,k,kp}, 409 still at the
 //                                   provider, 404 unknown, used or expired, 503 the session could not be kept (the v is
 //                                   spent: sign in again). An account keeps its 10 newest sessions; an 11th device
 //                                   signs out the oldest.
-//   POST /auth/me {s} | {s,f,w} | {s,f:""}   200 {p,m,t,f}; link or unlink the family (needs its write key)
-//   POST /auth/out {s}              sign out this one session
-//   POST /auth/delete {s}           delete the account, its identities and sessions, and the Stay in touch row
+//   POST /auth/me {s} | {s,f,w} | {s,f:""}   200 {p,m,t,f,k,kp} (k: the kept family id or null, kp: 1 when keeping is on;
+//                                   never the code); link or unlink the family (needs its write key)
+//   POST /auth/keep {s,f,w,c} | {s,c:""}   "Keep our family code with my account" (issue #378), off unless the
+//                                   Worker secret KEEP_KEY is set (32 random bytes, base64). Keeps the family code
+//                                   sealed (AES-GCM, KEEP_KEY, the account and family as extra data) in the kept table.
+//                                   200 {k}, 400 shapes, 401, 403 (not the family's write key), 503 no KEEP_KEY.
+//                                   c:"" deletes the row (works without KEEP_KEY too). The Worker holds the key, so the
+//                                   server CAN open the code, and so can anyone who can deploy the Worker.
+//   POST /auth/code {s}             200 {c,f} the kept code, only within 10 minutes of this session's sign-in
+//                                   (403 after that: sign in again), 404 nothing kept (or the family is gone, or the
+//                                   row does not open: it is deleted), 503 no KEEP_KEY. Never logged.
+//   POST /auth/out {s}              sign out this one session. It KEEPS the kept code: other devices must not break
+//   POST /auth/delete {s}           delete the account, its identities, sessions and kept family code, and the Stay in touch row
 //                                   with the same email (the provider checked the email)
 //
 // Why the extra steps: no secret is ever in a URL (v is traded at POST /auth/session), and the short
@@ -44,9 +57,12 @@ const MAX_SUB = 255;
 const MAX_ACCOUNTS = 50000;
 const MAX_SESSIONS = 10;           // newest sessions kept per account
 const STATE_MS = 10 * 60 * 1000;
+// Careful: /auth/code works out when a session was made as e - SESSION_MS (e is the expiry). Change this and that age is wrong.
 const SESSION_MS = 90 * 86400000;
 const KEEP_ACCOUNT_DAYS = 730;     // an account is deleted 2 years after its last sign-in
 const COOKIE = "__Host-signin";
+const FRESH_MS = 10 * 60 * 1000;   // /auth/code works only this long after the session was made
+const CODE = /^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$/;
 
 // A provider is one entry. emailOk says whether the provider has checked the email: an account is linked by
 // email only when it did (Microsoft's email claim is not verified by default, so it needs its own emailOk).
@@ -70,6 +86,32 @@ const rand = n => b64(crypto.getRandomValues(new Uint8Array(n)));
 const challenge = async v => b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))));
 const homes = env => String(env.HOMES || "").split(",").map(s => s.trim()).filter(Boolean);
 const cookie = (value, age) => COOKIE + "=" + value + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=" + age;
+
+// The kept family code (issue #378). KEEP_KEY missing or not 32 bytes: keeping is off, nothing is ever stored in plain.
+const unb64 = t => { const x = t.replace(/-/g, "+").replace(/_/g, "/"); return Uint8Array.from(atob(x + "=".repeat((4 - x.length % 4) % 4)), ch => ch.charCodeAt(0)); };
+async function keepKey(env) {
+  try {
+    const raw = unb64(String(env.KEEP_KEY || "").trim());
+    if (raw.length !== 32) return null;
+    return await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+  } catch (e) { return null; }
+}
+const aad = (a, f) => new TextEncoder().encode("loopy-keep-1|" + a + "|" + f);
+async function seal(key, code, a, f) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: aad(a, f) }, key, new TextEncoder().encode(code));
+  return "1." + b64(iv) + "." + b64(new Uint8Array(ct));
+}
+// The code, or null when the row does not open (another key, another account or family, or damaged).
+async function unseal(key, x, a, f) {
+  try {
+    const p = String(x).split(".");
+    if (p.length !== 3 || p[0] !== "1") return null;
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(p[1]), additionalData: aad(a, f) }, key, unb64(p[2]));
+    const c = new TextDecoder().decode(pt);
+    return CODE.test(c) ? c : null;
+  } catch (e) { return null; }
+}
 
 function claimsOf(idToken) {
   try {
@@ -110,7 +152,7 @@ export async function auth(req, url, env, head, send) {
     if (req.method !== "GET") return send(405);
     return parts[3] === "start" ? start(parts[2], prov) : callback(parts[2], prov);
   }
-  if (parts.length === 3 && (parts[2] === "session" || parts[2] === "me" || parts[2] === "out" || parts[2] === "delete")) {
+  if (parts.length === 3 && ["session", "me", "out", "delete", "keep", "code"].includes(parts[2])) {
     if (req.method !== "POST") return send(405);
     return post(parts[2]);
   }
@@ -241,6 +283,15 @@ export async function auth(req, url, env, head, send) {
     } catch (e) { return await done("err"); }
   }
 
+  // k: the family id the account keeps its code for (null when none, or when keeping is off), kp: 1 when keeping is on. Never the code.
+  async function kinfo(a) {
+    if (!await keepKey(env)) return { k: null, kp: 0 };
+    try {
+      const row = await db.prepare("SELECT f FROM kept WHERE a = ?").bind(a).first();
+      return { k: row && ID.test(row.f) ? row.f : null, kp: 1 };
+    } catch (e) { return { k: null, kp: 1 }; }   // a database error must not turn a good sign-in into a 500
+  }
+
   async function post(what) {
     const len = Number(req.headers.get("Content-Length") || 0);
     if (len > 2000) return send(413);
@@ -278,7 +329,7 @@ export async function auth(req, url, env, head, send) {
         try { await db.prepare("DELETE FROM sessions WHERE h = ?").bind(sid).run(); } catch (e2) { /* nothing more to do */ }
         return send(503);
       }
-      return send(200, { p: row.p, s, m: acc.m, t: acc.t, f: acc.f || null });
+      return send(200, { p: row.p, s, m: acc.m, t: acc.t, f: acc.f || null, ...await kinfo(acc.id) });
     }
 
     if (typeof body.s !== "string" || !KEY.test(body.s)) return send(400);
@@ -299,10 +350,42 @@ export async function auth(req, url, env, head, send) {
         db.prepare("DELETE FROM sessions WHERE a = ?").bind(acc.id),
         db.prepare("DELETE FROM identities WHERE a = ?").bind(acc.id),
         db.prepare("DELETE FROM signin_state WHERE a = ?").bind(acc.id),
+        db.prepare("DELETE FROM kept WHERE a = ?").bind(acc.id),
         db.prepare("DELETE FROM grownups WHERE m = ?").bind(acc.m),
         db.prepare("DELETE FROM accounts WHERE id = ?").bind(acc.id)
       ]);
       return send(200, {});
+    }
+
+    if (what === "keep") {
+      // Untick: delete the row. This works without KEEP_KEY too, so a row can always be removed.
+      if (body.c === "") { await db.prepare("DELETE FROM kept WHERE a = ?").bind(acc.id).run(); return send(200, { k: null }); }
+      const key = await keepKey(env);
+      if (!key) return send(503);
+      if (typeof body.f !== "string" || !ID.test(body.f) || typeof body.w !== "string" || !KEY.test(body.w) || typeof body.c !== "string" || !CODE.test(body.c)) return send(400);
+      // Only a device that holds the family's write key may keep a code for it (as /auth/me does for the link).
+      // The server cannot check that c belongs to this family (the id comes from a slow PBKDF2); the page checks it at join.
+      const fam = await env.DB.prepare("SELECT k FROM families WHERE id = ?").bind(body.f).first();
+      if (!fam || fam.k !== await sha("loopy-key:" + body.w)) return send(403);
+      const x = await seal(key, body.c, acc.id, body.f);
+      // In one statement, and only while the account still exists: a delete between the session check and here keeps no row.
+      const put = await db.prepare("INSERT INTO kept (a, f, x, t) SELECT id, ?, ?, ? FROM accounts WHERE id = ? ON CONFLICT(a) DO UPDATE SET f = excluded.f, x = excluded.x, t = excluded.t")
+        .bind(body.f, x, now, acc.id).run();
+      if (!put.meta || put.meta.changes !== 1) return send(404);
+      return send(200, { k: body.f });
+    }
+
+    if (what === "code") {
+      const key = await keepKey(env);
+      if (!key) return send(503);
+      const made = ses.e - SESSION_MS;   // when this session was made
+      if (made > now || now - made > FRESH_MS) return send(403);   // only just after signing in
+      const row = await db.prepare("SELECT f, x FROM kept WHERE a = ?").bind(acc.id).first();
+      if (!row) return send(404);
+      const fam = ID.test(row.f) ? await env.DB.prepare("SELECT k FROM families WHERE id = ?").bind(row.f).first() : null;
+      const c = fam ? await unseal(key, row.x, acc.id, row.f) : null;
+      if (!c) { await db.prepare("DELETE FROM kept WHERE a = ?").bind(acc.id).run(); return send(404); }
+      return send(200, { c, f: row.f });
     }
 
     let f = acc.f || null;
@@ -318,13 +401,13 @@ export async function auth(req, url, env, head, send) {
       await db.prepare("UPDATE accounts SET f = ? WHERE id = ?").bind(f, acc.id).run();
     }
     const idn = await db.prepare("SELECT p FROM identities WHERE a = ?").bind(acc.id).first();
-    return send(200, { p: idn ? idn.p : "google", m: acc.m, t: acc.t, f });
+    return send(200, { p: idn ? idn.p : "google", m: acc.m, t: acc.t, f, ...await kinfo(acc.id) });
   }
 }
 
 // Once a day (called by the scheduled job in worker.js): expired sign-ins and sessions go, and accounts with
 // no sign-in for 2 years, with their identities and sessions.
-// Eight statements in one batch however many accounts are old (the free plan allows about 50 queries a run);
+// Ten statements in one batch however many accounts are old (the free plan allows about 50 queries a run);
 // the accounts row goes last, after the rows that point at it.
 export async function nightly(db, now) {
   const cut = now - KEEP_ACCOUNT_DAYS * 86400000;
@@ -337,6 +420,8 @@ export async function nightly(db, now) {
     db.prepare("DELETE FROM sessions WHERE a IN " + old).bind(cut),
     db.prepare("DELETE FROM identities WHERE a IN " + old).bind(cut),
     db.prepare("DELETE FROM signin_state WHERE a IN " + old).bind(cut),
+    db.prepare("DELETE FROM kept WHERE a NOT IN (SELECT id FROM accounts)").bind(),
+    db.prepare("DELETE FROM kept WHERE a IN " + old).bind(cut),
     db.prepare("DELETE FROM accounts WHERE t < ?").bind(cut)
   ]);
 }

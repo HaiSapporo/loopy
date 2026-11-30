@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 30. November 2026
+
+- **Familien-Code bei deinem Google-Konto speichern, wenn du möchtest.** Ein angemeldeter Erwachsener kann in ⚙ Einstellungen **Unseren Familien-Code bei meinem Konto speichern** ankreuzen. Dann fragt ein neues Gerät, das sich anmeldet, einmal und tritt eurem Familien-Sync mit einem Tipp bei. Es ist aus, bis du es ankreuzt. Der Server von loopy kann dann eure Familien-Kopie öffnen, kreuze es also nur an, wenn das in Ordnung ist. Häkchen wegnehmen löscht ihn sofort.
+
 ## 28. November 2026
 
 - **Erwachsene können sich mit Google anmelden, wenn sie möchten.** In ⚙ Einstellungen, unter **Für Erwachsene**, Kästchen ankreuzen und auf **Mit Google anmelden** tippen. Du gehst auf Googles eigene Seite und kommst zurück, loopy speichert deine E-Mail, deine Sprache, wann du dich zum ersten Mal und zuletzt angemeldet hast und Googles Nummer für dich (und die Familien-Verknüpfung, nur wenn du sie ankreuzt). **Abmelden** und **Mein Konto löschen** stehen an derselben Stelle. Spielen, Sterne und Familien-Sync funktionieren wie bisher, und die E-Mail ohne Anmeldung zu tippen geht weiterhin.
