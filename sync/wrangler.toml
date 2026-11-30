@@ -8,6 +8,14 @@ workers_dev = true
 [vars]
 # Pages that may read and write. A comma-separated list of origins.
 ORIGINS = "https://amalrajvinoth.github.io"
+# Sign in with Google (sync/auth.js). The client id is not secret, but it must be here: a var set only in the
+# dashboard is overwritten by the next deploy. The client secret is the
+# Worker secret GOOGLE_CLIENT_SECRET (Cloudflare dashboard, never in this repo). With either missing the button
+# comes back as "not ready yet" and nothing else changes.
+GOOGLE_CLIENT_ID = "628296594169-4ol1q8opmrfvo1jj33fji7ch5hipql19.apps.googleusercontent.com"
+# Pages a sign-in may return to: a comma-separated list, each exactly as the page's address. The first one is
+# where a refused or too-busy sign-in goes.
+HOMES = "https://amalrajvinoth.github.io/loopy/"
 
 [[d1_databases]]
 binding = "DB"
@@ -20,13 +28,21 @@ binding = "GROWNUPS"
 database_name = "loopy-grownups"
 database_id = "GROWNUPS_ID"
 
+# No Workers logs. The sign-in callback address carries the one-time state and the code from Google, so
+# nothing may record request URLs. Keep this off.
+[observability]
+enabled = false
+
 [triggers]
 crons = ["17 3 * * *"]
 
 # Too many requests from one address get 429 (security review, 21 November 2026). Cloudflare's Rate Limiting
 # binding, free on every plan, counted per caller address at each Cloudflare location, so the limit is about
 # this, not exact. LIMIT covers the family copies and /stats: a family's devices on one Wi-Fi make a few requests
-# a minute. LIMIT_MAIL covers Stay in touch (/g), so nobody fills the list with junk addresses from one place.
+# a minute. LIMIT_MAIL covers Stay in touch (/g), so nobody fills the list with junk addresses from one place. LIMIT_AUTH covers
+# Sign in with Google (/auth), 20 a minute. LIMIT_AUTH_START covers only the sign-in start (GET /auth/<p>/start), 6 a minute:
+# a start writes a row (with its indexes) before anyone has proved who they are, and deletes it later. One address adds
+# at most 6 a minute; many addresses can still add up.
 # The check runs inside the Worker, so it spares the databases, not the Worker's own daily request allowance.
 # period may only be 10 or 60 seconds. The tests (sync/test.mjs) use a stand-in; without the binding nothing is limited.
 [[ratelimits]]
@@ -37,4 +53,14 @@ simple = { limit = 60, period = 60 }
 [[ratelimits]]
 name = "LIMIT_MAIL"
 namespace_id = "1002"
+simple = { limit = 6, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_AUTH"
+namespace_id = "1003"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_AUTH_START"
+namespace_id = "1004"
 simple = { limit = 6, period = 60 }

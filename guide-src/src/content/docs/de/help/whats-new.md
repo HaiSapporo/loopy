@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 28. November 2026
+
+- **Erwachsene können sich mit Google anmelden, wenn sie möchten.** In ⚙ Einstellungen, unter **Für Erwachsene**, Kästchen ankreuzen und auf **Mit Google anmelden** tippen. Du gehst auf Googles eigene Seite und kommst zurück, loopy speichert deine E-Mail, deine Sprache, wann du dich zum ersten Mal und zuletzt angemeldet hast und Googles Nummer für dich (und die Familien-Verknüpfung, nur wenn du sie ankreuzt). **Abmelden** und **Mein Konto löschen** stehen an derselben Stelle. Spielen, Sterne und Familien-Sync funktionieren wie bisher, und die E-Mail ohne Anmeldung zu tippen geht weiterhin.
+
 ## 27. November 2026
 
 - **Nichts mehr unter der Leiste des Tablets.** Ist loopy auf dem Home-Bildschirm eines Android-Tablets, liegt die unterste Reihe Knöpfe nicht mehr unter der Leiste des Tablets (Zurück, Start und Apps). Bei Schachrätsel bleibt das Brett auch groß, wenn der erste Tipp erscheint.

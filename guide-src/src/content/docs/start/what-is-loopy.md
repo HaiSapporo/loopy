@@ -12,13 +12,13 @@ loopy is a free website with learning games for kids from grade 1 to grade 10, a
 
 ## What it costs
 
-Nothing. There are no ads, no sign-up and nothing to buy.
+Nothing. There are no ads, no sign-up to play and nothing to buy.
 
 ## What it does not do
 
-- No accounts. Nobody needs an email or a password.
+- No accounts for children. Nobody needs an email or a password to play. A grown-up can sign in with Google, if they want to.
 - No tracking and no analytics.
-- No outside services. Stars and settings stay in the browser on your device.
+- No outside code. Stars and settings stay in the browser on your device. Only the optional grown-up sign-in goes to Google's own page.
 
 See [Is it safe?](/loopy/guide/start/is-it-safe/) for the details.
 

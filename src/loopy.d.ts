@@ -179,7 +179,7 @@ interface LoopySync {
   settings(box: HTMLElement): void;
   panel(box: HTMLElement, mode: "create" | "join"): void;
   share(): void;
-  touch(): void;
+  touch(box: HTMLElement): void;
   [member: string]: any;
 }
 

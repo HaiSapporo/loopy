@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Pty2Dhc2pN57pUjbPNj2IuB98Y0NoFfzJKOZgrOKQdU='; style-src 'self' 'sha256-nR6NEMAKBZZDpkK4HPDB688fQ/dw2JPFLGmWGEfP7Ao='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DbjjLY9DJQlrjpbwV8UinwL5fSIwZXOeaJSSQSaSoeI='; style-src 'self' 'sha256-EChWOe1KQvjS3T7MF+ohTReJUnBXl7s5EUw3T7ZsoQk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -258,7 +258,24 @@ footer p { margin: 0; }
 /* The second tick box, "Also link my email to our Family sync", shows only while Family sync is on. Its why-line is small and muted. */
 .touch-link[hidden] { display: none; }
 .touch-link .touch-sub { display: block; margin-top: 4px; /* a line break under the words, not a size-class gap */ color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
-.set-touch p.touch-saved { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+/* Sign in with Google: a quiet button (the theme's own colours and size) with Google's own "G" mark, whose four colours are a brand picture and stay the same in every theme. The signed-in row shows an initial and the email. */
+.kid-btn.quiet.gbtn { display: flex; align-items: center; justify-content: center; gap: var(--row-gap); width: 100%; background: var(--key); }
+.gbtn:disabled { opacity: 0.6; cursor: default; }
+.gbtn-g { flex: none; height: 1.5em; width: 1.5em; }
+/* stylelint-disable loopy/no-hard-colour -- Google's brand colours for its "G" mark, the same in every theme */
+.gbtn-g .g-y { fill: #ffc107; }
+.gbtn-g .g-r { fill: #ff3d00; }
+.gbtn-g .g-g { fill: #4caf50; }
+.gbtn-g .g-b { fill: #1976d2; }
+/* stylelint-enable loopy/no-hard-colour */
+.set-touch p.touch-or:not(.set-head) { text-align: center; }
+.acct-row { display: flex; align-items: center; gap: var(--row-gap); }
+/* 44px matches the shared 44px tap size. */
+.acct-av { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--c1); color: var(--on-accent); font-weight: 700; font-size: 1.2rem; }
+.acct-who { min-width: 0; }
+.set-touch p.acct-in:not(.set-head) { color: var(--ink); font-weight: 700; font-size: 1.05rem; }
+.set-touch p.acct-sub:not(.set-head) { overflow-wrap: anywhere; }
+.set-touch p.touch-saved:not(.set-head) { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
 .foot-small { font-size: 0.85rem; }
 /* The two stars code fields have a label you can see (the same small caps as the other Settings headings), not only a placeholder. */
 .transfer-label { display: block; margin-top: 4px; }
@@ -570,7 +587,7 @@ function showTiles(id) {
 }
 showTiles(tilesNow());
 // Whether a #family= or #load= link opened the page, read before any part takes the hash off the address.
-const CAME_BY_LINK = /^#(family|load)=/.test(location.hash);
+const CAME_BY_LINK = /^#(family|load|signin)=/.test(location.hash);
 const list = document.getElementById("list");
 // The guide has its own page for each language.
 document.getElementById("guide-link").href = Loopy.lang === "de" ? "guide/de/" : "guide/";
@@ -902,13 +919,16 @@ function grownFold() {
     asked = true;
     Loopy.load("sync").then(() => { Loopy.sync.touch(mail); Loopy.sync.settings(box); }, () => { asked = false; });
   };
-  const link = () => /^#family=/.test(location.hash);
+  const link = () => /^#(family|signin)=/.test(location.hash);
+  // A sign-in on its way (the app was closed at Google): load loopy-sync.js, which finishes it.
+  let pending = false;
+  try { pending = /"v":"/.test(localStorage.getItem("loopy.signin") || ""); } catch (e) {}
   const add = () => {
     const fold = grownFold();
     fold.lastChild.append(mail, box);
-    // A family link opens the fold, so the Join box is in view.
+    // A family or sign-in link opens the fold, so the Join box or the result is in view.
     if (link()) fold.open = true;
-    if (!panel.hidden || link()) fill();
+    if (!panel.hidden || link() || pending) fill();
     const gear = document.getElementById("settings-toggle");
     if (gear) gear.addEventListener("click", fill);
   };

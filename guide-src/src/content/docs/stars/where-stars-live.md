@@ -6,7 +6,7 @@ sidebar:
 ---
 Your stars live on this phone or computer. They stay here when you close loopy.
 
-loopy has no accounts. Everything is saved in this browser, on this device. Nothing is sent anywhere, unless a grown-up turns on [Family sync](/loopy/guide/stars/family-sync/).
+loopy has no accounts for children. A grown-up can sign in with Google if they want to, but stars never need it. Everything is saved in this browser, on this device. Your stars are sent nowhere, unless a grown-up turns on [Family sync](/loopy/guide/stars/family-sync/).
 
 ## Two stores in the browser
 

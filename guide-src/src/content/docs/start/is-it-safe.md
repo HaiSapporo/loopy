@@ -10,11 +10,11 @@ This page is for grown-ups. It says in plain words what loopy keeps, and where.
 
 ## Nothing is sent
 
-- There are no accounts. Nobody signs up or logs in.
+- Children never need an account. Nobody has to sign up or log in to play. A grown-up can sign in with Google if they want to, and only then.
 - There are no ads, no tracking and no analytics.
-- loopy uses no outside services. Even the fonts are stored on the loopy site, so the browser only talks to loopy.
-- The one exception is [Family sync](/loopy/guide/stars/family-sync/), and only if a grown-up turns it on. It sends a copy of the stars, locked on your device first, so the server can't read it.
-- A grown-up can leave their own email under **Stay in touch** in ⚙ Settings, to hear about new games. Only when they tap **Save**. It holds nothing about the child, and **Remove** deletes it. With Family sync on, a second tick box can link the email to the family id. Then loopy's maker can see which locked copy goes with which email. Only if you tick it. The [privacy note](/loopy/privacy/) says what is kept, where and for how long.
+- loopy's pages load no outside code, and even the fonts are stored on the loopy site. While a child plays, the browser talks only to loopy. Signing in with Google is the one time a grown-up's browser goes to Google's own page; loopy's pages still load nothing from Google.
+- The exceptions are [Family sync](/loopy/guide/stars/family-sync/) and a grown-up's own email (below). Family sync is only on if a grown-up turns it on. It sends a copy of the stars, locked on your device first, so the server can't read it.
+- A grown-up can leave their own email under **Grown-ups** in ⚙ Settings, to hear about new games, or sign in with Google so the email is checked. Only when they tap **Save** or **Sign in with Google**. Google sees only its own sign-in page; loopy's pages never load anything from Google, loopy keeps your email, your language, when you first and last signed in and Google's number for you (and the family link, only if you tick it). It holds nothing about the child. For a Google sign-in, **Delete my account** removes it at once. For a typed email, **Remove** does. With Family sync on, a second tick box can link the email to the family id. Then loopy's maker can see which locked copy goes with which email. Only if you tick it. The [privacy note](/loopy/privacy/) says what is kept, where and for how long.
 - Once a night the sync server counts how many families have Family sync on. Counts only, no names, no ids. Every Monday those counts are posted to an [issue on GitHub](https://github.com/amalrajvinoth/loopy/issues?q=is%3Aissue+label%3Ausage). Anyone can see them. Still counts only: how many families, how many saved this week, and how many grown-ups left an email. Never who.
 
 ## Where the data lives

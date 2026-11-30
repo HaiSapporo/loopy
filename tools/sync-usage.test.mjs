@@ -14,11 +14,12 @@ const fam = [{ id: "a1b2c3" + "0".repeat(26), t: now - 3600000, b: "x".repeat(20
   { id: "0a0b0c" + "0".repeat(26), t: now - 40 * DAY, b: "x".repeat(512) }];
 const nights = [];
 for (let d = 0; d < 63; d++) nights.push({ day: day(now - d * DAY), families: d < 7 ? 3 : d < 21 ? 2 : 1 });
+const accts = [{ m: "one@example.com", l: "de", t: now - DAY, f: "a1b2c3" }, { m: "three@example.com", l: "en", t: now - 5 * DAY, f: null }];
 const grown = [{ m: "one@example.com", l: "de", t: now - 2 * DAY }, { m: "two@example.com", l: "en", t: now - 9 * DAY }];
-writeFileSync(join(dir, "data.json"), JSON.stringify({ fam, nights, grown, now }));
+writeFileSync(join(dir, "data.json"), JSON.stringify({ fam, nights, grown, accts, now }));
 writeFileSync(join(dir, "fake.mjs"), `
 import { readFileSync } from "node:fs";
-const { fam, nights, grown } = JSON.parse(readFileSync(process.argv[1].replace(/fake\\.mjs$/, "data.json"), "utf8"));
+const { fam, nights, grown, accts } = JSON.parse(readFileSync(process.argv[1].replace(/fake\\.mjs$/, "data.json"), "utf8"));
 const [,, db, sql] = process.argv;
 const num = s => Number(/\\d+/.exec(s)[0]);
 let results;
@@ -29,6 +30,13 @@ if (/FROM families$/.test(sql) && /COUNT/.test(sql)) {
 } else if (/FROM stats/.test(sql)) {
   const since = /'(\\d{4}-\\d\\d-\\d\\d)'/.exec(sql)[1];
   results = nights.filter(n => n.day >= since).sort((a, b) => b.day < a.day ? -1 : 1).map(n => ({ day: n.day, families: n.families }));
+} else if (/FROM accounts/.test(sql) && /GROUP BY l/.test(sql)) {
+  if (process.env.NO_ACCOUNTS_TABLE) { process.stderr.write("no such table: accounts\\n"); process.exit(1); }
+  const c = {}; for (const g of accts) c[g.l] = (c[g.l] || 0) + 1;
+  results = Object.keys(c).sort().map(l => ({ l, n: c[l] }));
+} else if (/FROM accounts/.test(sql)) {
+  if (process.env.NO_ACCOUNTS_TABLE) { process.stderr.write("no such table: accounts\\n"); process.exit(1); }
+  results = accts.slice().sort((a, b) => b.t - a.t);
 } else if (/GROUP BY l/.test(sql)) {
   const c = {}; for (const g of grown) c[g.l] = (c[g.l] || 0) + 1;
   results = Object.keys(c).sort().map(l => ({ l, n: c[l] }));
@@ -55,7 +63,8 @@ ok(/last 8 weeks: 1 · 1 · 1 · 1 · 1 · 2 · 2 · 3\./.test(r), "weekly trend
 ok(!/New since|Nothing new/.test(r), "no news line on the first run");
 ok(readFileSync(out + "/news", "utf8") === "0", "no comment due on the first run");
 const body = readFileSync(out + "/body.md", "utf8");
-ok(/<!-- loopy-sync-counts families=3 active7=2 active30=2 quiet=1 bytes=3584 grownups=2 -->/.test(body), "the issue text keeps this week's counts in a hidden line");
+ok(/<!-- loopy-sync-counts families=3 active7=2 active30=2 quiet=1 bytes=3584 grownups=2 accounts=2 -->/.test(body), "the issue text keeps this week's counts in a hidden line");
+ok(/\| Grown-ups signed in with Google \| 2 \(1 de, 1 en\) \| – \|/.test(r), "grown-ups signed in with Google, by language");
 ok(!/example\.com|a1b2c3/.test(r + body), "no emails and no family ids in the report");
 
 // Second run, with last week's counts: one family and one grown-up new, one went quiet.
@@ -71,6 +80,18 @@ r = run("tools/sync-usage.mjs", { OUT: out, HAS_GROWNUPS: "1", LAST: "families=3
 ok(/Nothing new since last week\./.test(r) && readFileSync(out + "/news", "utf8") === "0", "nothing new: no comment");
 ok(!/New since/.test(r), "fewer families than last week is not news");
 
+// Last week one fewer signed in with Google: news.
+r = run("tools/sync-usage.mjs", { OUT: dir + "/acc", HAS_GROWNUPS: "1", LAST: "families=3 active7=2 active30=2 quiet=1 bytes=3584 grownups=2 accounts=1" });
+ok(/New since last week: 1 grown-up signed in with Google\./.test(r) && readFileSync(dir + "/acc/news", "utf8") === "1", "a new Google sign-in is news");
+
+// Last week the count was not available (-1): it is not a number to compare with, so no "signed in" line and a dash.
+r = run("tools/sync-usage.mjs", { OUT: dir + "/accmiss", HAS_GROWNUPS: "1", LAST: "families=3 active7=2 active30=2 quiet=1 bytes=3584 grownups=2 accounts=-1" });
+ok(!/signed in with Google\./.test(r) && /\| Grown-ups signed in with Google \| 2 \(1 de, 1 en\) \| – \|/.test(r), "an unavailable count last week is never the previous count: no signed-in line, a dash");
+
+// The accounts table does not exist yet (the first deploy has not run): the report still prints.
+r = run("tools/sync-usage.mjs", { HAS_GROWNUPS: "1", NO_ACCOUNTS_TABLE: "1" });
+ok(/\| Grown-ups signed in with Google \| not set up \| – \|/.test(r) && /\| Grown-ups on the Stay in touch list \| 2 /.test(r), "no accounts table yet: says not set up, the rest still counts");
+
 // Without the grown-ups database.
 r = run("tools/sync-usage.mjs", {});
 ok(/\| Grown-ups on the Stay in touch list \| not set up \| – \|/.test(r), "no grown-ups database: says so");
@@ -80,7 +101,9 @@ r = run("tools/sync-families.mjs", {});
 ok(/Families on the sync server: 3/.test(r), "families script counts 3");
 ok(/^a1b2c3 .*today .*2 KB$/m.test(r) && /^0a0b0c .*40 days .*1 KB$/m.test(r), "one row per family with handle, ago and size");
 ok(/Saved today: 1\nSaved this week: 1\nSaved this month: 0\nLonger ago: 1/.test(r), "buckets");
-ok(/Stay in touch list: 2\. These are personal.*\n  de .*one@example\.com\n  en .*two@example\.com/.test(r), "grown-ups listed with a warning");
+ok(/Stay in touch list: 3\. These are personal.*\n  de .*one@example\.com  \(checked: signed in with Google\)\n  en .*three@example\.com  \(checked: signed in with Google\)\n  en .*two@example\.com\n/.test(r), "one line per email: accounts first, marked checked, a typed row with the same email not listed twice");
+r = run("tools/sync-families.mjs", { NO_ACCOUNTS_TABLE: "1" });
+ok(/Stay in touch list: 2\./.test(r) && !/checked/.test(r), "no accounts table yet: the typed list alone");
 
 console.log(fails ? fails + " failed" : "all passed");
 process.exit(fails ? 1 : 0);

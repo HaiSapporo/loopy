@@ -10,7 +10,8 @@
 // the last save in your time zone, the days since, and the size of the locked copy. Then how many families
 // saved today, this week, this month or longer ago, and the Stay in touch list (email, language, saved, and
 // the family handle when the grown-up ticked "Also link my email to our Family sync", so you can see which
-// family copy goes with which email).
+// family copy goes with which email). One line per email: grown-ups who signed in with Google come first,
+// marked "checked" (Google checked the email); a typed email with the same address is not listed twice.
 // The server cannot open a locked copy, so there is no column for children, stars or games, on purpose.
 // Run it from the repo root, not from sync/, so wrangler finds the databases by name.
 
@@ -44,13 +45,20 @@ if (rows.length) {
 }
 out.push("A family is a random id. The copy is locked on the family's devices, so this is all the server knows.", "");
 
+let acc = [];
+try { acc = query("loopy-grownups", "SELECT m, l, t, substr(f, 1, 6) AS f FROM accounts ORDER BY t DESC", root); }
+catch (e) { acc = []; }   // no accounts table yet: nobody has signed in
 let gr = [];
 try { gr = query("loopy-grownups", "SELECT m, l, t, substr(f, 1, 6) AS f FROM grownups ORDER BY t DESC", root); }
 catch (e) { out.push("Stay in touch list: could not read loopy-grownups (" + (e.message || e).split("\n")[0] + ")", ""); gr = null; }
 if (gr) {
-  out.push("Stay in touch list: " + gr.length + (gr.length ? ". These are personal: keep them on this screen." : ""));
-  for (const g of gr) out.push("  " + pad(g.l, 4) + pad(when(Number(g.t)), 22) + pad(g.f || "-", 8) + g.m);
-  if (gr.length) out.push("  The third column is the family handle from the list above, when the grown-up linked the email; - when not.");
+  const checked = new Set(acc.map(a => a.m));
+  const typed = gr.filter(g => !checked.has(g.m));
+  const all = acc.length + typed.length;
+  out.push("Stay in touch list: " + all + (all ? ". These are personal: keep them on this screen." : ""));
+  for (const a of acc) out.push("  " + pad(a.l, 4) + pad(when(Number(a.t)), 22) + pad(a.f || "-", 8) + a.m + "  (checked: signed in with Google)");
+  for (const g of typed) out.push("  " + pad(g.l, 4) + pad(when(Number(g.t)), 22) + pad(g.f || "-", 8) + g.m);
+  if (all) out.push("  The third column is the family handle from the list above, when the grown-up linked the email; - when not.");
   out.push("");
 }
 process.stdout.write(out.join("\n"));
