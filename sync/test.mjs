@@ -545,6 +545,21 @@ ok(db.accounts.size === 3 && [...db.accounts.values()].every(a => a.m !== "paren
   ok((await ac("/auth/code", { s: B.s }, kenv)).n === 404, "code: nothing kept is 404");
   db.kept.set(B.id, { ...db.kept.get(A.id) });
   ok((await ac("/auth/code", { s: B.s }, kenv)).n === 404 && !db.kept.has(B.id) && db.kept.has(A.id), "code: a row moved to another account is 404 and is deleted");
+  // a row moved to another family (that exists) does not open either: the family is part of the sealed extra data
+  const FAM2 = "1".repeat(32);
+  db.rows.set(FAM2, { ...db.rows.get(ID) });
+  db.kept.set(A.id, { ...db.kept.get(A.id), f: FAM2 });
+  ok((await ac("/auth/code", { s: A.s }, kenv)).n === 404 && !db.kept.has(A.id), "code: a row moved to another family is 404 and is deleted");
+  db.rows.delete(FAM2);
+  await keep(A.s, { f: ID, w: KEY, c: CODE });
+  // a session that says it was made in the future is refused
+  db.sessions.get(hA).e = Date.now() + SESSION + 5 * 60000;
+  ok((await ac("/auth/code", { s: A.s }, kenv)).n === 403, "code: a session made in the future gets 403");
+  db.sessions.get(hA).e = Date.now() + SESSION - 5 * 60000;
+  // a database error while reading what is kept does not break a sign-in answer
+  const flaky = { ...kenv, GROWNUPS: { prepare: q => /FROM kept WHERE a = \?/.test(q) && !/x FROM/.test(q) && /^SELECT f FROM kept/.test(q) ? { bind: () => ({ first: async () => { throw new Error("D1 down"); } }) } : db.prepare(q), batch: l => db.batch(l) } };
+  r = await ac("/auth/me", { s: A.s }, flaky);
+  ok(r.n === 200 && r.j.k === null && r.j.kp === 1, "me: a database error on the kept row still answers 200 with k null");
   // another KEEP_KEY: old rows do not open and are deleted
   const otherKey = { ...aenv, KEEP_KEY: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))) };
   ok((await ac("/auth/code", { s: A.s }, otherKey)).n === 404 && !db.kept.has(A.id), "code: a changed KEEP_KEY gives 404 and the row is deleted");

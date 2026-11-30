@@ -327,26 +327,29 @@
   // A box with a title, "Stars from the family's other devices ...", Not now and Join. Nothing happens until Join is tapped.
   // yes() runs then and answers a promise of "" (done, close the box), "stay" (the page is reloading) or a string key to show
   // in the box (it stays open and Join works again).
-  function ask(title, yes) {
+  function ask(title, yes, extra) {
     if (typeof HTMLDialogElement !== "function") return;
     var t = Loopy.t, el = Loopy.el, dlg = el("dialog", "kid-dialog"), form = el("form"), h = el("h2", "", title), foot = el("div", "kid-foot"), say1 = el("p", "kid-note");
     var no = el("button", "kid-btn quiet", t("syAskNo")), go = el("button", "kid-btn", t("syAskYes"));
     no.type = "button"; go.type = "submit";
     h.id = "sync-ask";
     dlg.setAttribute("aria-labelledby", "sync-ask");
-    say1.setAttribute("aria-live", "polite");
+    say1.setAttribute("aria-live", "polite"); say1.hidden = true;
     no.addEventListener("click", function () { dlg.close(); });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       go.disabled = true;
       yes().then(function (r) {
         if (r === "stay") return;
-        if (r) { say1.textContent = t(r); go.disabled = false; return; }
+        // keGone and acGone are final answers: Join would only ask again, so it goes.
+        if (r) { say1.textContent = t(r); say1.hidden = false; if (r === "keGone" || r === "acGone") go.hidden = true; else go.disabled = false; return; }
         dlg.close();
-      }, function () { say1.textContent = t("syError"); go.disabled = false; });
+      }, function () { say1.textContent = t("syError"); say1.hidden = false; go.disabled = false; });
     });
     foot.append(no, go);
-    form.append(h, el("p", "kid-note", t("syAskText")), say1, foot);
+    form.append(h, el("p", "kid-note", t("syAskText")));
+    if (extra) form.append(el("p", "kid-note", extra));
+    form.append(say1, foot);
     dlg.appendChild(form);
     dlg.addEventListener("close", function () { dlg.remove(); });
     document.body.appendChild(dlg);
@@ -372,14 +375,17 @@
           if (d.i !== r.j.f) return "keGone";   // the server cannot check this: the code must be that family's
           return Loopy.sync.join(c).then(function (res) {
             if (res === "changed") { location.reload(); return "stay"; }
-            if (res === "ok") { if (refreshTouch) refreshTouch(); openUp(); return ""; }
+            if (res === "ok") { if (redrawSync) redrawSync(); if (refreshTouch) refreshTouch(); openUp(); return ""; }
             return res === "offline" ? "syNoNet" : "keGone";
           });
         });
       });
-    });
+    }, Loopy.t("keFam", { id: a.k.slice(0, 4) }));
   }
 
+  // Redraws the Family sync part of Settings, set while it is on screen.
+  /** @type {(() => void) | null} */
+  var redrawSync = null;
   function settings(box) {
     var t = Loopy.t, el = Loopy.el, body = el("div"), msg = el("p");
     function btn(text, cls) { var b = el("button", cls || "kid-btn", text); b.type = "button"; return b; }
@@ -478,6 +484,7 @@
     }
 
     draw();
+    redrawSync = draw;
     fromLink();
     window.addEventListener("hashchange", fromLink);
   }
@@ -561,7 +568,7 @@
       acGoogle: "Sign in with Google",
       acHow: "You go to Google's own page and come back. loopy's pages never load anything from Google. What loopy keeps is in the privacy note.",
       acOr: "or leave your email without signing in", acIn: "Signed in with Google", acSince: "{mail} · since {date}",
-      acKeeps: "loopy keeps your email, your language, when you signed in and Google's number for you. Nothing about your child.",
+      acKeeps: "loopy keeps your email, your language, when you signed in and Google's number for you. Nothing about your child, and, only if you tick the box above, your family code, sealed.",
       acOut: "Sign out", acDel: "Delete my account", acDelSure: "Tap again to delete your account and your email at loopy. Stars and the family code stay.",
       acDeleted: "Your account is deleted.", acDone: "Signed in. Thank you!", acElse: "If you signed in in another window, go back there.", acWait: "One moment…",
       acLate: "You were already signed out, so nothing was deleted. Sign in again, then tap Delete my account.",
@@ -569,7 +576,7 @@
       acNo: "Sign-in was cancelled. Nothing was saved.", acTaken: "This email already has a loopy account with another Google account. Sign in with that one, or leave your email below.", acMail: "Google could not confirm this email. Try another Google account.",
       keKeep: "Keep our family code with my account",
       keWhy: "Then a new device joins with one tap after you sign in. But loopy's server can then open your family copy, with your children's names and stars. Untick to delete it from the server at once.",
-      keAsk: "Join your family's sync?", keGone: "The kept family code is gone or does not fit any more. Tick the box on a device that has sync on.",
+      keAsk: "Join your family's sync?", keFam: "The family number starts with {id}.", keGone: "The kept family code is gone or does not fit any more. Tick the box on a device that has sync on.",
       keOther: "This device is in another family's sync, so the kept code is not used here.", keAgain: "Your account keeps a family code. Sign out and sign in again here to join.",
       acOff: "Signing in with Google is not ready yet. You can leave your email below.", acGone: "You were signed out. Sign in again any time.",
       stText: "Leave your email if you would like to hear about new games, a few times a year. Only grown-ups, please. It is never shown to your child and never shared. It is kept on loopy's own server in the EU. You can remove it here at any time.",
@@ -583,7 +590,7 @@
       acGoogle: "Mit Google anmelden",
       acHow: "Du gehst auf Googles eigene Seite und kommst zurück. Die Seiten von loopy laden nichts von Google. Was loopy speichert, steht im Datenschutzhinweis.",
       acOr: "oder E-Mail ohne Anmeldung hinterlassen", acIn: "Mit Google angemeldet", acSince: "{mail} · seit {date}",
-      acKeeps: "loopy speichert deine E-Mail, deine Sprache, wann du dich angemeldet hast und Googles Nummer für dich. Nichts über dein Kind.",
+      acKeeps: "loopy speichert deine E-Mail, deine Sprache, wann du dich angemeldet hast und Googles Nummer für dich. Nichts über dein Kind, und nur wenn du das Kästchen oben ankreuzt, euren Familien-Code, verschlossen.",
       acOut: "Abmelden", acDel: "Mein Konto löschen", acDelSure: "Tippe noch einmal, um dein Konto und deine E-Mail bei loopy zu löschen. Sterne und Familien-Code bleiben.",
       acDeleted: "Dein Konto ist gelöscht.", acDone: "Angemeldet. Danke!", acElse: "Hast du dich in einem anderen Fenster angemeldet, geh dorthin zurück.", acWait: "Einen Moment …",
       acLate: "Du warst schon abgemeldet, darum wurde nichts gelöscht. Melde dich wieder an und tippe dann auf Mein Konto löschen.",
@@ -591,7 +598,7 @@
       acNo: "Anmeldung abgebrochen. Nichts wurde gespeichert.", acTaken: "Diese E-Mail hat schon ein loopy-Konto mit einem anderen Google-Konto. Melde dich mit diesem an oder hinterlasse unten deine E-Mail.", acMail: "Google konnte diese E-Mail nicht bestätigen. Versuche ein anderes Google-Konto.",
       keKeep: "Unseren Familien-Code bei meinem Konto speichern",
       keWhy: "Dann tritt ein neues Gerät nach der Anmeldung mit einem Tipp bei. Aber der Server von loopy kann dann eure Familien-Kopie öffnen, mit den Namen und Sternen eurer Kinder. Nimm das Häkchen weg, um den Code sofort vom Server zu löschen.",
-      keAsk: "Dem Familien-Sync beitreten?", keGone: "Der gespeicherte Familien-Code ist weg oder passt nicht mehr. Setze das Häkchen auf einem Gerät mit Sync.",
+      keAsk: "Dem Familien-Sync beitreten?", keFam: "Die Familien-Nummer beginnt mit {id}.", keGone: "Der gespeicherte Familien-Code ist weg oder passt nicht mehr. Setze das Häkchen auf einem Gerät mit Sync.",
       keOther: "Dieses Gerät ist im Sync einer anderen Familie, darum wird der gespeicherte Code hier nicht benutzt.", keAgain: "Dein Konto speichert einen Familien-Code. Melde dich hier ab und wieder an, um beizutreten.",
       acOff: "Die Anmeldung mit Google ist noch nicht bereit. Du kannst unten deine E-Mail hinterlassen.", acGone: "Du wurdest abgemeldet. Melde dich jederzeit wieder an.",
       stText: "Hinterlasse deine E-Mail, wenn du von neuen Spielen hören möchtest, ein paar Mal im Jahr. Nur für Erwachsene. Sie wird deinem Kind nie gezeigt und nie weitergegeben. Sie liegt auf loopys eigenem Server in der EU. Du kannst sie hier jederzeit löschen.",
@@ -777,9 +784,10 @@
         var a = readAccount(), line = "";
         lab.hidden = true;
         if (a && a.kp) {
-          if (!st) line = a.k && a.n && Date.now() - a.n > PENDING ? "keAgain" : "";
-          else if (a.k && a.k !== st.i) line = "keOther";
-          else { lab.hidden = false; tick.checked = a.k === st.i; }
+          // Sync on: the tick is always there (unticked when the kept code is another family's: ticking replaces it).
+          // Sync off: it shows only while a code is kept, ticked, so unticking can delete it from any signed-in device.
+          if (st) { lab.hidden = false; tick.checked = a.k === st.i; if (a.k && a.k !== st.i) line = "keOther"; }
+          else if (a.k) { lab.hidden = false; tick.checked = true; if (a.n && Date.now() - a.n > PENDING) line = "keAgain"; }
         }
         note.textContent = line ? t(line) : "";
         note.hidden = !line;
@@ -792,7 +800,7 @@
       show();
       tick.addEventListener("change", function () {
         var want = tick.checked, a = readAccount(), fam = st;
-        if (!a || !fam || !a.kp) { tick.checked = !want; return; }
+        if (!a || !a.kp || (want && !fam)) { tick.checked = !want; return; }   // unticking needs no sync here: it only deletes
         tick.disabled = true; msg.textContent = t("acWait");
         send("/auth/keep", want ? { s: a.s, f: fam.i, w: fam.w, c: fam.c } : { s: a.s, c: "" }).then(function (r) {
           tick.disabled = false;

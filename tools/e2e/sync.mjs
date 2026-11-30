@@ -584,9 +584,74 @@ await until(async () => await P.page.locator(".sync-code").count() === 1);
 const ownP = await P.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i);
 await P.page.locator(".touch-agree input").check();
 await tapGoogle(P);
-check("A device in another family: no question, a plain line says the kept code is not used here", await until(async () => /another family's sync/.test(await grownText(P.page))) && await P.page.locator("dialog[open]").count() === 0
-  && await P.page.locator(".touch-keep").isHidden(), "");
+check("A device in another family: no question, the tick is there but unticked, and a plain line says the kept code is not used here", await until(async () => /another family's sync/.test(await grownText(P.page))) && await P.page.locator("dialog[open]").count() === 0
+  && await P.page.locator(".touch-keep input").isVisible() && !(await P.page.locator(".touch-keep input").isChecked()), "");
 check("and it stays in its own family", await P.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i) === ownP && ownP !== famNow.i, "");
+
+// A kept code that does not make the family it names is refused: nothing is joined, and Join goes. A session
+// older than 10 minutes gets the "sign in again" line first.
+{
+  const ses = (await account(F.page)).s, hashOf = t => createHash("sha256").update("loopy-session:" + t).digest("hex").slice(0, 32);
+  const bad = await worker.fetch(new Request(`https://${HOST}/auth/keep`, { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "text/plain" },
+    body: JSON.stringify({ s: ses, f: famNow.i, w: famNow.w, c: "2345-6789-ABCD-EFGH" }) }), env);
+  check("(setup) the server keeps a code that is not that family's", bad.status === 200 && env.DB.kept.size === 1, String(bad.status));
+  const K2 = await device("K2");
+  await startAt(K2);
+  await K2.page.locator(".touch-agree input").check();
+  await tapGoogle(K2);
+  await until(async () => (await askBox(K2, "Join your family's sync?").count()) === 1);
+  check("The question names the family by the start of its id", /starts with/.test(await K2.page.locator("dialog[open]").innerText()) && (await K2.page.locator("dialog[open]").innerText()).includes(famNow.i.slice(0, 4)), "");
+  const h2 = hashOf((await account(K2.page)).s), e2 = env.DB.sessions.get(h2).e;
+  env.DB.sessions.get(h2).e = e2 - 11 * 60000;
+  await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
+  check("After 10 minutes the question says to sign in again, and Join is still there", await until(async () => /Sign out and sign in again here to join/.test(await K2.page.locator("dialog[open]").innerText())) && await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).isVisible(), "");
+  env.DB.sessions.get(h2).e = e2;
+  await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
+  check("A kept code that does not make the family is refused: it says so, nothing is joined and Join goes", await until(async () => /gone or does not fit/.test(await K2.page.locator("dialog[open]").innerText()))
+    && await K2.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).isHidden() && await K2.page.evaluate(() => localStorage.getItem("loopy.sync")) === null, "");
+  await K2.ctx.close();
+  // The grown-up can always remove it: with sync off the ticked box is there and unticking deletes it.
+  await K.page.reload();
+  await K.page.evaluate(() => localStorage.removeItem("loopy.sync"));
+  await K.page.reload();
+  await openSettings(K.page);
+  check("With sync off and a code kept, the tick is there, ticked, so it can be removed", await until(async () => await K.page.locator(".touch-keep input").isVisible() && await K.page.locator(".touch-keep input").isChecked()), "");
+  await K.page.locator(".touch-keep input").uncheck();
+  check("Unticking with sync off deletes the kept code on the server", await until(() => env.DB.kept.size === 0), String(env.DB.kept.size));
+  // put a good one back for the German step below
+  await F.page.goto(BASE);
+  await openSettings(F.page);
+  await F.page.locator(".touch-keep input").check();
+  check("(setup) the good code is kept again", await until(() => env.DB.kept.size === 1), "");
+}
+
+// The "ok" path: a join that brings no stars redraws the Family sync part by itself (no reload).
+{
+  const keep0 = { sub: google.sub, email: google.email };
+  google.sub = "g-ok"; google.email = "ok.path@example.com";
+  const X = await device("X");
+  await X.page.goto(BASE); await openSettings(X.page);
+  await X.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+  await until(async () => await X.page.locator(".sync-code").count() === 1);
+  await X.page.locator(".touch-agree input").check(); await tapGoogle(X);
+  await until(async () => await X.page.locator(".touch-keep input").isVisible());
+  await X.page.locator(".touch-keep input").check();
+  await until(() => env.DB.kept.size === 2);
+  const famX = await X.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i);
+  const Y = await device("Y");
+  await startAt(Y); await Y.page.locator(".touch-agree input").check(); await tapGoogle(Y);
+  await until(async () => (await askBox(Y, "Join your family's sync?").count()) === 1);
+  await Y.page.evaluate(() => { window.__marker = 1; });
+  await Y.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
+  check("Join with nothing new to bring ('ok') shows the family code in Family sync without a reload", await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await Y.page.locator(".set-sync .sync-code").innerText().catch(() => "")).trim()))
+    && await Y.page.evaluate(() => window.__marker === 1) && await Y.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i) === famX, "");
+  // clean up the second account so the later steps see one account
+  const id2 = [...env.DB.accounts].find(([, a]) => a.m === "ok.path@example.com")[0];
+  for (const m of [env.DB.sessions, env.DB.identities]) for (const [k, v] of [...m]) if (v.a === id2) m.delete(k);
+  env.DB.kept.delete(id2); env.DB.accounts.delete(id2);
+  google.sub = keep0.sub; google.email = keep0.email;
+  await X.ctx.close(); await Y.ctx.close();
+}
 
 // German: the question and the line are German.
 const Gd = await device("Gd");

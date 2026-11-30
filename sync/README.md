@@ -18,7 +18,7 @@ The plan and the options it was picked from: [docs/plans/remote-sync/](../docs/p
 
 A grown-up can leave their email in ⚙ Settings on the home page (above Family sync), to hear about new games. Nothing is sent until they tap **Save**. The email, the language (`en` or `de`) and the time go to this same Worker (`POST /g`) and into a **second database**, `loopy-grownups`, made in the EU (`--location weur`), apart from the family copies. The device makes a random remove key and keeps it in the browser (`loopy.touch`); the server keeps only a hash of it, so only that device can delete the row (**Remove**, `POST /g?del=1`). The key never changes once an email is saved, so posting someone else's email cannot take their row over, and the server answers the same whether an email is on the list or not. The owner can delete rows by hand in the D1 Console. An email is deleted 2 years after it was saved. The site's privacy note (`privacy/`) says all this to parents.
 
-**Linked to the family, on request** (issue #169). With Family sync on, the Stay in touch part shows a second tick box, **Also link my email to our Family sync**. Ticked, the save carries the family id (`f`) and the family's write key (`w`, checked against the family row, so only a device in that family can link to it), and the row keeps the id in the `f` column, so the owner can see which locked family copy goes with which email (`tools/sync-families.mjs` prints the family's 6-letter handle next to the email). The copy stays locked, so that still tells nothing about stars or names. A save without the tick sets `f` back to NULL, and so does deleting the family copy (`POST /f/<id>?del=1`) or the nightly job when a copy expires. The tick box is not shown while sync is off. The column was added after the table existed: the deploy job runs `grownups-link.sql` once when it is missing.
+**Linked to the family, on request** (issue #169). With Family sync on, the Stay in touch part shows a second tick box, **Also link my email to our Family sync**. Ticked, the save carries the family id (`f`) and the family's write key (`w`, checked against the family row, so only a device in that family can link to it), and the row keeps the id in the `f` column, so the owner can see which locked family copy goes with which email (`tools/sync-families.mjs` prints the family's 6-letter handle next to the email). The copy stays locked, so that still tells nothing about stars or names (unless the family code is kept with an account, below). A save without the tick sets `f` back to NULL, and so does deleting the family copy (`POST /f/<id>?del=1`) or the nightly job when a copy expires. The tick box is not shown while sync is off. The column was added after the table existed: the deploy job runs `grownups-link.sql` once when it is missing.
 
 ## Sign in with Google
 
@@ -37,6 +37,10 @@ To add Google (the repo owner): in the Google Cloud console make a Web applicati
 ### Keep the family code with an account (issue #378)
 
 Off unless the Worker secret `KEEP_KEY` is set: 32 random bytes, base64 (`openssl rand -base64 32`, set in the Cloudflare dashboard, never in the repo). A signed-in grown-up with Family sync on can tick **Keep our family code with my account**. The page sends the code to `POST /auth/keep`; the Worker seals it (AES-GCM, `KEEP_KEY`, with the account and family id as extra data) and keeps one row per account in the `kept` table (`a` account, `f` family id, `x` sealed code, `t` time). A new device that signs in with sync off is asked once ("Join your family's sync?"); only on **Join** does it call `POST /auth/code` (only within 10 minutes of sign-in), check that the code makes the family id it was given, and join as with a typed code. A device already in another family is never asked and never switched.
+
+**Limit:** `/auth/keep` has no freshness rule on purpose (the tick must work days after signing in). So a stolen session can store a code of the thief's own family, and the owner's next new device would be asked to join it. The question names the family (the first characters of its id), and a device never joins without a tap.
+
+**To switch it off:** remove the secret `KEEP_KEY` and run `DELETE FROM kept` in the `loopy-grownups` D1 (the rows stay there otherwise, sealed but unused).
 
 The Worker holds the key, so **the server can open the code and so the family copy**, and so can anyone who can deploy the Worker. That is why it is opt-in. The server cannot check that the code belongs to the family (the id comes from a slow PBKDF2); the page checks it at join. Sign out keeps the row; untick, **Delete my account**, **Turn off everywhere**, the family copy expiring (the nightly job, up to 693 copies a night) and the account expiring delete it. Changing `KEEP_KEY` makes old rows fail to open: they are deleted when read. No route logs a code, and no code is ever in a URL.
 
@@ -77,7 +81,7 @@ Four ways, all counts only on GitHub. Nobody can see who: the server has no name
    node tools/sync-families.mjs
    ```
 
-   There is no column for children, stars or games, on purpose: the server cannot open a locked copy.
+   There is no column for children, stars or games, on purpose: the server cannot open a locked copy (unless the family code is kept with an account; the report never reads that).
 3. **In a browser.** `https://loopy-sync.loopy-1e2.workers.dev/stats` lists the nightly rows.
 4. **In the Cloudflare dashboard.** The SQL queries above, in the D1 Console.
 
@@ -87,7 +91,7 @@ Four ways, all counts only on GitHub. Nobody can see who: the server has no name
 | --- | --- |
 | `GET /f/<id>?e=<hash>` | `200 {e, b}` the locked copy and its hash, `204` when it has not changed since `<hash>`, `404` when there is none |
 | `POST /f/<id>?e=<hash>` with `{k, b}` | `200 {e}` saved. `412 {e}` another device saved first: read again, merge, try again. `403` wrong write key. `429` less than 10 seconds since the last save. `413` too big. `400` not a locked copy |
-| `POST /f/<id>?del=1` with `{k}` | Deletes the family copy. A Stay in touch email linked to it loses the link (its `f` is set to NULL) |
+| `POST /f/<id>?del=1` with `{k}` | Deletes the family copy. A Stay in touch email linked to it loses the link (its `f` is set to NULL), and a family code kept with an account for it is deleted |
 | `GET /stats` | The last 90 nightly rows of counts: `[{day, families, active7, active30, bytes}]` |
 | any, too often | `429` after 60 requests a minute from one address (6 a minute for `POST /g`). A family copy keeps everything on the device and tries again later. A Stay in touch save is not kept; the page says to wait a moment and tap Save again. See **Free plan limits** |
 | `POST /g` with `{m, l, k, f?, w?}` | Saves a grown-up's email `m` with language `l` and remove key `k`; `f` (the family id, 32 hex) with `w` (the family's write key) only when the grown-up ticked **Also link my email to our Family sync**, and a save without `f` drops an earlier link. `200 {}`. `400` not an email or not a family id. `403` no family with that id, or `w` is not its write key. `429` the same device saved it less than 10 seconds ago. `503` no emails database. An email already on the list keeps its first key: a save with another key changes nothing and still answers `200`, so nobody can take a row over or find out who is on the list |
@@ -98,7 +102,7 @@ Four ways, all counts only on GitHub. Nobody can see who: the server has no name
 | `POST /auth/out` with `{s}` | `200`. Signs out that one session. A kept family code stays (other devices must not break) |
 | `POST /auth/keep` with `{s, f, w, c}` or `{s, c: ""}` | Keeps the family code `c` (`XXXX-XXXX-XXXX-XXXX`) of family `f` with the account, sealed under `KEEP_KEY`: `200 {k}`. `400` bad shape, `401` bad session, `403` when `w` is not the family's write key or the family is not there, `503` when `KEEP_KEY` is missing or not 32 bytes. One code per account, the last tick wins. `c: ""` deletes it (and works without `KEEP_KEY`) |
 | `POST /auth/code` with `{s}` | `200 {c, f}`: the kept code, only within 10 minutes of that session's sign-in (`403` after that). `401` bad session, `404` nothing kept (also when the family copy is gone or the row does not open: it is deleted then), `503` no `KEEP_KEY`. Never cached, never logged |
-| `POST /auth/delete` with `{s}` | `200`. Deletes the account, its identities and sessions and the `grownups` row with the same email. `401` bad session |
+| `POST /auth/delete` with `{s}` | `200`. Deletes the account, its identities, sessions and kept family code, and the `grownups` row with the same email. `401` bad session |
 | `POST /g?del=1` with `{m, k}` | Deletes that email. `200` deleted. `404` no row with this email and this key: unknown, or saved first from another device (the same answer for both, on purpose) |
 
 Requests are plain `GET` and `POST` with `text/plain`, so the browser sends them without an extra check first (no CORS preflight). Only the pages in `ORIGINS` (`wrangler.toml`) may read the answers. A copy is at most 70 KB. The server keeps a hash of the write key, never the key.

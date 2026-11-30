@@ -1,6 +1,6 @@
 // "Sign in with Google" for grown-ups, run by the Family sync Worker (sync/worker.js calls this for /auth/*).
 // The Worker does the whole OpenID Connect flow, so no loopy page loads anything from Google. An account is a
-// checked email (plus an optional family link) in the GROWNUPS database (EU). See sync/README.md.
+// checked email (plus an optional family link and, only if ticked, the family code sealed under KEEP_KEY) in the GROWNUPS database (EU). A stolen session can store a code of the thief's own family (/auth/keep has no freshness rule, so the tick works days after sign-in); a new device is then asked to join that family and the question names it, and it never joins without a tap. See sync/README.md.
 //
 //   GET  /auth/<p>/start?c=&r=&l=   c: challenge, the hash of a secret v the page keeps. r: where to return (must be
 //                                   one entry of HOMES). l: en or de. 302 to the provider and a short cookie
@@ -22,7 +22,7 @@
 //                                   (403 after that: sign in again), 404 nothing kept (or the family is gone, or the
 //                                   row does not open: it is deleted), 503 no KEEP_KEY. Never logged.
 //   POST /auth/out {s}              sign out this one session. It KEEPS the kept code: other devices must not break
-//   POST /auth/delete {s}           delete the account, its identities and sessions, and the Stay in touch row
+//   POST /auth/delete {s}           delete the account, its identities, sessions and kept family code, and the Stay in touch row
 //                                   with the same email (the provider checked the email)
 //
 // Why the extra steps: no secret is ever in a URL (v is traded at POST /auth/session), and the short
@@ -54,6 +54,7 @@ const MAX_SUB = 255;
 const MAX_ACCOUNTS = 50000;
 const MAX_SESSIONS = 10;           // newest sessions kept per account
 const STATE_MS = 10 * 60 * 1000;
+// Careful: /auth/code works out when a session was made as e - SESSION_MS (e is the expiry). Change this and that age is wrong.
 const SESSION_MS = 90 * 86400000;
 const KEEP_ACCOUNT_DAYS = 730;     // an account is deleted 2 years after its last sign-in
 const COOKIE = "__Host-signin";
@@ -282,8 +283,10 @@ export async function auth(req, url, env, head, send) {
   // k: the family id the account keeps its code for (null when none, or when keeping is off), kp: 1 when keeping is on. Never the code.
   async function kinfo(a) {
     if (!await keepKey(env)) return { k: null, kp: 0 };
-    const row = await db.prepare("SELECT f FROM kept WHERE a = ?").bind(a).first();
-    return { k: row && ID.test(row.f) ? row.f : null, kp: 1 };
+    try {
+      const row = await db.prepare("SELECT f FROM kept WHERE a = ?").bind(a).first();
+      return { k: row && ID.test(row.f) ? row.f : null, kp: 1 };
+    } catch (e) { return { k: null, kp: 1 }; }   // a database error must not turn a good sign-in into a 500
   }
 
   async function post(what) {
@@ -370,7 +373,8 @@ export async function auth(req, url, env, head, send) {
     if (what === "code") {
       const key = await keepKey(env);
       if (!key) return send(503);
-      if (now - (ses.e - SESSION_MS) > FRESH_MS) return send(403);   // only just after signing in
+      const made = ses.e - SESSION_MS;   // when this session was made
+      if (made > now || now - made > FRESH_MS) return send(403);   // only just after signing in
       const row = await db.prepare("SELECT f, x FROM kept WHERE a = ?").bind(acc.id).first();
       if (!row) return send(404);
       const fam = ID.test(row.f) ? await env.DB.prepare("SELECT k FROM families WHERE id = ?").bind(row.f).first() : null;

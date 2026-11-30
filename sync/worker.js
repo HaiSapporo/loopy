@@ -11,7 +11,7 @@
 //                           hash <hash> (leave e out for a new family). 200 { e }, 412 { e } when the copy
 //                           changed since (read it, merge, try again), 403 wrong key, 429 too soon
 //   POST /f/<id>?del=1      body { k: write key }: delete the family's copy. 200 or 404. An email linked to
-//                           this family (below) loses its link
+//                           this family (below) loses its link, and a family code kept with an account for it is deleted
 //   GET  /stats             the last 90 nightly rows of counts (families, active in 7 and 30 days, size).
 //                           Counts only: no ids, no names, no emails
 //   POST /g                 body { m: email, l: language, k: remove key, f: family id and w: its write key
@@ -35,7 +35,7 @@
 // (a zone rate-limit rule, once loopy has its own domain). Nothing is lost: a device that gets 429 for a
 // family copy keeps everything in its own browser and tries again later.
 // Once a day the scheduled job (wrangler.toml) deletes old copies (not written for 400 days), old
-// emails (saved 2 years ago), old sign-in rows, sessions and accounts (no sign-in for 2 years), and writes one row of counts into the stats table.
+// emails (saved 2 years ago), old sign-in rows, sessions and accounts with their kept family code (no sign-in for 2 years), kept codes of copies that expired, and writes one row of counts into the stats table.
 
 import { auth, busy, nightly, sha } from "./auth.js";
 
@@ -194,7 +194,7 @@ export default {
 // which email. The copy stays locked, so that still tells nothing about stars or names. A link needs the
 // family's write key (w) too, so only a device in that family can link an email to it. A save without f
 // (the box not ticked) removes an earlier link; deleting the family copy, and the nightly job when a copy
-// expires, remove it too.
+// expires, remove it too. (A kept family code is a separate thing, for signed-in accounts: see sync/auth.js.)
 async function grownup(req, url, env, send) {
   if (req.method !== "POST") return send(405);
   const db = env.GROWNUPS;
