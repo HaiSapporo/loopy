@@ -39,7 +39,7 @@ A Low or Medium task that turns out bigger moves up a level; say so in the repor
 
 ## 3. The loop
 
-1. Goal and "Done when" in a line each.
+1. Goal and "Done when" in a line each. A short ask that hides a bigger goal, or "aim high": run `aim-high` first.
 2. Level and helpers, in one line.
 3. Plan (Medium and up), then build.
 4. Test with `python3 tools/check.py`. A check passed only if it ran in this session; quote its result.

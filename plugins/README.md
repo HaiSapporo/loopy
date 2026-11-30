@@ -5,7 +5,7 @@ Two plugins, made from how the owner works on loopy. They turn the asks the owne
 | Plugin | For | What is in it |
 | --- | --- | --- |
 | `work-style` | Any repo | How the owner works: plans with numbered options, "go", fix an issue, plan a pull request fix, resolve a conflict, apply all suggestions, add a rule. Blocks Claude attribution. |
-| `loopy` | This repo | Next roadmap task, build an issue, new game, keep the docs up to date, improve the UI of one page (an audit against `DESIGN.md` and a plan, from [ui-skills](https://github.com/ibelick/ui-skills)), ship a pull request with every check, mark as done, update the roadmap, heal, evolve, the weekly check. Guards built files and pages, rebuilds after a merge, checks before finishing. |
+| `loopy` | This repo | Next roadmap task, build an issue, aim high (turn a short ask into an ambitious goal), new game, keep the docs up to date, improve the UI of one page (an audit against `DESIGN.md` and a plan, from [ui-skills](https://github.com/ibelick/ui-skills)), ship a pull request with every check, mark as done, update the roadmap, heal, evolve, the weekly check. Guards built files and pages, rebuilds after a merge, checks before finishing. |
 
 ## What you type and what runs
 
