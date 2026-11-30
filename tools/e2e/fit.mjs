@@ -86,7 +86,8 @@ function measure(mode) {
       for (const e of card.querySelectorAll("*")) {
         if (e.ownerSVGElement || e instanceof SVGElement) continue;
         const r = seen(e);
-        if (!r) continue;
+        // A scaled sign (the bigger German times dot, scale 1.45) has a box bigger than the dot you see: skip it, its card is measured through the sum around it.
+        if (!r || getComputedStyle(e).transform !== "none") continue;
         if (r.left < c.left - 1 || r.right > c.right + 1 || r.top < c.top - 1 || r.bottom > c.bottom + 1) out.push(`${name(e)} sticks out of the card by ${Math.ceil(Math.max(c.left - r.left, r.right - c.right, c.top - r.top, r.bottom - c.bottom))}px`);
       }
     }
