@@ -253,7 +253,7 @@ jobs:
         env:
           A11Y_DEPS: ${{ runner.temp }}/a11y
       - name: "Two windows on one child: stars earned in one are never written over by the other"
-        if: contains(fromJSON(needs.changes.outputs.extras), 'switch')
+        if: contains(fromJSON(needs.changes.outputs.extras), 'tabs')
         run: node tools/e2e/tabs.mjs
         env:
           A11Y_DEPS: ${{ runner.temp }}/a11y

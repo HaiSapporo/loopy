@@ -139,6 +139,7 @@
   "built_files": [
     "loopy-backup.js",
     "loopy-hello.js",
+    "loopy-hint.js",
     "loopy-install.js",
     "loopy-levels.js",
     "loopy-report.js",

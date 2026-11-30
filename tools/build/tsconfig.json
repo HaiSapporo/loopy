@@ -20,6 +20,7 @@
     "../../src/loopy-levels.js",
     "../../src/loopy-install.js",
     "../../src/loopy-sync.js",
-    "../../src/loopy-hello.js"
+    "../../src/loopy-hello.js",
+    "../../src/loopy-hint.js"
   ]
 }

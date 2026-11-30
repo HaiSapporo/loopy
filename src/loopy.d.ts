@@ -245,7 +245,7 @@ interface Loopy {
   log: LoopyLog;
   retry: LoopyRetry;
   recent: LoopyRecent;
-  hint: { done(): void; [member: string]: any };
+  hint: { done(): void; fresh(): boolean; hide?(): void; [member: string]: any };
   worksheet: LoopyWorksheet;
 
   // Lazy parts (after Loopy.load)

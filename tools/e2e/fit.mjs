@@ -35,6 +35,10 @@ for (const subject of fs.readdirSync(ROOT).sort()) {
   }
 }
 GAMES.splice(0, GAMES.length, ...picked(GAMES));
+// Games where the test has no way to give a wrong answer yet (no data-correct choice, and no plain number pad):
+// their fresh and Settings states are measured, the explanation after a wrong answer is not. Shorten this list, never grow it.
+const NO_WRONG = ["brain/chess-puzzles/", "geography/where-is-it/", "languages/my-words/", "languages/spell-it/", "languages/word-detective/",
+  "languages/word-trail/", "math/bigger-or-smaller/", "math/pizza-fractions/", "math/tens-ones/"];
 const [SHARD, SHARDS] = (process.env.SHARD || "1/1").split("/").map(Number);
 if (!(SHARDS >= 1 && SHARD >= 1 && SHARD <= SHARDS)) throw new Error(`SHARD must look like 1/2, not ${process.env.SHARD}`);
 GAMES.splice(0, GAMES.length, ...GAMES.filter((_, i) => i % SHARDS === SHARD - 1));
@@ -84,7 +88,8 @@ function measure(mode) {
     if (card && getComputedStyle(card).display !== "contents") {
       const c = card.getBoundingClientRect();
       for (const e of card.querySelectorAll("*")) {
-        if (e.ownerSVGElement || e instanceof SVGElement) continue;
+        // The shapes inside a picture may be clipped on purpose; the picture's own <svg> box is measured.
+        if (e.ownerSVGElement) continue;
         const r = seen(e);
         // A scaled sign (the bigger German times dot, scale 1.45) has a box bigger than the dot you see: skip it, its card is measured through the sum around it.
         if (!r || getComputedStyle(e).transform !== "none") continue;
@@ -145,6 +150,7 @@ for (const lang of LANGS) for (const [w, h] of SIZES) {
         } catch (e) { made = false; }
       }
       if (made) { await page.waitForTimeout(400); report("after a wrong answer", await page.evaluate(measure, "wrong")); }
+      else if (!NO_WRONG.includes(game)) found.push("after a wrong answer: no wrong answer could be given, so the explanation was not measured (add the game to NO_WRONG only if it truly has no way to give one)");
       const gear = page.locator("#settings-toggle");
       if (await gear.count() && await gear.isVisible()) {
         await gear.click(); await page.waitForTimeout(300);

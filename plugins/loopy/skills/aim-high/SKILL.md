@@ -22,7 +22,7 @@ Check the goal from each, and write one pass line per viewpoint:
 - **Child** (age 6 to 14, English and German, small phone): clear, fun, no dead ends, nothing cut off.
 - **Parent**: trust, no ads or tracking, easy to carry stars to a new device, plain words.
 - **Teacher**: right maths and spelling, the right level for the grade, nothing misleading.
-- **Privacy officer**: no outside requests, data stays on the device (Family sync is the one exception, and only when a grown-up turns it on), nothing in the repo or logs that identifies a child.
+- **Privacy officer**: no outside requests, data stays on the device (Family sync and the Stay in touch email are the only exceptions, and only when a grown-up turns them on or taps Save), nothing in the repo or logs that identifies a child.
 - **Owner**: free tier, small pull requests, docs in plain English.
 Drop a viewpoint only if it truly does not apply, and say so.
 

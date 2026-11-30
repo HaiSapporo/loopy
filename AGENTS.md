@@ -9,7 +9,7 @@ Add a rule with the add-rule skill, in one or two lines; the how-to goes in the 
 
 ### Site
 - loopy is free learning games for kids in grades 1 to 10. No ads, no sign-up, no tracking. Name is lowercase "loopy" on screen.
-- Every page loads one shared `loopy.js` and `loopy.css`, and no other shared script. Seven small parts load only when needed, through `Loopy.load()`: `loopy-report.js`, `loopy-backup.js`, `loopy-sheet.js` with `print.css`, `loopy-levels.js`, `loopy-install.js`, `loopy-sync.js` and `loopy-hello.js`. Edit `src/`, never the built root copies, then run `python3 tools/build.py`. A new `Loopy` member also goes in `src/loopy.d.ts`.
+- Every page loads one shared `loopy.js` and `loopy.css`, and no other shared script. Eight small parts load only when needed, through `Loopy.load()`: `loopy-report.js`, `loopy-backup.js`, `loopy-sheet.js` with `print.css`, `loopy-levels.js`, `loopy-install.js`, `loopy-sync.js`, `loopy-hello.js` and `loopy-hint.js`. Edit `src/`, never the built root copies, then run `python3 tools/build.py`. A new `Loopy` member also goes in `src/loopy.d.ts`.
 - A game is a folder `<subject>/<game>/index.html` plus one line in the home page GAMES list. Its word list or other content lives next to the page in `words.js` or `data.js` (Word Match and Word Trail share `languages/words.js`), loaded right after `loopy.js`. A new game id goes in the `Loopy.GAMES` list in `src/loopy.js` and the progress page list. Do not change other games or the layout unless asked.
 - English (default) and German for every word: `Loopy.addStrings({en,de})`, `data-t`, `Loopy.t()`, `Loopy.num()`.
 - German all the way: with loopy in German nothing on screen stays English. In a word game the words follow loopy's language; a "Words in" pick is remembered only with the loopy language it was made under (`<game>.words` + `<game>.wordsUi`). A German keyboard has the qwertz rows with ü, ö, ä and ß, and a letter pad mixes umlauts into its extras; they fit at 360px.
@@ -29,7 +29,7 @@ Add a rule with the add-rule skill, in one or two lines; the how-to goes in the 
 - Every game logs a short rebuild note with each wrong answer and asks for its questions through `Loopy.retry.fresh`, so a mistake comes back (Try again).
 
 ### Safety
-- No outside requests. No `style=` attributes, no `on*=` handlers (a hook blocks them).
+- No outside requests. No `style=` attributes, no `on*=` handlers.
 - Saved data is never lost or reset: a changed key or format needs a migration, and old stars codes still import. Per-child data goes through `Loopy.store`; a part that keeps it in memory takes in another window's save (`.watch`). Validate what is read.
 - A merge (main is live; a `sync/` merge also changes the live databases), a deploy, a `--remote` Cloudflare command, a secret and a repo setting are the owner's steps (the approval_guard hook stops them).
 - GitHub Pages gets only the site: `src/`, `tools/`, `docs/`, `plugins/`, the workflows and the Markdown files are left out, so a page never loads a file from there.
