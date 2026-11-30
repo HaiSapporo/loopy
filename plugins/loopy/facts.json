@@ -36,6 +36,7 @@
     "checks.yml: Family sync keeps two devices in step, and sends nothing when it is off",
     "checks.yml: \"Levels follow the child: up by itself when ready, kept over the birthday\"",
     "checks.yml: \"Switching the child mid-game: each child keeps their own stars, log and last game\"",
+    "checks.yml: \"Two windows on one child: stars earned in one are never written over by the other\"",
     "checks.yml: \"The first visit: the welcome sheet once, the family code row until a code is set\"",
     "checks.yml: \"Home screen app: nothing under the phone's or tablet's bar at the bottom\"",
     "checks.yml: picture test",
@@ -115,6 +116,7 @@
     "tools/e2e/retry.mjs",
     "tools/e2e/switch.mjs",
     "tools/e2e/sync.mjs",
+    "tools/e2e/tabs.mjs",
     "tools/e2e/taskbar.mjs",
     "tools/guide_check.py",
     "tools/lighthouse/explain.mjs",
@@ -161,5 +163,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "cd9132b"
+  "learned_at": "c8f0f90"
 }

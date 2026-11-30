@@ -126,6 +126,8 @@ CHECKS = [
      "A child never loses a level they earned.", "Levels test fails"),
     ("switch", "node tools/e2e/switch.mjs", "switching the child mid-game: each child keeps their own stars, log and last game", SITE, BROWSER,
      "Nothing is saved after a switch starts, until the reload.", "Switch test fails"),
+    ("tabs", "node tools/e2e/tabs.mjs", "two windows on one child: stars earned in one are never written over by the other", SITE, BROWSER,
+     "A part that keeps numbers in memory must take in what another window saved (Loopy.store.watch).", "Two windows test fails"),
     ("hello", "node tools/e2e/hello.mjs", "the first visit: the welcome sheet once, the family code row until a code is set",
      SITE, BROWSER,
      "A test that starts with an empty browser must set loopy.hello.", "First visit test fails"),

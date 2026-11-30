@@ -225,6 +225,11 @@ jobs:
         run: node tools/e2e/switch.mjs
         env:
           A11Y_DEPS: ${{ runner.temp }}/a11y
+      - name: "Two windows on one child: stars earned in one are never written over by the other"
+        if: contains(fromJSON(needs.changes.outputs.extras), 'switch')
+        run: node tools/e2e/tabs.mjs
+        env:
+          A11Y_DEPS: ${{ runner.temp }}/a11y
       - name: "The first visit: the welcome sheet once, the family code row until a code is set"
         if: contains(fromJSON(needs.changes.outputs.extras), 'hello')
         run: node tools/e2e/hello.mjs

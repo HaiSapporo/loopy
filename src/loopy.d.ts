@@ -23,6 +23,8 @@ interface LoopyStore {
   get(k: string): string | null;
   set(k: string, v: string): void;
   remove(k: string): void;
+  /** Runs `fn(text)` when another window of loopy saves this child's key `k`. */
+  watch(k: string, fn: (text: string) => void): void;
 }
 
 interface LoopyKid {

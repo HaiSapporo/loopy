@@ -238,8 +238,22 @@ document.documentElement.classList.add("loopy-building");
   Loopy.store = {
     get: function (k) { try { return localStorage.getItem(pre(data.on) + k); } catch (e) { return null; } },
     set: function (k, v) { if (switching) return; try { localStorage.setItem(pre(data.on) + k, String(v)); } catch (e) {} kept(); },
-    remove: function (k) { if (switching) return; try { localStorage.removeItem(pre(data.on) + k); } catch (e) {} kept(); }
+    remove: function (k) { if (switching) return; try { localStorage.removeItem(pre(data.on) + k); } catch (e) {} kept(); },
+    // fn(text) runs when another window of loopy (a game and the home page, the home screen app and a browser
+    // tab) saves this child's key k. A part that keeps its numbers in memory takes them in there, so its next
+    // save builds on what the other window wrote and never writes an older copy over it.
+    watch: function (k, fn) { (watchers[k] = watchers[k] || []).push(fn); }
   };
+  var watchers = {};
+  window.addEventListener("storage", function (e) {
+    if (switching || !e.key || typeof e.newValue !== "string") return;
+    // The children changed in another window (a child added, renamed or switched): start this page afresh, with
+    // nothing saved from now on, so an old list of children never replaces the new one.
+    if (e.key === KEY) { switching = true; location.reload(); return; }
+    var p = pre(data.on);
+    if (e.key.indexOf(p) !== 0) return;
+    (watchers[e.key.slice(p.length)] || []).forEach(function (fn) { try { fn(e.newValue); } catch (x) {} });
+  });
 
   function find(id) { return data.list.filter(function (k) { return k.id === id; })[0]; }
   function copy(k) { return { id: k.id, name: k.name, pic: k.pic }; }
@@ -569,11 +583,12 @@ document.documentElement.classList.add("loopy-building");
     try { window.dispatchEvent(new CustomEvent("loopy:kept")); } catch (e) {}
   }
 
+  // null when the quick copy can't be read all the way through.
   function local() {
     var out = {};
     try {
       for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (own(k)) out[k] = localStorage.getItem(k); }
-    } catch (e) {}
+    } catch (e) { return null; }
     return out;
   }
   // Writes the whole quick copy to IndexedDB in one go, so the two always match.
@@ -581,7 +596,11 @@ document.documentElement.classList.add("loopy-building");
     timer = null;
     if (!db || !ready) return;
     try {
-      var all = local(), tx = db.transaction(STORE, "readwrite"), st = tx.objectStore(STORE);
+      var all = local();
+      // A quick copy that can't be read, or has lost the list of children, never replaces the safe copy: the
+      // safe copy is what brings everything back (see restore).
+      if (!all || !all["loopy.kids"]) return;
+      var tx = db.transaction(STORE, "readwrite"), st = tx.objectStore(STORE);
       st.clear();
       Object.keys(all).forEach(function (k) { st.put(all[k], k); });
     } catch (e) {}
@@ -1090,6 +1109,16 @@ document.documentElement.classList.add("loopy-building");
   }
   try { data = clean(JSON.parse(window.Loopy.store.get(KEY))); } catch (e) {}
   function save() { window.Loopy.store.set(KEY, JSON.stringify(data)); }
+  // Another window earned stars: take its numbers in, and keep the higher one of anything both know.
+  window.Loopy.store.watch(KEY, function (text) {
+    var got = clean(JSON.parse(text)), mine = data;
+    got.stars = Math.max(got.stars, mine.stars);
+    GAMES.forEach(function (g) { if (mine.best[g] > (got.best[g] || 0)) got.best[g] = mine.best[g]; });
+    mine.played.forEach(function (g) { if (got.played.indexOf(g) === -1) got.played.push(g); });
+    got.brave = got.brave || mine.brave;
+    data = got;
+    updateChips();
+  });
 
   var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -1507,6 +1536,8 @@ document.documentElement.classList.add("loopy-building");
   }
   var data = clean(null);
   try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) {}
+  // Another window finished Today's 10: take its day in.
+  Loopy.store.watch(KEY, function (text) { var got = clean(JSON.parse(text)); got.best = Math.max(got.best, data.best); data = got; });
 
   // A day as "2026-10-15" in local time. offset: days from today, e.g. -1 for yesterday.
   Loopy.dayKey = dayKey;
@@ -1584,6 +1615,8 @@ document.documentElement.classList.add("loopy-building");
   var data = clean(null);
   try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) {}
   function save() { Loopy.store.set(KEY, JSON.stringify(data)); }
+  // Another window logged answers: take its log in, so the next answer here adds to it.
+  Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); });
 
   Loopy.log = {
     MAX_WRONG: MAX_WRONG, clean: clean, // used by Loopy.backup
@@ -1752,6 +1785,7 @@ document.documentElement.classList.add("loopy-building");
   var data = {};
   try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) {}
   function save() { Loopy.store.set(KEY, JSON.stringify(data)); }
+  Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); render(); });
 
   function render() {
     var box = document.getElementById("last5");
@@ -2055,6 +2089,11 @@ Loopy.nextButton = function (btn, answered) {
   // The game is the page's folder, e.g. "plus-minus" for math/plus-minus/.
   var game = location.pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop() || "";
   var bubble = null, target = null, fadeTimer = null, words = "";
+  // Another window saw a game's hint: keep its list too.
+  Loopy.store.watch(KEY, function (text) {
+    var got = JSON.parse(text);
+    if (Array.isArray(got)) seen = got.filter(function (g) { return typeof g === "string" && NAME.test(g) && seen.indexOf(g) === -1; }).concat(seen).slice(-40);
+  });
 
   function hide() {
     if (bubble) bubble.remove();
