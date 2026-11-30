@@ -9,10 +9,10 @@ workers_dev = true
 # Pages that may read and write. A comma-separated list of origins.
 ORIGINS = "https://amalrajvinoth.github.io"
 # Sign in with Google (sync/auth.js). The client id is not secret, but it must be here: a var set only in the
-# dashboard is overwritten by the next deploy. Fill it in when the Google client is made. The client secret is the
+# dashboard is overwritten by the next deploy. The client secret is the
 # Worker secret GOOGLE_CLIENT_SECRET (Cloudflare dashboard, never in this repo). With either missing the button
 # comes back as "not ready yet" and nothing else changes.
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "628296594169-4ol1q8opmrfvo1jj33fji7ch5hipql19.apps.googleusercontent.com"
 # Pages a sign-in may return to: a comma-separated list, each exactly as the page's address. The first one is
 # where a refused or too-busy sign-in goes.
 HOMES = "https://amalrajvinoth.github.io/loopy/"
