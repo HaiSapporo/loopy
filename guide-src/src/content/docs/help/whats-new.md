@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 30 November 2026
+
+- **Keep your family code with your Google account, if you want to.** A signed-in grown-up can tick **Keep our family code with my account** in ⚙ Settings. Then a new device that signs in asks once and joins your Family sync with one tap. It is off until you tick it. loopy's server can then open your family copy, so tick it only if that is fine. Untick to delete it at once.
+
 ## 28 November 2026
 
 - **Grown-ups can sign in with Google, if they want to.** In ⚙ Settings, under **For grown-ups**, tick the box and tap **Sign in with Google**. You go to Google's own page and come back, loopy keeps your email, your language, when you first and last signed in and Google's number for you (and the family link, only if you tick it). **Sign out** and **Delete my account** are in the same place. Playing, stars and Family sync work as before, and typing an email without signing in still works.

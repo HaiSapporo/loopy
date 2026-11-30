@@ -14,7 +14,7 @@ Yes. There are no ads, no sign-up to play and nothing to buy.
 
 ## Does loopy collect data about my child?
 
-No. Children never need an account. There are no ads, no tracking and no analytics. Stars and settings stay in this browser on this device. Even the fonts come from the loopy site. The one exception is [Family sync](/loopy/guide/stars/family-sync/), if a grown-up turns it on. Its copy is locked on your device first, so the server can't read it. A grown-up can also leave their own email under **Grown-ups**, or sign in with Google; nothing about the child is in it. The server counts how many families use Family sync and how many grown-ups left an email. Those counts are posted on GitHub every Monday. Counts only, never who. See [Is it safe?](/loopy/guide/start/is-it-safe/) and the [privacy note](/loopy/privacy/).
+No. Children never need an account. There are no ads, no tracking and no analytics. Stars and settings stay in this browser on this device. Even the fonts come from the loopy site. The one exception is [Family sync](/loopy/guide/stars/family-sync/), if a grown-up turns it on. Its copy is locked on your device first, so the server can't read it, unless a signed-in grown-up chooses to keep the family code with their account (off by default). A grown-up can also leave their own email under **Grown-ups**, or sign in with Google; nothing about the child is in it. The server counts how many families use Family sync and how many grown-ups left an email. Those counts are posted on GitHub every Monday. Counts only, never who. See [Is it safe?](/loopy/guide/start/is-it-safe/) and the [privacy note](/loopy/privacy/).
 
 ## Which ages is loopy for?
 

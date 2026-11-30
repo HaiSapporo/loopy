@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WxkT35pFXJc5e8drjacMFzrD75b+xKGyGbFHRdCowHg='; style-src 'self' 'sha256-olYoP2mR0NfLDx+glfNKuSoXykKP4pif/dOBDaMXg2c='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nfJbqBo7bdLjV/0nX0A78cCDNSCYlmi9NzdWjA40Buc='; style-src 'self' 'sha256-olYoP2mR0NfLDx+glfNKuSoXykKP4pif/dOBDaMXg2c='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -64,7 +64,7 @@ th { color: var(--ink); }
     <div class="controls"><div id="theme-picker"></div><div id="lang-picker"></div></div>
   </div>
   <h1 data-t="pvTitleShort">Privacy note</h1>
-  <p class="muted" data-t="pvLead">This page is for grown-ups. It says in plain words what loopy keeps, where, for how long, and how to delete it. Last changed: 29 November 2026.</p>
+  <p class="muted" data-t="pvLead">This page is for grown-ups. It says in plain words what loopy keeps, where, for how long, and how to delete it. Last changed: 30 November 2026.</p>
 
   <section aria-labelledby="who-title">
     <h2 id="who-title" data-t="whoTitle">Who makes loopy</h2>
@@ -80,7 +80,7 @@ th { color: var(--ink); }
   <section aria-labelledby="sync-title">
     <h2 id="sync-title" data-t="syncTitle">Family sync</h2>
     <p data-t="syncText1">Off until a grown-up taps Turn on in ⚙ Settings on the home page. Then a copy of the stars goes to loopy's sync server, so your other devices can get it.</p>
-    <p data-t="syncText2">The copy is locked on your device first, with a key made from your family code. The server keeps only the locked copy, a random family id, the time of the last save and two fingerprints. It cannot read names, stars or anything else, and it never gets the family code. It keeps no addresses and no logs. A copy nobody has saved for 400 days is deleted. Turn off everywhere deletes it right away.</p>
+    <p data-t="syncText2">The copy is locked on your device first, with a key made from your family code. The server keeps only the locked copy, a random family id, the time of the last save and two fingerprints. It cannot read names, stars or anything else, and it never gets the family code, unless a signed-in grown-up chooses to keep the family code with their account (see Keeping the family code, below). It keeps no addresses and no logs. A copy nobody has saved for 400 days is deleted. Turn off everywhere deletes it right away.</p>
   </section>
 
   <section aria-labelledby="touch-title">
@@ -105,8 +105,9 @@ th { color: var(--ink); }
       <tr><th data-t="gGoogle">Google's part</th><td data-t="gdGoogle">When you tap the button, your browser leaves loopy and opens Google's own sign-in page. You choose your Google account there. Google sees that you are signing in to loopy, as on any website. Then your browser comes back to loopy. loopy's pages never load anything from Google. Behind the scenes, loopy's server asks Google only who you are. Google's rules for your Google account are on Google's own pages.</td></tr>
       <tr><th data-t="gWhere">Where</th><td data-t="gdWhere">In the same small database on Cloudflare, in the European Union, as the typed email. The sign-in runs on loopy's sync server.</td></tr>
       <tr><th data-t="gLong">How long</th><td data-t="gdLong">Until you delete your account, or 2 years after you last signed in. Then it is deleted by itself. The sign-in key on a device runs out after 90 days.</td></tr>
+      <tr><th data-t="gKeep">Keeping the family code</th><td data-t="gdKeep">Only if you tick "Keep our family code with my account" (off until you do, and only while you are signed in and Family sync is on). Then your family code is kept with your account, so a new device that signs in can join your Family sync with one tap, after it asks you. The code is locked with a key that loopy's server holds. That means loopy's server can open it, and with it your family copy, with your children's names and stars. So can anyone who can deploy loopy's server. A signed-in device can get the code back only in the 10 minutes after it signed in. Untick the box to delete it at once. Sign out keeps it, so your other devices still work. Delete my account, Turn off everywhere, a family copy that expires and an account that expires delete it too.</td></tr>
       <tr><th data-t="gCookie">A short cookie</th><td data-t="gdCookie">While you sign in, loopy's server sets one small cookie for 10 minutes at most. It makes sure the way back from Google belongs to the person who started. It is removed when you are back, and it is used for nothing else. The server also checks that you started from loopy's own page: a link sent to you from somewhere else is refused. A browser or add-on that hides where you came from blocks Sign in with Google; leaving your email by typing it still works.</td></tr>
-      <tr><th data-t="gDelete">How to delete it</th><td data-t="gdDelete">Tap Delete my account twice, in the same place in Settings. It deletes your account, your sign-ins and the typed email with the same address, at once. Sign out only ends the sign-in on this device. Stars and the family code stay. If you can no longer get in, ask on the Help page under Ask a question, and it is deleted by hand.</td></tr>
+      <tr><th data-t="gDelete">How to delete it</th><td data-t="gdDelete">Tap Delete my account twice, in the same place in Settings. It deletes your account, your sign-ins and the typed email with the same address, at once. Sign out only ends the sign-in on this device. Stars and the family code stay, and so does a family code you chose to keep with your account (untick the box, or Delete my account, to remove it). If you can no longer get in, ask on the Help page under Ask a question, and it is deleted by hand.</td></tr>
       <tr><th data-t="gBasis">Why loopy may keep it</th><td data-t="gdBasis">Because you agreed, by ticking the box and tapping Sign in with Google. You can take that back at any time with Delete my account.</td></tr>
     </table>
   </section>
@@ -132,7 +133,7 @@ Loopy.addStrings({
     pvTitleShort: "Privacy note",
     backHelp: "Help and feedback",
     guideSafe: "Is it safe? (the guide)",
-    pvLead: "This page is for grown-ups. It says in plain words what loopy keeps, where, for how long, and how to delete it. Last changed: 29 November 2026.",
+    pvLead: "This page is for grown-ups. It says in plain words what loopy keeps, where, for how long, and how to delete it. Last changed: 30 November 2026.",
     whoTitle: "Who makes loopy",
     whoText: "loopy is made by one parent in Germany, for their own child and for any child. It is free, open source and has no company behind it. To ask anything about your data, open the Help page and use Ask a question. It opens a form on GitHub; you do not need to give your child's name there.",
     deviceTitle: "On your device: nothing is sent",
@@ -140,7 +141,7 @@ Loopy.addStrings({
     deviceText2: "Children never need an account. There are no ads, no tracking and no analytics. loopy's pages load no outside code, and even the fonts are stored on the loopy site. While a child plays, your browser talks only to loopy. The optional sign-in for grown-ups is the one time a browser goes to Google's own page; loopy's pages still load nothing from Google. A child's name is plain text, at most 12 letters, and is never sent anywhere.",
     syncTitle: "Family sync",
     syncText1: "Off until a grown-up taps Turn on in ⚙ Settings on the home page. Then a copy of the stars goes to loopy's sync server, so your other devices can get it.",
-    syncText2: "The copy is locked on your device first, with a key made from your family code. The server keeps only the locked copy, a random family id, the time of the last save and two fingerprints. It cannot read names, stars or anything else, and it never gets the family code. It keeps no addresses and no logs. A copy nobody has saved for 400 days is deleted. Turn off everywhere deletes it right away.",
+    syncText2: "The copy is locked on your device first, with a key made from your family code. The server keeps only the locked copy, a random family id, the time of the last save and two fingerprints. It cannot read names, stars or anything else, and it never gets the family code, unless a signed-in grown-up chooses to keep the family code with their account (see Keeping the family code, below). It keeps no addresses and no logs. A copy nobody has saved for 400 days is deleted. Turn off everywhere deletes it right away.",
     touchTitle: "Leave your email, without signing in",
     touchText1: "In ⚙ Settings on the home page, a grown-up can leave an email under Grown-ups, without signing in. Nothing is sent until you tap Save. It is for grown-ups only. loopy never asks a child for anything.",
     thWhat: "What is kept",
@@ -167,6 +168,8 @@ Loopy.addStrings({
     gdWhere: "In the same small database on Cloudflare, in the European Union, as the typed email. The sign-in runs on loopy's sync server.",
     gLong: "How long",
     gdLong: "Until you delete your account, or 2 years after you last signed in. Then it is deleted by itself. The sign-in key on a device runs out after 90 days.",
+    gKeep: "Keeping the family code",
+    gdKeep: "Only if you tick \"Keep our family code with my account\" (off until you do, and only while you are signed in and Family sync is on). Then your family code is kept with your account, so a new device that signs in can join your Family sync with one tap, after it asks you. The code is locked with a key that loopy's server holds. That means loopy's server can open it, and with it your family copy, with your children's names and stars. So can anyone who can deploy loopy's server. A signed-in device can get the code back only in the 10 minutes after it signed in. Untick the box to delete it at once. Sign out keeps it, so your other devices still work. Delete my account, Turn off everywhere, a family copy that expires and an account that expires delete it too.",
     gCookie: "A short cookie",
     gdCookie: "While you sign in, loopy's server sets one small cookie for 10 minutes at most. It makes sure the way back from Google belongs to the person who started. It is removed when you are back, and it is used for nothing else. The server also checks that you started from loopy's own page: a link sent to you from somewhere else is refused. A browser or add-on that hides where you came from blocks Sign in with Google; leaving your email by typing it still works.",
     gDelete: "How to delete it",
@@ -182,7 +185,7 @@ Loopy.addStrings({
   },
   de: {
     pvTitle: "Datenschutzhinweis · loopy", pvTitleShort: "Datenschutzhinweis", backHelp: "Hilfe und Feedback", guideSafe: "Ist es sicher? (die Anleitung)",
-    pvLead: "Diese Seite ist für Erwachsene. Sie sagt in einfachen Worten, was loopy speichert, wo, wie lange, und wie du es löschst. Zuletzt geändert: 29. November 2026.",
+    pvLead: "Diese Seite ist für Erwachsene. Sie sagt in einfachen Worten, was loopy speichert, wo, wie lange, und wie du es löschst. Zuletzt geändert: 30. November 2026.",
     whoTitle: "Wer loopy macht",
     whoText: "loopy macht ein Elternteil in Deutschland, für das eigene Kind und für jedes Kind. Es ist kostenlos, Open Source, und keine Firma steht dahinter. Fragen zu deinen Daten stellst du auf der Hilfe-Seite unter Frage stellen. Das öffnet ein Formular auf GitHub; den Namen deines Kindes musst du dort nicht nennen.",
     deviceTitle: "Auf deinem Gerät: nichts wird gesendet",
@@ -190,7 +193,7 @@ Loopy.addStrings({
     deviceText2: "Kinder brauchen nie ein Konto. Es gibt keine Werbung, kein Tracking und keine Analyse. Die Seiten von loopy laden keinen fremden Code, und sogar die Schriften liegen auf der loopy-Seite. Beim Spielen spricht dein Browser nur mit loopy. Die freiwillige Anmeldung für Erwachsene ist die einzige Stelle, an der ein Browser zu Googles eigener Seite geht; die Seiten von loopy laden trotzdem nichts von Google. Der Name eines Kindes ist reiner Text, höchstens 12 Zeichen, und wird nie gesendet.",
     syncTitle: "Familien-Sync",
     syncText1: "Aus, bis ein Erwachsener in ⚙ Einstellungen auf der Startseite auf Einschalten tippt. Dann geht eine Kopie der Sterne an loopys Sync-Server, damit eure anderen Geräte sie holen können.",
-    syncText2: "Die Kopie wird vorher auf deinem Gerät verschlossen, mit einem Schlüssel aus eurem Familien-Code. Der Server behält nur die verschlossene Kopie, eine zufällige Familien-Nummer, die Zeit der letzten Speicherung und zwei Prüfsummen. Er kann weder Namen noch Sterne noch sonst etwas lesen, und er bekommt den Familien-Code nie. Er speichert keine Adressen und keine Protokolle. Eine Kopie, die 400 Tage lang niemand gespeichert hat, wird gelöscht. Überall ausschalten löscht sie sofort.",
+    syncText2: "Die Kopie wird vorher auf deinem Gerät verschlossen, mit einem Schlüssel aus eurem Familien-Code. Der Server behält nur die verschlossene Kopie, eine zufällige Familien-Nummer, die Zeit der letzten Speicherung und zwei Prüfsummen. Er kann weder Namen noch Sterne noch sonst etwas lesen, und er bekommt den Familien-Code nie, außer ein angemeldeter Erwachsener entscheidet, den Familien-Code bei seinem Konto zu speichern (siehe Familien-Code speichern, weiter unten). Er speichert keine Adressen und keine Protokolle. Eine Kopie, die 400 Tage lang niemand gespeichert hat, wird gelöscht. Überall ausschalten löscht sie sofort.",
     touchTitle: "E-Mail ohne Anmeldung hinterlassen",
     touchText1: "In ⚙ Einstellungen auf der Startseite kann ein Erwachsener unter Für Erwachsene eine E-Mail ohne Anmeldung hinterlassen. Nichts wird gesendet, bis du auf Speichern tippst. Das ist nur für Erwachsene. loopy fragt ein Kind nie nach irgendetwas.",
     thWhat: "Was gespeichert wird", tdWhat: "Deine E-Mail, die Sprache, in der du loopy nutzt (Deutsch oder Englisch), und die Zeit, zu der du gespeichert hast. Sonst nichts: kein Name, keine Adresse, nichts über dein Kind. Eines kannst du dazugeben: Ist der Familien-Sync an und du kreuzt Meine E-Mail auch mit unserem Familien-Sync verknüpfen an, wird deine Familien-Nummer neben der E-Mail gespeichert. Das ist die Zufallsnummer, unter der eure verschlossene Familien-Kopie liegt. So sieht der Macher von loopy, welche Familien-Kopie zu deiner E-Mail gehört, zum Beispiel um zu helfen, wenn der Sync hakt. Die Kopie bleibt verschlossen, der Server kann Sterne und Namen weiter nicht lesen. Ohne das Kreuz wird keine Familien-Nummer gespeichert.",
@@ -211,10 +214,12 @@ Loopy.addStrings({
     gdWhere: "In derselben kleinen Datenbank bei Cloudflare, in der Europäischen Union, wie die getippte E-Mail. Die Anmeldung läuft auf loopys Sync-Server.",
     gLong: "Wie lange",
     gdLong: "Bis du dein Konto löschst, oder 2 Jahre nach deiner letzten Anmeldung. Dann wird es von selbst gelöscht. Der Anmelde-Schlüssel auf einem Gerät läuft nach 90 Tagen ab.",
+    gKeep: "Familien-Code speichern",
+    gdKeep: "Nur wenn du \"Unseren Familien-Code bei meinem Konto speichern\" ankreuzt (aus, bis du es tust, und nur solange du angemeldet bist und der Familien-Sync an ist). Dann wird euer Familien-Code bei deinem Konto gespeichert, damit ein neues Gerät, das sich anmeldet, mit einem Tipp eurem Familien-Sync beitreten kann, nachdem es dich gefragt hat. Der Code wird mit einem Schlüssel verschlossen, den loopys Server hält. Das heißt: Der Server von loopy kann ihn öffnen, und damit eure Familien-Kopie, mit den Namen und Sternen eurer Kinder. Das kann auch jeder, der den Server von loopy bereitstellen darf. Ein angemeldetes Gerät bekommt den Code nur in den 10 Minuten nach der Anmeldung zurück. Nimm das Häkchen weg, um ihn sofort zu löschen. Abmelden behält ihn, damit eure anderen Geräte weiter gehen. Mein Konto löschen, Überall ausschalten, eine ablaufende Familien-Kopie und ein ablaufendes Konto löschen ihn auch.",
     gCookie: "Ein kurzes Cookie",
     gdCookie: "Während du dich anmeldest, setzt loopys Server ein kleines Cookie für höchstens 10 Minuten. Es sorgt dafür, dass der Weg zurück von Google zu der Person gehört, die angefangen hat. Es wird entfernt, wenn du zurück bist, und für nichts anderes benutzt. Der Server prüft auch, dass du auf loopys eigener Seite angefangen hast: Ein Link, der dir von woanders geschickt wird, wird abgelehnt. Ein Browser oder Zusatz, der versteckt, woher du kommst, blockiert Mit Google anmelden; die E-Mail einzutippen geht weiterhin.",
     gDelete: "So löschst du es",
-    gdDelete: "Tippe in den Einstellungen an derselben Stelle zweimal auf Mein Konto löschen. Das löscht sofort dein Konto, deine Anmeldungen und die getippte E-Mail mit derselben Adresse. Abmelden beendet nur die Anmeldung auf diesem Gerät. Sterne und Familien-Code bleiben. Kommst du nicht mehr hinein, frag auf der Hilfe-Seite unter Frage stellen, dann wird es von Hand gelöscht.",
+    gdDelete: "Tippe in den Einstellungen an derselben Stelle zweimal auf Mein Konto löschen. Das löscht sofort dein Konto, deine Anmeldungen und die getippte E-Mail mit derselben Adresse. Abmelden beendet nur die Anmeldung auf diesem Gerät. Sterne und Familien-Code bleiben, und auch ein Familien-Code, den du bei deinem Konto gespeichert hast (nimm das Häkchen weg oder lösche dein Konto, um ihn zu entfernen). Kommst du nicht mehr hinein, frag auf der Hilfe-Seite unter Frage stellen, dann wird es von Hand gelöscht.",
     gBasis: "Warum loopy es behalten darf",
     gdBasis: "Weil du zugestimmt hast, mit dem Kästchen und Mit Google anmelden. Du kannst das jederzeit mit Mein Konto löschen zurücknehmen.",
     countsTitle: "Zählen, ohne Namen",

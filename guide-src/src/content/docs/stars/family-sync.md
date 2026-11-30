@@ -70,16 +70,26 @@ On its own, it never loads the page while a child is tapping, while a box or Set
 ## Is it safe?
 
 - Everything is **locked on your device** before it is sent. Only devices with your family code can open it.
-- The server keeps only the locked copy. It **can't read** names, stars or anything else. It never gets the family code.
-- **No account**, no email, no password.
+- The server keeps only the locked copy. It **can't read** names, stars or anything else. It never gets the family code, unless you choose to keep it with your account (see below).
+- **No account**, no email, no password. Signing in with Google is optional and only needed for the keep tick below.
 - A family copy that nobody has saved for 400 days is deleted.
 
 Keep the family code private, like a house key. Anyone with the code can join your family.
 
+## Keep the family code with your account (optional)
+
+A grown-up who is signed in with Google can tick **Keep our family code with my account** in ⚙ Settings, under **For grown-ups**. It shows only while Family sync is on, and it is off until you tick it.
+
+- A new device that signs in with Google asks once: **Join your family's sync?** Tap **Join** and it joins with the kept code. Tap **Not now** and nothing happens. It never joins without a tap.
+- A device that is already in another family is never asked and never switched.
+- **loopy's server can then open your family copy**, with your children's names and stars, because it holds the key to the kept code. So can anyone who can run loopy's server. Only tick it if you are happy with that.
+- A device can get the code only in the 10 minutes after it signed in. If that time has passed, sign out and sign in again.
+- **Untick** deletes the code from the server at once. **Sign out** keeps it, so your other devices still work. **Delete my account**, **Turn off everywhere**, a family copy that expires and an account that expires delete it too.
+
 ## Turn it off
 
 - **Turn off** stops sync on this device. The other devices go on syncing.
-- **Turn off everywhere** (tap twice) deletes the family copy on the server. Every device stops syncing.
+- **Turn off everywhere** (tap twice) deletes the family copy on the server, and the kept code if there is one. Every device stops syncing.
 
 Either way, the stars on each device stay.
 

@@ -70,16 +70,26 @@ Von selbst lädt es die Seite nie neu, während ein Kind tippt, während ein Fel
 ## Ist das sicher?
 
 - Alles wird **auf deinem Gerät verschlossen**, bevor es gesendet wird. Nur Geräte mit eurem Familien-Code können es öffnen.
-- Der Server hat nur die verschlossene Kopie. Er **kann nichts lesen**: keine Namen, keine Sterne, nichts. Den Familien-Code bekommt er nie.
-- **Kein Konto**, keine E-Mail, kein Passwort.
+- Der Server hat nur die verschlossene Kopie. Er **kann nichts lesen**: keine Namen, keine Sterne, nichts. Den Familien-Code bekommt er nie, außer du speicherst ihn bei deinem Konto (siehe unten).
+- **Kein Konto**, keine E-Mail, kein Passwort. Die Anmeldung mit Google ist freiwillig und nur für das Häkchen unten nötig.
 - Eine Familien-Kopie, die 400 Tage niemand gespeichert hat, wird gelöscht.
 
 Halte den Familien-Code geheim, wie einen Hausschlüssel. Wer den Code hat, kann eurer Familie beitreten.
 
+## Familien-Code bei deinem Konto speichern (freiwillig)
+
+Ein Erwachsener, der mit Google angemeldet ist, kann in ⚙ Einstellungen unter **Für Erwachsene** **Unseren Familien-Code bei meinem Konto speichern** ankreuzen. Das Kästchen gibt es nur, solange der Familien-Sync an ist, und es ist aus, bis du es ankreuzt.
+
+- Ein neues Gerät, das sich mit Google anmeldet, fragt einmal: **Dem Familien-Sync beitreten?** Tippe auf **Beitreten**, dann tritt es mit dem gespeicherten Code bei. Bei **Nicht jetzt** passiert nichts. Es tritt nie ohne Tipp bei.
+- Ein Gerät, das schon in einer anderen Familie ist, wird nie gefragt und nie gewechselt.
+- **Der Server von loopy kann dann eure Familien-Kopie öffnen**, mit den Namen und Sternen eurer Kinder, weil er den Schlüssel zum gespeicherten Code hat. Das kann auch jeder, der den Server von loopy betreiben darf. Kreuze es nur an, wenn das für dich in Ordnung ist.
+- Ein Gerät bekommt den Code nur in den 10 Minuten nach der Anmeldung. Ist die Zeit um, melde dich ab und wieder an.
+- **Häkchen wegnehmen** löscht den Code sofort vom Server. **Abmelden** behält ihn, damit eure anderen Geräte weiter gehen. **Mein Konto löschen**, **Überall ausschalten**, eine ablaufende Familien-Kopie und ein ablaufendes Konto löschen ihn auch.
+
 ## Ausschalten
 
 - **Ausschalten** beendet den Sync auf diesem Gerät. Die anderen Geräte gleichen weiter ab.
-- **Überall ausschalten** (zweimal tippen) löscht die Familien-Kopie auf dem Server. Alle Geräte hören auf abzugleichen.
+- **Überall ausschalten** (zweimal tippen) löscht die Familien-Kopie auf dem Server, und den gespeicherten Code, falls es einen gibt. Alle Geräte hören auf abzugleichen.
 
 So oder so bleiben die Sterne auf jedem Gerät.
 

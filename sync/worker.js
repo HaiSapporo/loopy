@@ -2,7 +2,9 @@
 //
 // The copy is locked (AES-GCM) on the family's devices with their family code before it is sent.
 // This server never sees the code, names, stars or answers: only a random family id, a locked
-// blob of text, its hash and the time. See sync/README.md.
+// blob of text, its hash and the time, unless a signed-in grown-up ticks "Keep our family code with my account"
+// (off by default, sync/auth.js): then the Worker keeps the code sealed under its KEEP_KEY and CAN open the copy.
+// See sync/README.md.
 //
 //   GET  /f/<id>?e=<hash>   the copy: 200 { e, b }, 204 when the copy's hash is still <hash>, 404 when none
 //   POST /f/<id>?e=<hash>   body { k: write key, b: locked copy }: save it, if the copy here still has
