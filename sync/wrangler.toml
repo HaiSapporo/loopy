@@ -12,6 +12,9 @@ ORIGINS = "https://amalrajvinoth.github.io"
 # dashboard is overwritten by the next deploy. The client secret is the
 # Worker secret GOOGLE_CLIENT_SECRET (Cloudflare dashboard, never in this repo). With either missing the button
 # comes back as "not ready yet" and nothing else changes.
+# "Keep our family code with my account" (issue #378) needs the Worker secret KEEP_KEY: 32 random bytes, base64
+# (openssl rand -base64 32), set in the Cloudflare dashboard, never in this repo. Without it the tick stays hidden
+# and nothing is kept. Changing it makes kept codes fail to open: they are deleted and the grown-up ticks again.
 GOOGLE_CLIENT_ID = "628296594169-4ol1q8opmrfvo1jj33fji7ch5hipql19.apps.googleusercontent.com"
 # Pages a sign-in may return to: a comma-separated list, each exactly as the page's address. The first one is
 # where a refused or too-busy sign-in goes.

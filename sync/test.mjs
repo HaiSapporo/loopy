@@ -314,7 +314,7 @@ ok(!JSON.stringify([...db.accounts, ...db.identities, ...db.states]).match(/fake
 ok((await sess("short")).n === 400 && (await sess(newV())).n === 404, "session: a bad v is 400, a wrong v is 404");
 const got = await sess(f.v);
 ok(got.n === 200 && /^[A-Za-z0-9_-]{43}$/.test(got.j.s) && got.j.p === "google" && got.j.m === "grownup@example.com" && got.j.f === null && typeof got.j.t === "number"
-  && Object.keys(got.j).join() === "p,s,m,t,f", "session: the right v gives 200 with a 43-character token (" + Object.keys(got.j || {}).join() + ")");
+  && Object.keys(got.j).join() === "p,s,m,t,f,k,kp", "session: the right v gives 200 with a 43-character token (" + Object.keys(got.j || {}).join() + ")");
 ok(got.h.get("Cache-Control") === "no-store" && got.h.get("Referrer-Policy") === "no-referrer", "session: no-store and no referrer");
 ok(db.sessions.size === 1 && !JSON.stringify([...db.sessions]).includes(got.j.s) && db.sessions.has(await sha("loopy-session:" + got.j.s)), "session: the server keeps only the token's hash");
 ok((await sess(f.v)).n === 404 && db.sessions.size === 1, "session: the second time it is 404, no replay");
@@ -449,7 +449,7 @@ db.states.clear();
 
 // /auth/me, link, unlink, out
 r = await ac("/auth/me", { s: S1 });
-ok(r.n === 200 && r.j.m === "new.mail@example.com" && r.j.f === null && r.j.p === "google" && Object.keys(r.j).join() === "p,m,t,f", "me: with a session gives the account");
+ok(r.n === 200 && r.j.m === "new.mail@example.com" && r.j.f === null && r.j.p === "google" && Object.keys(r.j).join() === "p,m,t,f,k,kp", "me: with a session gives the account");
 ok((await ac("/auth/me", { s: "short" })).n === 400 && (await ac("/auth/me", { s: newV() })).n === 401, "me: a bad session is 400, an unknown one 401");
 ok((await ac("/auth/me", { s: S1, f: ID, w: OTHER })).n === 403 && db.accounts.get(acct).f === null, "me: linking with the wrong write key: 403");
 ok((await ac("/auth/me", { s: S1, f: ID })).n === 400 && (await ac("/auth/me", { s: S1, f: "nope", w: KEY })).n === 400, "me: a link without the write key or with a bad id: 400");
@@ -497,6 +497,97 @@ ok(!db.grownups.has("parent@example.com") && db.rows.has(ID), "delete: the Stay 
 ok((await ac("/auth/me", { s: parent2.j.s })).n === 401, "delete: the other device's session is 401 now");
 ok(db.accounts.size === 3 && [...db.accounts.values()].every(a => a.m !== "parent@example.com"), "delete: other accounts are untouched");
 
+// Keep the family code with an account (issue #378): sealed under the Worker secret KEEP_KEY, a fake key here.
+{
+  const KEEPKEY = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))));
+  const kenv = { ...aenv, KEEP_KEY: KEEPKEY };
+  const CODE = "7K2M-QX9D-4HPT-W3RA";
+  const SESSION = 90 * 86400000;
+  const login = async (sub, mail, e = kenv) => {
+    const g = await begin({ env: e });
+    give(() => claims(g.nonce, { sub, email: mail }));
+    await back(g, { env: e });
+    const x = await ac("/auth/session", { v: g.v }, e);
+    return { s: x.j.s, id: [...db.accounts].find(([, a]) => a.m === mail)[0], first: x };
+  };
+  const keep = (s, o, e = kenv) => ac("/auth/keep", { s, ...o }, e);
+  const mk = () => call("POST", `/f/${ID}`, { k: KEY, b: copy(8) });
+  if (!db.rows.has(ID)) await mk();
+  const A = await login("k-1", "keep1@example.com");
+  ok(A.first.j.k === null && A.first.j.kp === 1, "keep: a new session says nothing is kept and keeping is on");
+  ok((await keep(newV(), { f: ID, w: KEY, c: CODE })).n === 401 && (await keep("short", { c: "" })).n === 400, "keep: an unknown session is 401, a bad one 400");
+  // without KEEP_KEY: off
+  ok((await keep(A.s, { f: ID, w: KEY, c: CODE }, aenv)).n === 503 && db.kept.size === 0, "keep: without KEEP_KEY it answers 503 and stores nothing");
+  const noKey = await ac("/auth/me", { s: A.s }, aenv);
+  ok(noKey.j.k === null && noKey.j.kp === 0, "me: without KEEP_KEY keeping is off (kp 0)");
+  for (const bad of ["x".repeat(43).slice(1), "0000"]) ok((await keep(A.s, { f: ID, w: KEY, c: bad })).n === 400, "keep: a bad code is 400 (" + bad.slice(0, 4) + ")");
+  ok((await keep(A.s, { f: "nope", w: KEY, c: CODE })).n === 400 && (await keep(A.s, { f: ID, c: CODE })).n === 400 && (await keep(A.s, { f: ID, w: KEY })).n === 400, "keep: a bad family id, no write key or no code is 400");
+  ok((await keep(A.s, { f: ID, w: OTHER, c: CODE })).n === 403 && (await keep(A.s, { f: "00000000000000000000000000000000", w: KEY, c: CODE })).n === 403 && db.kept.size === 0, "keep: the wrong write key, or a family that is not there, is 403 and stores nothing");
+  r = await keep(A.s, { f: ID, w: KEY, c: CODE });
+  ok(r.n === 200 && r.j.k === ID && db.kept.size === 1, "keep: with the family's write key it is kept");
+  const x1 = db.kept.get(A.id).x;
+  ok(/^1\.[\w-]+\.[\w-]+$/.test(x1) && !x1.includes(CODE) && !x1.includes("7K2M") && !JSON.stringify([...db.kept]).includes(CODE), "keep: the stored text is sealed and does not hold the code");
+  await keep(A.s, { f: ID, w: KEY, c: CODE });
+  ok(db.kept.size === 1 && db.kept.get(A.id).x !== x1, "keep: one row per account, and a new seal each time");
+  const meK = await ac("/auth/me", { s: A.s }, kenv);
+  ok(meK.j.k === ID && meK.j.kp === 1 && !JSON.stringify(meK.j).includes("7K2M"), "me: gives the kept family id and never the code");
+  // /auth/code
+  r = await ac("/auth/code", { s: A.s }, kenv);
+  ok(r.n === 200 && r.j.c === CODE && r.j.f === ID && r.h.get("Cache-Control") === "no-store", "code: a fresh session gets the kept code (never cached)");
+  ok((await ac("/auth/code", { s: newV() }, kenv)).n === 401 && (await ac("/auth/code", { s: A.s }, aenv)).n === 503, "code: an unknown session is 401, no KEEP_KEY is 503");
+  const hA = await sha("loopy-session:" + A.s);
+  db.sessions.get(hA).e = Date.now() + SESSION - 11 * 60000;
+  ok((await ac("/auth/code", { s: A.s }, kenv)).n === 403 && db.kept.has(A.id), "code: a session older than 10 minutes gets 403 and the row stays");
+  db.sessions.get(hA).e = Date.now() + SESSION - 5 * 60000;
+  ok((await ac("/auth/code", { s: A.s }, kenv)).n === 200, "code: a session 5 minutes old still works");
+  // a row moved to another account does not open
+  const B = await login("k-2", "keep2@example.com");
+  ok((await ac("/auth/code", { s: B.s }, kenv)).n === 404, "code: nothing kept is 404");
+  db.kept.set(B.id, { ...db.kept.get(A.id) });
+  ok((await ac("/auth/code", { s: B.s }, kenv)).n === 404 && !db.kept.has(B.id) && db.kept.has(A.id), "code: a row moved to another account is 404 and is deleted");
+  // another KEEP_KEY: old rows do not open and are deleted
+  const otherKey = { ...aenv, KEEP_KEY: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))) };
+  ok((await ac("/auth/code", { s: A.s }, otherKey)).n === 404 && !db.kept.has(A.id), "code: a changed KEEP_KEY gives 404 and the row is deleted");
+  ok((await ac("/auth/code", { s: A.s }, { ...aenv, KEEP_KEY: "short" })).n === 503, "code: a KEEP_KEY that is not 32 bytes counts as off (503)");
+  // family gone: the copy was deleted
+  await keep(A.s, { f: ID, w: KEY, c: CODE });
+  const famRow = db.rows.get(ID); db.rows.delete(ID);
+  ok((await ac("/auth/code", { s: A.s }, kenv)).n === 404 && !db.kept.has(A.id), "code: when the family copy is gone it is 404 and the row is deleted");
+  db.rows.set(ID, famRow);
+  // Sign out keeps the code, so another device still gets it; untick deletes it (also without KEEP_KEY)
+  await keep(A.s, { f: ID, w: KEY, c: CODE });
+  ok((await ac("/auth/out", { s: A.s }, kenv)).n === 200 && db.kept.has(A.id), "sign out: ends the session and KEEPS the code");
+  const A2 = await login("k-1", "keep1@example.com");
+  r = await ac("/auth/code", { s: A2.s }, kenv);
+  ok(r.n === 200 && r.j.c === CODE, "sign out: signing in again gets the code");
+  ok((await keep(A2.s, { c: "" }, aenv)).n === 200 && !db.kept.has(A.id), "untick: deletes the row, even without KEEP_KEY");
+  // Delete my account
+  await keep(A2.s, { f: ID, w: KEY, c: CODE });
+  ok((await ac("/auth/delete", { s: A2.s }, kenv)).n === 200 && db.kept.size === 0, "delete my account: the kept code goes too");
+  // Turn off everywhere
+  const C = await login("k-3", "keep3@example.com");
+  await keep(C.s, { f: ID, w: KEY, c: CODE });
+  ok((await call("POST", `/f/${ID}?del=1`, { k: OTHER })).n === 403 && db.kept.size === 1, "turn off everywhere: the wrong key deletes nothing");
+  ok((await call("POST", `/f/${ID}?del=1`, { k: KEY })).n === 200 && db.kept.size === 0, "turn off everywhere: the kept code goes with the family copy");
+  await mk();
+  // The family copy expires
+  await keep(C.s, { f: ID, w: KEY, c: CODE });
+  db.rows.get(ID).t = Date.now() - 401 * 86400000;
+  await worker.scheduled({}, kenv);
+  ok(!db.rows.has(ID) && db.kept.size === 0, "the nightly job deletes the kept code when the family copy expires");
+  await mk();
+  // The account expires, and a row with no account is swept
+  await keep(C.s, { f: ID, w: KEY, c: CODE });
+  db.accounts.get(C.id).t = Date.now() - 731 * 86400000;
+  db.kept.set("nobody", { f: ID, x: "1.a.b", t: 1 });
+  await worker.scheduled({}, kenv);
+  ok(!db.accounts.has(C.id) && db.kept.size === 0, "the nightly job deletes the kept code of an old account, and rows with no account");
+  for (const [h, x] of [...db.sessions]) if (x.a === C.id || x.a === B.id) db.sessions.delete(h);
+  for (const [k, x] of [...db.identities]) if (x.a === C.id || x.a === B.id) db.identities.delete(k);
+  db.accounts.delete(B.id);
+  db.states.clear();
+}
+
 // Nightly job
 db.states.clear();
 f = await begin();
@@ -510,30 +601,33 @@ ok(!db.accounts.has(oldId) && ![...db.identities.values()].some(x => x.a === old
 ok(db.accounts.size === 2, "the daily job keeps newer accounts");
 
 // Caps
-// A big night stays within the free plan's query allowance: 1000 old copies and 250 old accounts are set-based, in chunks.
+// A big night stays within the free plan's query allowance: 693 old copies and 250 old accounts are set-based, in chunks.
 {
-  const keep = { families: new Map(db.rows), accounts: new Map(db.accounts), identities: new Map(db.identities), sessions: new Map(db.sessions) };
-  for (const m of [db.rows, db.accounts, db.identities, db.sessions]) m.clear();
+  const keep = { families: new Map(db.rows), accounts: new Map(db.accounts), identities: new Map(db.identities), sessions: new Map(db.sessions), kept: new Map(db.kept) };
+  for (const m of [db.rows, db.accounts, db.identities, db.sessions, db.kept]) m.clear();
   const old = Date.now() - 800 * 86400000;
-  for (let i = 0; i < 1050; i++) {
+  for (let i = 0; i < 750; i++) {
     const fid = i.toString(16).padStart(32, "0");
     db.rows.set(fid, { k: "k", e: "e", b: "b", t: old });
     if (i >= 250) continue;
     db.accounts.set("old" + i, { m: "o" + i + "@example.com", l: "en", f: fid, c: 1, t: old });
     db.identities.set("google|o" + i, { a: "old" + i, t: old });
     db.sessions.set("s" + i, { a: "old" + i, e: Date.now() + 1000 });
+    db.kept.set("old" + i, { f: fid, x: "1.a.b", t: old });
   }
   db.accounts.set("young", { m: "young@example.com", l: "en", f: "ffffffffffffffffffffffffffffffff", c: 1, t: Date.now() });
   db.identities.set("google|young", { a: "young", t: 1 });
+  db.kept.set("young", { f: "ffffffffffffffffffffffffffffffff", x: "1.a.b", t: 1 });
   db.sessions.set("sy", { a: "young", e: Date.now() + 3600000 });   // an hour, so it stays live however slow the run
   let queries = 0, maxBound = 0;
   const counted = { prepare: q => { queries++; const p = db.prepare(q); return { bind: (...a) => { maxBound = Math.max(maxBound, a.length); p.bind(...a); return p; } }; }, batch: async l => { return db.batch(l); } };
   await worker.scheduled({}, { ...aenv, DB: counted, GROWNUPS: counted });
-  ok(db.rows.size === 50 && db.accounts.size === 1 && db.identities.size === 1 && db.sessions.size === 1 && db.accounts.has("young"), "a big night: 1000 of 1050 old copies (the rest wait for the next night) and 250 old accounts go, with their identities and sessions; a young account stays");
+  ok(db.rows.size === 57 && db.accounts.size === 1 && db.identities.size === 1 && db.sessions.size === 1 && db.accounts.has("young"), "a big night: 693 of 750 old copies (the rest wait for the next night) and 250 old accounts go, with their identities and sessions; a young account stays");
+  ok(db.kept.size === 1 && db.kept.has("young"), "a big night: kept codes of old copies and old accounts go, a young account's stays");
   ok(db.accounts.get("young").f === "ffffffffffffffffffffffffffffffff", "a big night: an account's link to a copy that is not expiring is kept");
   ok(queries <= 50, "a big night uses " + queries + " queries (at most 50)");
   ok(maxBound <= 100, "a big night binds at most " + maxBound + " values per statement (at most 100)");
-  for (const [m, o] of [[db.rows, keep.families], [db.accounts, keep.accounts], [db.identities, keep.identities], [db.sessions, keep.sessions]]) { m.clear(); for (const [k, v] of o) m.set(k, v); }
+  for (const [m, o] of [[db.rows, keep.families], [db.accounts, keep.accounts], [db.identities, keep.identities], [db.sessions, keep.sessions], [db.kept, keep.kept]]) { m.clear(); for (const [k, v] of o) m.set(k, v); }
 }
 
 // There is no cap on waiting sign-ins (a start is limited per address and a row expires after 10 minutes);

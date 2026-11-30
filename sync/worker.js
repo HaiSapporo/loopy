@@ -121,6 +121,7 @@ export default {
       if (env.GROWNUPS) {
         await env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f = ?").bind(id).run();
         await env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f = ?").bind(id).run();
+        await env.GROWNUPS.prepare("DELETE FROM kept WHERE f = ?").bind(id).run();   // a family code kept with an account (issue #378)
       }
       await db.prepare("DELETE FROM families WHERE id = ? AND k = ?").bind(id, k).run();
       return send(200, {});
@@ -157,8 +158,8 @@ export default {
     const cut = now - KEEP_DAYS * 86400000;
     // An email linked to a copy that expires would keep pointing at it: drop those links first, then delete the
     // copies. Set-based, up to 99 ids per statement (D1 allows 100 bound values), all in one batch per database, so a night stays at most
-    // 45 of the free plan's 50 queries. At most 1000 copies a night; the rest go the next night.
-    const old = await env.DB.prepare("SELECT id FROM families WHERE t < ? LIMIT 1000").bind(cut).all();
+    // about 42 of the free plan's 50 queries. At most 693 copies a night; the rest go the next night.
+    const old = await env.DB.prepare("SELECT id FROM families WHERE t < ? LIMIT 693").bind(cut).all();
     const ids = (old.results || []).map(r => r.id);
     const chunks = [];
     for (let i = 0; i < ids.length; i += 99) chunks.push(ids.slice(i, i + 99));
@@ -166,7 +167,8 @@ export default {
     if (env.GROWNUPS && chunks.length) {
       await env.GROWNUPS.batch(chunks.flatMap(c => [
         env.GROWNUPS.prepare("UPDATE grownups SET f = NULL WHERE f IN " + marks(c)).bind(...c),
-        env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f IN " + marks(c)).bind(...c)
+        env.GROWNUPS.prepare("UPDATE accounts SET f = NULL WHERE f IN " + marks(c)).bind(...c),
+        env.GROWNUPS.prepare("DELETE FROM kept WHERE f IN " + marks(c)).bind(...c)
       ]));
     }
     // The age is checked again in the delete, so a copy written since the list was read stays. 99 ids and the age
