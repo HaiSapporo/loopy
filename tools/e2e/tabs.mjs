@@ -41,6 +41,8 @@ const GAME = "math/plus-minus/";
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
 ctx.setDefaultTimeout(5000);
 const errors = [];
+// Registered before loopy.js, so a window can hold back the news of another window's save (window.__hold).
+await ctx.addInitScript(() => window.addEventListener("storage", e => { if (window.__hold) e.stopImmediatePropagation(); }, true));
 await ctx.addInitScript(() => {
   if (localStorage.getItem("loopy.kids")) return;
   localStorage.setItem("loopy.kids", JSON.stringify({ on: 1, next: 2, list: [{ id: 1, name: "Dio", pic: "\u{1F430}" }] }));
@@ -84,11 +86,20 @@ check(JSON.stringify(log) === "[5,0]", "the answer log counts 5 right");
 await A.waitForTimeout(200);
 check((await shown(A)) === 5 && (await shown(B)) === 5, "both windows show 5 stars");
 
+console.log("1b. Both windows answer right before either hears of the other (the messages are held back)");
+for (const w of [A, B]) await w.evaluate(() => { window.__hold = true; });
+await right(A);
+check((await shown(B)) === 5, "window B has not heard of it yet");
+await right(B);
+const both = await A.evaluate(() => JSON.parse(localStorage.getItem("loopy.kid.1.loopy.rewards")).stars);
+check(both === 7, `7 stars are saved after one star in each window (not ${both})`);
+for (const w of [A, B]) await w.evaluate(() => { window.__hold = false; });
+
 console.log("2. A child added in window A: window B starts afresh");
 await Promise.all([B.waitForEvent("load"), A.evaluate(() => { Loopy.kids.create("Max", "\u{1F98A}"); })]);
 await B.waitForTimeout(300);
 check((await B.evaluate(() => Loopy.kids.list().length)) === 2, "window B lists both children");
-check((await shown(B)) === 5, "window B still shows Dio's 5 stars");
+check((await shown(B)) === 7, "window B still shows Dio's 7 stars");
 
 check(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join("; ") : ""));
 await ctx.close();

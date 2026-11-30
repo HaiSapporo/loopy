@@ -386,7 +386,7 @@ jobs:
   # A job that was skipped because the change does not need it counts as passed.
   all:
     name: All checks
-    needs: [changes, checks, accessibility, play, retry, pictures, lighthouse, guide]
+    needs: [changes, checks, accessibility, play, fit, retry, pictures, lighthouse, guide]
     if: always()
     runs-on: ubuntu-latest
     steps:

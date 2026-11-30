@@ -1110,7 +1110,7 @@ document.documentElement.classList.add("loopy-building");
   try { data = clean(JSON.parse(window.Loopy.store.get(KEY))); } catch (e) {}
   function save() { window.Loopy.store.set(KEY, JSON.stringify(data)); }
   // Another window earned stars: take its numbers in, and keep the higher one of anything both know.
-  window.Loopy.store.watch(KEY, function (text) {
+  function take(text) {
     var got = clean(JSON.parse(text)), mine = data;
     got.stars = Math.max(got.stars, mine.stars);
     GAMES.forEach(function (g) { if (mine.best[g] > (got.best[g] || 0)) got.best[g] = mine.best[g]; });
@@ -1118,7 +1118,8 @@ document.documentElement.classList.add("loopy-building");
     got.brave = got.brave || mine.brave;
     data = got;
     updateChips();
-  });
+  }
+  window.Loopy.store.watch(KEY, take);
 
   var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -1312,6 +1313,8 @@ document.documentElement.classList.add("loopy-building");
       if (Loopy.retry) Loopy.retry.fixed(game);
       if (Loopy.recent) Loopy.recent.add(game, true);
       if (Loopy.log) Loopy.log.add(game, true, kind ? { k: kind } : null);
+      // Read what is saved first: another window may have saved a star whose message has not arrived yet.
+      try { var now = window.Loopy.store.get(KEY); if (now) take(now); } catch (e) { /* keep this window's numbers */ }
       var before = badgeFor(data.stars), had = EXTRA.map(hasExtra);
       data.stars++;
       if (streak <= 1) cheeredBest[game] = false;
@@ -1626,6 +1629,8 @@ document.documentElement.classList.add("loopy-building");
     // { k } for a right one, so the grown-ups' page can say "7 of 10 right" per kind.
     add: function (game, ok, detail) {
       if (GAMES.indexOf(game) === -1) return;
+      // Read what is saved first: another window's save may be on its way here and must not be written over.
+      try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) { /* keep this window's log */ }
       var today = Loopy.dayKey(0), row = data.days[today] = data.days[today] || {};
       var c = row[game] = row[game] || [0, 0];
       c[ok ? 0 : 1] = whole(c[ok ? 0 : 1] + 1);
@@ -1806,6 +1811,7 @@ document.documentElement.classList.add("loopy-building");
     get: function (game) { return (data[game] || []).slice(); },
     add: function (game, ok) {
       if (GAMES.indexOf(game) === -1) return;
+      try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) { /* keep this window's list */ }
       data[game] = (data[game] || []).concat(ok ? 1 : 0).slice(-KEEP);
       save(); render();
     },
