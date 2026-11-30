@@ -32,7 +32,7 @@ Money is written the way your language writes it: "€3.75" in English, "3,75 �
 | 7 | Count it all: 3 to 6 notes and coins up to 10, like €5 + €1 + 50c + 2c |
 | 8 | Easy change: pay with 5 or 10, the price in tens of cents, like €4.60 |
 | 9 | Change: pay with 5 or 10, any price, like €6.37 |
-| 10 and up | Pay with 20 or 50, any price from 1 up, like €13.45 paid with €50 |
+| 10 and up | Pay with 20 or 50, any price from 1 up that leaves 10 or more in change, like €13.45 paid with €50 (the answer has four boxes, like €36.55) |
 
 ## Last 5
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MSE6R/Ja5JDoYkGRs04Fyeh3/mRKVgq9uarqB+YEx1o='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-bjMELR2ilEwC0lfsSyC8yLHpsS+6Tj7sD9+j2Dtz7RA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-3g1AoLMs4khCIB009XwQJD/FZCUuAi12GF/3h0uEX7w='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Wfdz850c8Y5XkhahxLz8myemgji8e8OxhcUUv2q46Qs='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-bjMELR2ilEwC0lfsSyC8yLHpsS+6Tj7sD9+j2Dtz7RA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-3g1AoLMs4khCIB009XwQJD/FZCUuAi12GF/3h0uEX7w='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -317,6 +317,7 @@ Loopy.addStrings({
     shW_aeLess: "It is {d}°. That is less than a right angle, 90°.",
     shW_aeRight: "It is 90°, a right angle: a square corner.",
     shW_aeMore: "It is {d}°. That is more than a right angle, 90°, but less than a straight line, 180°.",
+    shW_aeStraight: "It is {d}°. That is a straight line.",
     shW_aeReflex: "It is {d}°. That is more than a straight line, 180°.",
     shW_ac: "Angles on a straight line add up to 180°. 180 − {a} = {b}.",
     shW_aq: "The corner is a right angle, 90°. 90 − {a} = {b}.",
@@ -386,6 +387,7 @@ Loopy.addStrings({
     shW_aeLess: "Es sind {d}°. Das ist weniger als ein rechter Winkel, 90°.",
     shW_aeRight: "Es sind 90°, ein rechter Winkel: eine rechte Ecke.",
     shW_aeMore: "Es sind {d}°. Das ist mehr als ein rechter Winkel, 90°, aber weniger als eine gerade Linie, 180°.",
+    shW_aeStraight: "Es sind {d}°. Das ist eine gerade Linie.",
     shW_aeReflex: "Es sind {d}°. Das ist mehr als eine gerade Linie, 180°.",
     shW_ac: "Winkel an einer geraden Linie ergeben zusammen 180°. 180 − {a} = {b}.",
     shW_aq: "Die Ecke ist ein rechter Winkel, 90°. 90 − {a} = {b}.",
@@ -594,7 +596,7 @@ function build(spec, t, nOpts) {
     case "ae": {
       const d = +shape; if (!(d >= 10 && d <= 350 && d % 10 === 0)) return null;
       numQ(d, [d - 20, d + 20, d - 30, d + 30, d - 40, d + 40, d - 60, d + 60].filter(x => x >= 10 && x <= 350), deg);
-      out.why = t(d < 90 ? "shW_aeLess" : d === 90 ? "shW_aeRight" : d <= 180 ? "shW_aeMore" : "shW_aeReflex", { d: num(d) });
+      out.why = t(d < 90 ? "shW_aeLess" : d === 90 ? "shW_aeRight" : d < 180 ? "shW_aeMore" : d === 180 ? "shW_aeStraight" : "shW_aeReflex", { d: num(d) });
       out.draw = (svg) => drawAngle(svg, d); break;
     }
     case "ac": case "aq": {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hRp5f16vOWGu0HLmu8A9AcdSyn4ToxwyVzBvwSL+bhk='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-DyknVH2qkLuapMKucNR3xQwBRLW1mNXVZGUtDFedX4I=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-K5yNOVobc28u3zvqYCXCeTxJiGVmx62rJ9MHvvXK4ZE='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-md4aTJD1wjDkjoJaGuQiYbTh9hRAuYKX6TV+IdRCRYc='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-DyknVH2qkLuapMKucNR3xQwBRLW1mNXVZGUtDFedX4I=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-K5yNOVobc28u3zvqYCXCeTxJiGVmx62rJ9MHvvXK4ZE='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -263,7 +263,7 @@ Loopy.addStrings({
     npTriple: "Each number is three times the one before. {a} × 3 = {b}.",
     npSquare: "These are the square numbers: 1 × 1, 2 × 2, 3 × 3 and so on. {n} × {n} = {b}.",
     npGrow: "The jumps grow: {jumps}. {a} + {s} = {b}.",
-    npGrowBack: "The jumps shrink: {jumps}. {a} − {s} = {b}.",
+    npGrowBack: "The jumps back get bigger: {jumps}. {a} − {s} = {b}.",
     npTwo: "Two rules take turns: {r1}, then {r2}. {a} {op} {s} = {b}.",
     npDoublePlus: "Double it, then add {k}. {a} × 2 + {k} = {b}.",
     npDoubleMinus: "Double it, then take away {k}. {a} × 2 − {k} = {b}.",
@@ -283,7 +283,7 @@ Loopy.addStrings({
     npTriple: "Jede Zahl ist das Dreifache der Zahl davor. {a} · 3 = {b}.",
     npSquare: "Das sind die Quadratzahlen: 1 · 1, 2 · 2, 3 · 3 und so weiter. {n} · {n} = {b}.",
     npGrow: "Die Sprünge werden größer: {jumps}. {a} + {s} = {b}.",
-    npGrowBack: "Die Sprünge werden kleiner: {jumps}. {a} − {s} = {b}.",
+    npGrowBack: "Die Sprünge zurück werden größer: {jumps}. {a} − {s} = {b}.",
     npTwo: "Zwei Regeln wechseln sich ab: {r1}, dann {r2}. {a} {op} {s} = {b}.",
     npDoublePlus: "Verdoppeln, dann {k} dazu. {a} · 2 + {k} = {b}.",
     npDoubleMinus: "Verdoppeln, dann {k} weg. {a} · 2 − {k} = {b}.",
@@ -397,7 +397,7 @@ Loopy.addStrings({
     // The two steps differ, so the row never stays flat (2, 2, 2, 2).
     if (type === "two") { const s1 = 2 + randInt(7); p = build("two", [1 + randInt(12), s1, pick([1, 2, 3].filter(x => x !== s1))], pick([5, 5, 4, 3])); }
     else if (type === "dplus") p = build("dplus", [1 + randInt(4), 1 + randInt(3)], pick([4, 4, 3]));
-    else if (type === "dminus") p = build("dminus", [2 + randInt(4), 1 + randInt(3)], pick([4, 4, 3]));
+    else if (type === "dminus") { const s0 = 2 + randInt(4); p = build("dminus", [s0, pick([1, 2, 3].filter(x => x !== s0))], pick([4, 4, 3])); } // k = start would give 2, 2, 2, 2
     else if (type === "fib") { const a0 = 1 + randInt(3); p = build("fib", [a0, a0 + randInt(3)], pick([5, 5, 4, 3])); }
     else p = build("sqp", [1 + randInt(4), 1 + randInt(3)], pick([4, 4, 3]));
     return p;
