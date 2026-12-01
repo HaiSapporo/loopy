@@ -1,6 +1,6 @@
 ---
 title: Für Lehrkräfte und Eltern
-description: Eine Seite für Lehrkräfte und den Elternabend: was Kinder üben, Datenschutz in Kürze und wie man anfängt.
+description: Eine Seite für Lehrkräfte und den Elternabend, mit dem, was Kinder üben, dem Datenschutz in Kürze und dem Einstieg.
 sidebar:
   order: 4
 ---
