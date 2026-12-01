@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 1 December 2026
+
+- **A page for teachers and parents.** **For teachers** (at the bottom of the home page, and on Help) shows in German and English what children can practise, how privacy works in short and how to start. Tap **Print this page** for one A4 sheet with the loopy logo and a QR code. The privacy note is now called **Datenschutzerklärung** in German, and says plainly that loopy is a private project, not a business. A few German school words are fixed: Balkendiagramm, "Das Ergebnis ist …" for sums, and "Uhr" on clock times.
+
 ## 30 November 2026
 
 - **Keep your family code with your Google account, if you want to.** A signed-in grown-up can tick **Keep our family code with my account** in ⚙ Settings. Then a new device that signs in asks once and joins your Family sync with one tap. It is off until you tick it. loopy's server can then open your family copy, so tick it only if that is fine. Untick to delete it at once.

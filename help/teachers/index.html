@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SC8th9S1mFtLWDOAQp3HF953lOOTvJs2OGhm1C+GLAI='; style-src 'self' 'sha256-52vF8SQb8GmaVvguk5kyCzSnlig5FavPioT31CFc76E='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="loopy">
+<title data-t="tcTitle">For teachers and parents · loopy</title>
+<meta name="description" content="loopy for teachers and parents: what children practise, privacy in short, how to start. One printable A4 page for a parents' meeting. English and German.">
+<link rel="preload" href="../../fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+:root {
+  --bg: #fff8ec; --card: #ffffff; --ink: #1d2a3f; --muted: #5d6b82; --line: #f0e2c8;
+  --c1: #2457c5; --c2: #e2622b; --c3: #1f8a4c; --c4: #b0359c; --c5: #d9a400; --chip: #fdeccc;
+  --display: "Fredoka", "Lexend", "Segoe UI", Arial, sans-serif;
+  --font: "Lexend", "Lexend Fallback", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: max(16px, var(--safe-top)) calc(40px + var(--safe-bottom));
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.home-link { display: inline-flex; align-items: center; min-height: 40px; color: var(--muted); font-weight: 600; text-decoration: none; }
+.home-link:hover { color: var(--ink); }
+h1 { margin: 0; font-family: var(--display); font-size: clamp(2rem, 8vw, 2.8rem); line-height: 1.1; }
+h2 { margin: 0 0 12px; font-family: var(--display); font-size: 1.5rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+section { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 18px; }
+section p, section li { color: var(--muted); }
+section p + p, section ul, section ol { margin-top: 10px; }
+ul, ol { margin: 0; padding-left: 22px; }
+li + li { margin-top: 6px; }
+section ul + p, section ol + p { margin-top: 10px; }
+b { color: var(--ink); }
+a { color: var(--c1); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.note { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: var(--chip); font-size: 0.95rem; }
+.print-btn { align-self: flex-start; min-height: 44px; padding: 8px 18px; font: inherit; font-weight: 600; color: var(--ink); background: var(--chip); border: 2px solid var(--line); border-radius: 14px; cursor: pointer; }
+.print-only { display: none; }
+/* One A4 page, black on white, with the logo top left and the address with its QR code at the bottom. */
+@media print {
+  /* stylelint-disable-next-line plugin/use-baseline -- every browser prints with @page margins; web-features still lists it as limited */
+  @page { size: A4; margin: 12mm; }
+  /* !important: the theme colours in loopy.css must not reach the paper. */
+  html, html body { background: #fff !important; color: #000 !important; color-scheme: light !important; }
+  body { padding: 0; font-size: 10pt; line-height: 1.35; }
+  .bar, .settings-panel, .print-btn, .screen-only { display: none !important; }
+  .print-only { display: block; }
+  .wrap { max-width: none; gap: 3.5mm; }
+  h1 { font-size: 19pt; }
+  h2 { font-size: 12pt; margin-bottom: 1.5mm; }
+  p, li, b, h1, h2, .muted, section p, section li { color: #000 !important; }
+  section { background: #fff !important; border: 0.3mm solid #000 !important; border-radius: 2mm; padding: 2.5mm 4mm; break-inside: avoid; }
+  section ul, section ol { margin-top: 1.5mm; }
+  li + li { margin-top: 1mm; }
+  section ul + p, section ol + p { margin-top: 2mm; }
+  a { color: #000; text-decoration: none; }
+  .print-head { display: block; }
+  .t-logo { display: block; height: 9mm; width: auto; overflow: visible; margin-bottom: 2mm; color: #000; }
+  .print-foot { display: flex; align-items: center; gap: 5mm; border-top: 0.6mm solid #000; padding-top: 3mm; break-inside: avoid; }
+  .t-qr { width: 26mm; height: 26mm; flex: none; }
+}
+</style>
+<link rel="stylesheet" href="../../loopy.css">
+<script src="../../loopy.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header class="bar">
+    <a class="home-link" href="../../">&larr; loopy</a>
+    <button type="button" id="settings-toggle" aria-controls="settings-panel"></button>
+  </header>
+  <div class="settings-panel" id="settings-panel" hidden>
+    <div class="controls"><div id="theme-picker"></div><div id="lang-picker"></div></div>
+  </div>
+  <div class="print-only print-head" id="print-head"></div>
+  <h1 data-t="tcH1">For teachers and parents</h1>
+  <p class="muted" data-t="tcLead">loopy is a free learning-games site for children in grades 1 to 10, in English and German. This page is for teachers and parents. It prints on one A4 page, for a parents' meeting.</p>
+
+  <section aria-labelledby="do-title">
+    <h2 id="do-title" data-t="tcDoTitle">What children can practise</h2>
+    <ul>
+      <li data-t="tcDo1">Maths: times tables (Times Tables Sprint, Times Table Grid), Box Multiplication, Tens and Ones, Plus and Minus, Make 10.</li>
+      <li data-t="tcDo2">Ways to work a sum, with the school's names: Tens first, Place by place, Giants and dwarfs, To the ten, Help with 10 and Nearly round (Step by Step, Which Way?).</li>
+      <li data-t="tcDo3">Everyday maths: the clock, money and change, measuring, shapes, the calendar, graphs and data.</li>
+      <li data-t="tcDo4">Words: Spelling Quiz and My Words for the week's school words, Sentence Builder, Word Forms, Sound Spell, Read and Answer.</li>
+      <li data-t="tcDo5">Class Test: two grade 3 maths papers in the paper's order, with points and a version to print.</li>
+    </ul>
+    <p data-t="tcDoNote">The games follow what is usually taught in grades 1 to 10. They are not tied to the curriculum (Lehrplan) of one state.</p>
+  </section>
+
+  <section aria-labelledby="pv-title">
+    <h2 id="pv-title" data-t="tcPvTitle">Privacy in short</h2>
+    <ul>
+      <li data-t="tcPv1">Children never need an account. Stars, levels and names stay in the browser, on the device.</li>
+      <li data-t="tcPv2">No ads, no tracking, no analytics. While a child plays, the browser talks only to loopy. Even the fonts are on the loopy site.</li>
+      <li data-t="tcPv3">Family sync, an email and Sign in with Google are only for grown-ups, and only if they switch them on.</li>
+    </ul>
+    <p class="screen-only"><a href="../../privacy/" data-t="tcPvLink">Read the full privacy note</a></p>
+  </section>
+
+  <section aria-labelledby="go-title">
+    <h2 id="go-title" data-t="tcGoTitle">How to start</h2>
+    <ol>
+      <li data-t="tcGo1">Open the address below, or scan the code. On a phone, add loopy to the home screen. It also works without a network.</li>
+      <li data-t="tcGo2">Set the child's age. The games get easier or harder to match. A mistake comes back later as Try again.</li>
+      <li data-t="tcGo3">The grown-ups' page shows what was practised this week and prints a practice sheet.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="who-title">
+    <h2 id="who-title" data-t="tcWhoTitle">Who makes loopy</h2>
+    <p data-t="tcWho">loopy is a private project of one parent in Germany, made for their own child and for any child. It is free and open source, and no company is behind it.</p>
+    <p class="screen-only"><a href="../" data-t="tcAsk">Questions? Help and feedback</a></p>
+  </section>
+
+  <button type="button" class="print-btn" id="print-btn" data-t="tcPrint">Print this page</button>
+
+  <div class="print-only print-foot" id="print-foot">
+    <div id="print-qr"></div>
+    <p><b id="print-url"></b><br><span data-t="tcFoot">Free. No ads. No sign-up.</span></p>
+  </div>
+</main>
+<script>
+Loopy.addStrings({
+  en: {
+    tcTitle: "For teachers and parents · loopy", tcH1: "For teachers and parents",
+    tcLead: "loopy is a free learning-games site for children in grades 1 to 10, in English and German. This page is for teachers and parents. It prints on one A4 page, for a parents' meeting.",
+    tcDoTitle: "What children can practise",
+    tcDo1: "Maths: times tables (Times Tables Sprint, Times Table Grid), Box Multiplication, Tens and Ones, Plus and Minus, Make 10.",
+    tcDo2: "Ways to work a sum, with the school's names: Tens first, Place by place, Giants and dwarfs, To the ten, Help with 10 and Nearly round (Step by Step, Which Way?).",
+    tcDo3: "Everyday maths: the clock, money and change, measuring, shapes, the calendar, graphs and data.",
+    tcDo4: "Words: Spelling Quiz and My Words for the week's school words, Sentence Builder, Word Forms, Sound Spell, Read and Answer.",
+    tcDo5: "Class Test: two grade 3 maths papers in the paper's order, with points and a version to print.",
+    tcDoNote: "The games follow what is usually taught in grades 1 to 10. They are not tied to the curriculum (Lehrplan) of one state.",
+    tcPvTitle: "Privacy in short",
+    tcPv1: "Children never need an account. Stars, levels and names stay in the browser, on the device.",
+    tcPv2: "No ads, no tracking, no analytics. While a child plays, the browser talks only to loopy. Even the fonts are on the loopy site.",
+    tcPv3: "Family sync, an email and Sign in with Google are only for grown-ups, and only if they switch them on.",
+    tcPvLink: "Read the full privacy note",
+    tcGoTitle: "How to start",
+    tcGo1: "Open the address below, or scan the code. On a phone, add loopy to the home screen. It also works without a network.",
+    tcGo2: "Set the child's age. The games get easier or harder to match. A mistake comes back later as Try again.",
+    tcGo3: "The grown-ups' page shows what was practised this week and prints a practice sheet.",
+    tcWhoTitle: "Who makes loopy",
+    tcWho: "loopy is a private project of one parent in Germany, made for their own child and for any child. It is free and open source, and no company is behind it.",
+    tcAsk: "Questions? Help and feedback", tcPrint: "Print this page", tcFoot: "Free. No ads. No sign-up.", tcQrAria: "QR code with the address of loopy"
+  },
+  de: {
+    tcTitle: "Für Lehrkräfte und Eltern · loopy", tcH1: "Für Lehrkräfte und Eltern",
+    tcLead: "loopy ist eine kostenlose Lernspiel-Seite für Kinder der Klassen 1 bis 10, auf Deutsch und Englisch. Diese Seite ist für Lehrkräfte und Eltern. Sie lässt sich auf einer A4-Seite für einen Elternabend ausdrucken.",
+    tcDoTitle: "Was Kinder hier üben können",
+    tcDo1: "Mathe: Einmaleins (Einmaleins-Sprint, Einmaleins-Tabelle), Malkreuz, Zehner und Einer, Plus und Minus, Ergänze bis 10.",
+    tcDo2: "Rechenwege mit den Namen aus der Schule: Schrittweise, Stellenweise, Riesen und Zwerge, Verliebt in den Zehner, Aufgaben mit 10 helfen und Hilfsaufgabe (Schrittweise rechnen, Welcher Weg?).",
+    tcDo3: "Mathe im Alltag: Uhrzeit, Geld und Wechselgeld, Messen, Formen, Kalender, Diagramme und Daten.",
+    tcDo4: "Deutsch: Rechtschreib-Quiz und Meine Wörter für die Übungswörter der Woche, Satzbau, Wortformen, Anlaut und Endlaut, Lesen und Antworten.",
+    tcDo5: "Klassenarbeit: zwei Mathearbeiten der 3. Klasse in der Reihenfolge des Blattes, mit Punkten und zum Ausdrucken.",
+    tcDoNote: "Die Spiele folgen dem, was in den Klassen 1 bis 10 üblich ist. Sie sind an keinen Lehrplan eines Bundeslandes gebunden.",
+    tcPvTitle: "Datenschutz in Kürze",
+    tcPv1: "Kinder brauchen nie ein Konto. Sterne, Stufen und Namen bleiben im Browser auf dem Gerät.",
+    tcPv2: "Keine Werbung, kein Tracking, keine Analyse. Beim Spielen spricht der Browser nur mit loopy. Sogar die Schriften liegen auf der loopy-Seite.",
+    tcPv3: "Familien-Sync, eine E-Mail und die Anmeldung mit Google sind nur für Erwachsene und nur, wenn sie sie einschalten.",
+    tcPvLink: "Die ganze Datenschutzerklärung lesen",
+    tcGoTitle: "So fängt man an",
+    tcGo1: "Öffnen Sie die Adresse unten oder scannen Sie den Code. Auf dem Handy können Sie loopy zum Startbildschirm hinzufügen. Es funktioniert auch ohne Netz.",
+    tcGo2: "Stellen Sie das Alter des Kindes ein. Die Aufgaben passen sich an. Ein Fehler kommt später als „Nochmal versuchen“ wieder.",
+    tcGo3: "Die Seite für Erwachsene zeigt, was diese Woche geübt wurde, und druckt ein Übungsblatt.",
+    tcWhoTitle: "Wer loopy macht",
+    tcWho: "loopy ist ein privates Projekt eines Elternteils in Deutschland, gemacht für das eigene Kind und für jedes Kind. Es ist kostenlos und Open Source, und keine Firma steht dahinter.",
+    tcAsk: "Fragen? Hilfe und Feedback", tcPrint: "Seite drucken", tcFoot: "Kostenlos. Ohne Werbung. Ohne Anmeldung.", tcQrAria: "QR-Code mit der Adresse von loopy"
+  }
+});
+(function () {
+  // The real logo, top left, for the printed page.
+  document.getElementById("print-head").innerHTML = Loopy.logo("t-logo", "tl");
+  document.getElementById("print-btn").addEventListener("click", function () { window.print(); });
+  // The address and its QR code, drawn here (no picture is fetched). They show only on paper.
+  document.getElementById("print-url").textContent = Loopy.root.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  Loopy.load("backup").then(function () {
+    var q = Loopy.backup.qr(Loopy.root, 10);
+    if (!q) return;
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), back = document.createElementNS(ns, "rect"), path = document.createElementNS(ns, "path"), span = q.n + 8;
+    svg.setAttribute("viewBox", "-4 -4 " + span + " " + span);
+    svg.setAttribute("class", "t-qr");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", Loopy.t("tcQrAria"));
+    [["x", -4], ["y", -4], ["width", span], ["height", span], ["fill", "#fff"]].forEach(function (a) { back.setAttribute(a[0], a[1]); });
+    path.setAttribute("d", q.path); path.setAttribute("fill", "#000"); path.setAttribute("shape-rendering", "crispEdges");
+    svg.append(back, path);
+    document.getElementById("print-qr").appendChild(svg);
+  }, function () {});
+})();
+</script>
+</body>
+</html>

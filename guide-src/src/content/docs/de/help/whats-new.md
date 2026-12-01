@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 1. Dezember 2026
+
+- **Eine Seite für Lehrkräfte und Eltern.** **Für Lehrkräfte** (unten auf der Startseite und in der Hilfe) zeigt auf Deutsch und Englisch, was Kinder üben können, wie der Datenschutz in Kürze aussieht und wie man anfängt. Mit **Seite drucken** gibt es eine A4-Seite mit dem loopy-Logo und einem QR-Code. Die Datenschutzerklärung heißt jetzt auch so, und sie sagt klar, dass loopy ein privates Projekt und keine Firma ist. Ein paar Wörter aus der Schule sind korrigiert: Balkendiagramm, „Das Ergebnis ist …“ bei Rechenaufgaben und „Uhr“ bei Uhrzeiten.
+
 ## 30. November 2026
 
 - **Familien-Code bei deinem Google-Konto speichern, wenn du möchtest.** Ein angemeldeter Erwachsener kann in ⚙ Einstellungen **Unseren Familien-Code bei meinem Konto speichern** ankreuzen. Dann fragt ein neues Gerät, das sich anmeldet, einmal und tritt eurem Familien-Sync mit einem Tipp bei. Es ist aus, bis du es ankreuzt. Der Server von loopy kann dann eure Familien-Kopie öffnen, kreuze es also nur an, wenn das in Ordnung ist. Häkchen wegnehmen löscht ihn sofort.

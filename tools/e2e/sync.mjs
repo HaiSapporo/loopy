@@ -714,7 +714,7 @@ const G = await device("G");
 await G.ctx.addInitScript(() => localStorage.setItem("loopy.lang", "de"));
 await startAt(G);
 const deText = await grownText(G.page);
-check("In German the signed-out box is German", /Mit Google anmelden/.test(deText) && /Googles eigene Seite/.test(deText) && /stimme dem Datenschutzhinweis zu\./.test(deText) && /oder E-Mail ohne Anmeldung/.test(deText) && !/Sign in|Optional|privacy note/.test(deText), deText.slice(0, 60));
+check("In German the signed-out box is German", /Mit Google anmelden/.test(deText) && /Googles eigene Seite/.test(deText) && /stimme der Datenschutzerklärung zu\./.test(deText) && /oder E-Mail ohne Anmeldung/.test(deText) && !/Sign in|Optional|privacy note/.test(deText), deText.slice(0, 60));
 await G.page.locator(".touch-agree input").check();
 const gStart = G.page.waitForRequest(r => r.url().startsWith(`https://${HOST}/auth/google/start`));
 await tapGoogle(G);
