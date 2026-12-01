@@ -91,7 +91,7 @@ LOADS = re.compile(r"""["'`]((?:\.\./)+[A-Za-z0-9_./-]+\.(?:js|json|css))["'`]""
 
 def site_pages(root=ROOT):
     """Every page at HEAD as a site path: "" (home), help/, privacy/, progress/, then <subject>/<game>/."""
-    pages = [p for p in ["", "help/", "privacy/", "progress/"] if (root / p / "index.html").is_file()]
+    pages = [p for p in ["", "help/", "help/teachers/", "privacy/", "progress/"] if (root / p / "index.html").is_file()]
     for subject in sorted(d for d in root.iterdir() if d.is_dir() and not NOT_SUBJECTS.match(d.name)):
         pages += [f"{subject.name}/{g.name}/" for g in sorted(subject.iterdir()) if (g / "index.html").is_file()]
     return pages

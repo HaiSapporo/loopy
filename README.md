@@ -91,6 +91,7 @@ In a game, tap **Settings** to change age, language, colors, the reading font, s
 ## Help, feedback and safety
 
 - **How to use loopy:** the [guide](https://amalrajvinoth.github.io/loopy/guide/), with a page for every game.
+- **For teachers and parents:** one page, in German and English, that prints on one A4 sheet with a QR code. See [For teachers](https://amalrajvinoth.github.io/loopy/help/teachers/).
 - **Questions:** see the [FAQ](FAQ.md), also on the site's [Help page](https://amalrajvinoth.github.io/loopy/help/).
 - **Feedback:** report problems, share ideas or ask questions. See [Helping with Loopy](CONTRIBUTING.md).
 - **Security:** please report problems privately. See [SECURITY.md](SECURITY.md).
@@ -136,6 +137,7 @@ The site is plain HTML, CSS and JavaScript. One small build step makes the share
 | `DESIGN.md` | How loopy looks: colors, fonts, buttons, layout and rules. Read it before you change a page |
 | `logo.svg`, `logo-white.svg`, `icon.svg` | The logo (for light and dark backgrounds) and the app icon |
 | `help/index.html` | The Help page: FAQ and feedback links |
+| `help/teachers/index.html` | For teachers and parents: what children practise, privacy in short, how to start; prints on one A4 page with the logo and a QR code (EN + DE) |
 | `privacy/index.html` | The privacy note: what loopy keeps, where, how long, how to delete it (EN + DE) |
 | `progress/index.html` | How it's going: the grown-ups' page. Games log answers with `Loopy.rewards.wrong(game, { q, a, y, k })` |
 | `fonts/` | The Fredoka, Lexend and Atkinson Hyperlegible Next fonts, stored here so no request goes to Google. The `-latin` files are made by the build from `src/fonts/`. Licence: `fonts/OFL.txt` |

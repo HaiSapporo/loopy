@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DbjjLY9DJQlrjpbwV8UinwL5fSIwZXOeaJSSQSaSoeI='; style-src 'self' 'sha256-EChWOe1KQvjS3T7MF+ohTReJUnBXl7s5EUw3T7ZsoQk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5d2mD59eZGmcNzDIy6ffv59S/9uPyghiltp1ZJ9oqOc='; style-src 'self' 'sha256-EChWOe1KQvjS3T7MF+ohTReJUnBXl7s5EUw3T7ZsoQk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -396,7 +396,7 @@ footer p { margin: 0; }
       <a class="foot-btn" href="help/" data-t-aria="helpLink" aria-label="Help and feedback"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.2a2.6 2.6 0 1 1 3.6 2.4c-.7.3-1.1.9-1.1 1.6v.6"/><path d="M12 17.2h.01"/></svg><span data-t="footHelp">Help</span></a>
       <a class="foot-btn" id="guide-link" href="guide/" data-t-aria="guideLink" aria-label="How loopy works: the guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6.5A2.5 2.5 0 0 0 4 20.5 2.5 2.5 0 0 0 6.5 23H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg><span data-t="footGuide">Guide</span></a>
     </nav>
-    <p class="foot-small"><a href="privacy/" data-t="footPrivacy">Privacy note</a></p>
+    <p class="foot-small"><a href="privacy/" data-t="footPrivacy">Privacy note</a> · <a href="help/teachers/" data-t="footTeachers">For teachers</a></p>
   </footer>
 </div>
 <script>
@@ -418,7 +418,7 @@ Loopy.addStrings({
     askOne: "Load {name}'s stars here?", askMany: "Load the stars of {names} here?", askNone: "Load these stars here?",
     askText: "This adds their stars, progress, game levels and where they left off to this device. Nothing here is taken away.",
     askLoad: "Load", askNo: "Not now",
-    pasteCode: "A code from another device", load: "Load", moreSoon: "More games are on the way!", helpLink: "Help and feedback", guideLink: "How loopy works: the guide", progressLink: "For grown-ups: how it's going", footGrown: "Grown-ups", footHelp: "Help", footGuide: "Guide", footPrivacy: "Privacy note",
+    pasteCode: "A code from another device", load: "Load", moreSoon: "More games are on the way!", helpLink: "Help and feedback", guideLink: "How loopy works: the guide", progressLink: "For grown-ups: how it's going", footGrown: "Grown-ups", footHelp: "Help", footGuide: "Guide", footPrivacy: "Privacy note", footTeachers: "For teachers",
     copied: "Copied!", copyByHand: "Select the code and copy it.", badCode: "That code didn't work. Check it was copied in full.",
     toNext: "{n} more stars to the {name} badge. Every right answer earns a star.", toNextOne: "1 more star to the {name} badge. Every right answer earns a star.",
     allBadges: "You have every badge. You're a loopy Master!", earned: "Earned", nStars: "{n} stars",
@@ -483,7 +483,7 @@ Loopy.addStrings({
     askOne: "Die Sterne von {name} hier laden?", askMany: "Die Sterne von {names} hier laden?", askNone: "Diese Sterne hier laden?",
     askText: "Das fügt Sterne, Fortschritt, Stufen in den Spielen und wo aufgehört wurde zu diesem Gerät hinzu. Hier geht nichts verloren.",
     askLoad: "Laden", askNo: "Nicht jetzt",
-    pasteCode: "Ein Code von einem anderen Gerät", load: "Laden", moreSoon: "Bald kommen mehr Spiele!", helpLink: "Hilfe und Feedback", guideLink: "So geht loopy: die Anleitung", progressLink: "Für Erwachsene: so läuft es", footGrown: "Erwachsene", footHelp: "Hilfe", footGuide: "Anleitung", footPrivacy: "Datenschutzhinweis",
+    pasteCode: "Ein Code von einem anderen Gerät", load: "Laden", moreSoon: "Bald kommen mehr Spiele!", helpLink: "Hilfe und Feedback", guideLink: "So geht loopy: die Anleitung", progressLink: "Für Erwachsene: so läuft es", footGrown: "Erwachsene", footHelp: "Hilfe", footGuide: "Anleitung", footPrivacy: "Datenschutzerklärung", footTeachers: "Für Lehrkräfte",
     copied: "Kopiert!", copyByHand: "Markiere den Code und kopiere ihn.", badCode: "Der Code hat nicht geklappt. Prüfe, ob er ganz kopiert wurde.",
     toNext: "Noch {n} Sterne bis zum Abzeichen {name}. Jede richtige Antwort gibt einen Stern.", toNextOne: "Noch 1 Stern bis zum Abzeichen {name}. Jede richtige Antwort gibt einen Stern.",
     allBadges: "Du hast alle Abzeichen. Du bist ein loopy-Meister!", earned: "Geschafft", nStars: "{n} Sterne",

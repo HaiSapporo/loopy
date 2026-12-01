@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-N3n1w+DeuVCFGfGHxOxkKPA98pVSh9RoZuaiYwKARZs='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-UdF0Za+oKIw059Ieos1g7lX17SW1MZlr/PboBPYkuxA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JyLOutdxvI0pGWb0h15N34ED5BLALLFWzSmxazbqGdM='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-UdF0Za+oKIw059Ieos1g7lX17SW1MZlr/PboBPYkuxA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -455,7 +455,7 @@ Loopy.addStrings({
     ctTGiants: "{o} + {b} bleibt unter 10, also ist Riesen und Zwerge leicht.", ctTToten: "{o} + {b} geht über den Zehner, also hilft Verliebt in den Zehner.", ctTHelp: "{b} ist 1 von 10 entfernt, also geht Aufgaben mit 10 helfen schnell.",
     ctTTens: "{b} ist ein voller Zehner, also ist Schrittweise ein Schritt.", ctTRound: "{b} ist fast {r}, also ist die Hilfsaufgabe leicht.", ctTPlace: "{o} + {ob} bleibt unter 10, also ist Stellenweise leicht.",
     ctT1: "Uhr ablesen", ctT2: "Striche und Punkte", ctT3: "Verliebt in den Zehner", ctT4: "Stellenweise rechnen", ctT5: "Riesen und Zwerge", ctT6: "Aufgaben mit 10 helfen",
-    ctT7: "Schrittweise minus", ctT8: "Welcher Weg?", ctT9: "Wie viel Geld?", ctT10: "Reicht das Geld?", ctT11: "Malkreuz", ctT12: "Erst die leichten Aufgaben",
+    ctT7: "Schrittweise subtrahieren", ctT8: "Welcher Weg?", ctT9: "Wie viel Geld?", ctT10: "Reicht das Geld?", ctT11: "Malkreuz", ctT12: "Erst die leichten Aufgaben",
     ctG1: "Wie spät ist es?", ctG2: "Zehner und Einer", ctG3: "Schrittweise rechnen", ctG8: "Welcher Weg?", ctG9: "Reicht das Geld?", ctG11: "Einmaleins-Tabelle",
     ctAskClock: "Wie spät ist es?", ctSubClock: "Wähle die Uhrzeit.", ctItIs: "Es ist {time}.", clockAsk: "Analoguhr mit einer Uhrzeit zum Ablesen",
     ctHourOn: "Der kurze Zeiger zeigt auf die {h}.", ctHourPast: "Der kurze Zeiger ist kurz nach der {h}.", ctHourBetween: "Der kurze Zeiger ist zwischen der {h} und der {n}.", ctHourNear: "Der kurze Zeiger ist fast bei der {n}.", ctOclock: "Der lange Zeiger zeigt auf die 12, also ist es {h} Uhr.", ctMin: "Der lange Zeiger zeigt auf die {n}, das sind {m} Minuten.",
@@ -543,7 +543,8 @@ Loopy.addStrings({
   }
 
   // 1. Read the clock, to 5 minutes, four times to pick from (the same slips as Today's 10).
-  const fmtTime = (h, m) => h + ":" + String(m).padStart(2, "0");
+  // German reads a time as "9:35 Uhr".
+  const fmtTime = (h, m) => h + ":" + String(m).padStart(2, "0") + (Loopy.lang === "de" ? " Uhr" : "");
   const wrapH = (h) => ((h - 1 + 12) % 12) + 1;
   function clockTask(h, m) {
     const seen = new Set([fmtTime(h, m)]), out = [];
