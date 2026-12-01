@@ -31,7 +31,7 @@ On short phones the number line is left out, so the steps and the number pad kee
 | 3 | 8 | Up to 100 with carrying: 47 + 25 and 83 − 36 |
 | 4 | 9 | Up to 1,000 in three steps: 347 + 225 is + 200, + 20, + 5 |
 | 5 | 10 | Up to 1,000 with carrying |
-| 6 | 11 and up | Up to 10,000: 4,347 + 225 |
+| 6 | 11 and up | Up to 100,000: 43,470 + 2,251 |
 
 Ages 6 and under start with adding only. From 7 it is adding and taking away mixed.
 
@@ -50,7 +50,7 @@ Tap **Settings** to choose:
   - **Place by place:** tens with tens, ones with ones, then put them together: 40 + 20 = 60, 7 + 5 = 12, 60 + 12 = 72. For sums up to 100. In German books: "Stellenweise addieren".
   - **Nearly round:** for numbers close to a ten or a hundred: 47 + 29 is 47 + 30 = 77, then 77 − 1 = 76. In German books: "Hilfsaufgabe".
   - **To the ten:** a one-digit number that crosses the ten: 57 + 6 is 57 + 3 = 60, then 60 + 3 = 63. Taking away: 63 − 6 is 63 − 3 = 60, then 60 − 3 = 57. In German books this is "verliebt in den Zehner". For sums up to 100.
-  - **Help with 10:** the second number is 8, 9, 11 or 12, so 10 does the work: 35 − 9 is 35 − 10 = 25, then 25 + 1 = 26. In German books: "Aufgaben mit 10 helfen". For sums up to 100.
+  - **Help with 10:** the second number is 9 or 11, so 10 does the work: 35 − 9 is 35 − 10 = 25, then 25 + 1 = 26. In German books: "Aufgaben mit 10 helfen". For sums up to 100.
   - **Giants and dwarfs:** a one-digit number that stays inside the ten. The dwarf does the ones, the giant keeps the tens. 32 + 4 is 2 + 4 = 6, then 32 + 4 = 36. Taking away: 38 − 5 is 8 − 5 = 3, then 38 − 5 = 33. In German books: "Riesen und Zwerge". For sums up to 100. No number line, because nothing jumps.
   - Level 1 (over the ten) has its own way: first make 10, then the rest.
 - **Split first:** Off (the split is shown, the default) or On. When it is on, the child first picks the right split of the second number from three chips, like "20 + 5", "2 + 5" or "2 + 50". Then come the steps. Three pills at the top show where you are: Split, Steps, Answer. It works with Tens first.

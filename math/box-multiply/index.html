@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ByTglhC/uqJ39X/XyPi9GBOWTW+GajUXBfjmV6gbZdQ='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-87zjEkVsrzwPoAbSDoN/ZnW0StRKiyidSvqU1E5sMok=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-/+SNdVCrzG/ooleFrbRN0kaSq7M7xJixN2mgJHbzqzY='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FmkmJI8LPRDareoXWAxUhx95yJWcT9UpCQDn8klcznA='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-87zjEkVsrzwPoAbSDoN/ZnW0StRKiyidSvqU1E5sMok=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-/+SNdVCrzG/ooleFrbRN0kaSq7M7xJixN2mgJHbzqzY='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -262,7 +262,7 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
     <div>
       <p class="seg-label" id="lv-label" data-t="bmLevel">Level</p>
       <div class="seg six" role="group" aria-labelledby="lv-label" id="lv-seg">
-        <button type="button" id="lv-0" data-lv="0" data-t="bmLv0">Two digits × 2 to 5</button>
+        <button type="button" id="lv-0" data-lv="0" data-t="bmLv0">Two digits × 2 or 5</button>
         <button type="button" id="lv-1" data-lv="1" data-t="bmLv1">Two digits × one digit</button>
         <button type="button" id="lv-2" data-lv="2" data-t="bmLv2">Three digits × one digit</button>
         <button type="button" id="lv-3" data-lv="3" data-t="bmLv3">Two digits × two digits</button>
@@ -306,7 +306,7 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
 Loopy.addStrings({
   en: {
     bmName: "Box Multiplication", bmLevel: "Level", bmMode: "How to play", bmSteps: "Steps: fill every box", bmQuick: "Quick: one box is empty",
-    bmLv0: "Two digits × 2 to 5", bmLv1: "Two digits × one digit", bmLv2: "Three digits × one digit",
+    bmLv0: "Two digits × 2 or 5", bmLv1: "Two digits × one digit", bmLv2: "Three digits × one digit",
     bmLv3: "Two digits × two digits", bmLv4: "Three digits × two digits", bmLv5: "Decimals",
     bmTotal: "Total", bmDotAria: "Decimal point", bmGrid: "Boxes for {s}",
     bmSay: "What is {a} times {b}?",
@@ -323,7 +323,7 @@ Loopy.addStrings({
   },
   de: {
     bmName: "Malkreuz", bmLevel: "Stufe", bmMode: "Spielart", bmSteps: "Schritte: jedes Kästchen", bmQuick: "Schnell: ein Kästchen fehlt",
-    bmLv0: "Zweistellig · 2 bis 5", bmLv1: "Zweistellig · einstellig", bmLv2: "Dreistellig · einstellig",
+    bmLv0: "Zweistellig · 2 oder 5", bmLv1: "Zweistellig · einstellig", bmLv2: "Dreistellig · einstellig",
     bmLv3: "Zweistellig · zweistellig", bmLv4: "Dreistellig · zweistellig", bmLv5: "Kommazahlen",
     bmTotal: "Gesamt", bmDotAria: "Komma", bmGrid: "Kästchen für {s}",
     bmSay: "Was ist {a} mal {b}?",
@@ -345,7 +345,7 @@ const t = Loopy.t;
 // The levels, easiest first. Each says how to make the two numbers. a is counted in tenths on the decimals level
 // (scale 10), so 23 there means 2.3; every other number is a whole number. No digit is ever 0, so every box is used.
 const LEVELS = [
-  { kind: "small", scale: 1, a: () => 10 * randInt(1, 4) + digit(), b: () => randInt(2, 5) },
+  { kind: "small", scale: 1, a: () => 10 * randInt(1, 2) + randInt(1, 5), b: () => 2 + 3 * randInt(0, 1) },
   { kind: "one", scale: 1, a: () => 10 * digit() + digit(), b: () => randInt(2, 9) },
   { kind: "three", scale: 1, a: () => 100 * digit() + 10 * digit() + digit(), b: () => randInt(2, 9) },
   { kind: "two", scale: 1, a: () => 10 * digit() + digit(), b: () => 10 * digit() + digit() },

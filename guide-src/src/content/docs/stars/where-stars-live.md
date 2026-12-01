@@ -17,6 +17,8 @@ loopy saves everything twice:
 
 If the small store is cleared but the big one still has the copy, loopy brings it back and loads the page once more. If a browser blocks the big store (some private windows do), loopy works from the small one alone.
 
+Two windows of loopy can be open at once, for example a game and the home page. They share the same stars: when one window saves, the other takes the new numbers in, so one never writes over the other. If the list of children changes in one window, the other starts afresh.
+
 Once a child has stars, loopy asks the browser to keep them for good. Then the browser does not clear them when the device runs low on space. loopy asks only once per device.
 
 ## What is saved, and for whom

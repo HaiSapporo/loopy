@@ -132,6 +132,28 @@ node tools/e2e/switch.mjs
 
 Two children, Dio and Max, English. Dio gets 3 right in Plus and Minus. The test opens "Who is playing?" from the child chip in the top bar and picks Max. After the reload, Max plays with 0 stars and a fresh score. Dio still has 3 stars, and both children's Carry on cards point to Plus and Minus. Max gets 2 right: Max has 2, Dio still 3, and each child's answer log counts only their own answers. Last, a save started right after a switch must land under neither child, which is the guard in `Loopy.store`. CI runs it with the Try again test.
 
+## Fit test
+
+`fit.mjs` opens every game at the eight sizes of DESIGN.md "Screens" (360 × 640 up to 1920 × 1080), in English and German, and measures the real page:
+
+```sh
+node tools/e2e/fit.mjs                                   # about 25 minutes alone; CI runs four parts at once
+GAME=times-share SIZE=360x640 LANG=de node tools/e2e/fit.mjs   # one game, one size, one language
+SHARD=1/4 node tools/e2e/fit.mjs                         # a quarter of the games
+```
+
+Three states per page. Fresh: the page does not scroll, and nothing a child reads or taps goes past the screen's edge or out of its card. After a wrong answer: the same, with the explanation showing. Settings open: nothing goes past the left or right edge (the page may scroll down there, by design). A text cut by its own box counts too. It came from the goal "no game ever looks broken": a first run over 608 pages found Times and Share (the sum pushed out of a short card by the dots) and Step by Step (the line that says what to do cut off under the number line). The questions are random, so a run may meet a worse question than the last. CI runs it when the play test runs, on the same pages.
+
+## Two windows test
+
+`tabs.mjs` checks that two windows of loopy open on the same child never write over each other's stars:
+
+```sh
+node tools/e2e/tabs.mjs
+```
+
+Window B opens first. Window A earns 3 stars, then window B earns 2. Both windows must show 5, and 5 must be saved, with 5 right answers in the log. Before the fix B wrote its old copy over A's, so 5 right answers saved only 2 stars. Then a child added in window A makes window B start afresh, and B still lists both children. The parts that keep numbers in memory (`Loopy.rewards`, `.daily`, `.log`, `.recent`, the first-time hints) take in what another window saved with `Loopy.store.watch`. CI runs it with the switch test.
+
 ## Levels test
 
 `levels.mjs` checks that levels follow the child, in Make 10 and Times Tables Sprint:

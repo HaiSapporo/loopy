@@ -97,6 +97,11 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Cause: a change to `Loopy.store`, `Loopy.kids.use` (the `switching` guard that drops saves until the reload), the "Who is playing?" sheet (`.kid-switch`, `.kid-list .kid-row`), the child chip in the game bar, `Loopy.last` or `Loopy.log`; or Plus and Minus changed its ids (`top-num`, `bot-num`, `op-sign`, `#pad [data-d]`, `k-go`).
 - Fix: run the test; fix what it names in `src/loopy.js`, never save during a switch. Then `python3 tools/build.py` and `GAME=plus-minus node tools/e2e/play.mjs`. (17 Nov 2026)
 
+## Two windows test fails
+- Looks like: `node tools/e2e/tabs.mjs` fails, or CI "Two windows on one child: stars earned in one are never written over by the other".
+- Cause: a new part that keeps a child's numbers in memory and saves the whole of them (like `Loopy.rewards`) without a `Loopy.store.watch(KEY, ...)` that takes in another window's save; or a change to the `storage` listener in the `Loopy.store` block (the `loopy.kids` reload).
+- Fix: add the watch to the part, merging so a number never goes down. Then `python3 tools/build.py`, `node tools/e2e/tabs.mjs`, `node tools/e2e/switch.mjs`. (30 Nov 2026)
+
 ## First visit test fails
 - Looks like: `node tools/e2e/hello.mjs` fails, or CI "The first visit: the welcome sheet once, the family code row until a code is set".
 - Cause: a change to `src/loopy-hello.js` (the sheet's steps, `dialog.hello`, `#family-row`), the home page's `hello()` hook (it waits for `Loopy.keep.done` and the `loopy:kept` event, and reads `CAME_BY_LINK` before the hash is taken off), `Loopy.kids.edit`, `Loopy.setAge`, the language rule in `src/loopy.js` (German from `navigator.language` only when nothing is saved), or a test that now starts with an empty browser and meets the sheet (set `loopy.hello` to `{"w":1}` in its init script, as `sync.mjs` does).
@@ -212,3 +217,9 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Looks like: `plugins/sync.py --check` prints "Too long" with a `SKILL.md is N bytes (limit 6144)`, `the description is N characters (limit 200)` or `AGENTS.md is N bytes (limit 10240)`.
 - Cause: something was added to a skill or to a `RULES.md` and nothing was taken out. Every session reads AGENTS.md and the descriptions; a skill's body is read whole each time it is used.
 - Fix: replace or shorten what is there. Move detail that is needed only sometimes into a page next to the skill and say in the skill when to read it; move a how-to out of `RULES.md` into the skill, recipe or `tools/check.py` hint that uses it. Never raise the limit; the `LONGER` list in `plugins/sync.py` is only for a skill copied word for word from somewhere else. (22 Nov 2026)
+
+## Fit test: a game is cut off at a size
+- Looks like: `node tools/e2e/fit.mjs` or CI "Every game fits every screen size" names a game, a size, a language and what sticks out ("fresh", "after a wrong answer", "Settings open").
+- Cause: a card whose content is taller than the card (`overflow: hidden` hides the rest): a picture sized from the window, not the card (Times and Share dots), or a block that cannot shrink (Step by Step's number line). The test measures the real page, so it is right unless the page hides the text on purpose (then mark it `hidden`).
+- Fix: `GAME=<id> SIZE=360x640 LANG=de node tools/e2e/fit.mjs`, look at the picture, let the picture give way first (`flex: 0 1 auto; min-height`) or size it from `card.clientHeight`. Never loosen the test. Run again for every size. (30 Nov 2026)
+

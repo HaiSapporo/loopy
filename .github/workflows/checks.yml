@@ -184,6 +184,33 @@ jobs:
           ENGINE: ${{ matrix.engine }}
           PAGES: ${{ needs.changes.outputs.play }}
 
+  # Every game at the eight sizes of DESIGN.md "Screens", in English and German: nothing scrolls and nothing is cut off.
+  # It runs when the play test does, on the same pages, in four parts that run at once (Chromium; the sizes are CSS, not the engine).
+  fit:
+    name: fit test (part ${{ matrix.part }} of ${{ needs.changes.outputs.play == 'all' && 4 || 1 }})
+    needs: changes
+    if: needs.changes.outputs.play != 'none'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.changes.outputs.play == 'all' && '[1, 2, 3, 4]' || '[1]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the checker (exact versions from the lock file, no browser download)
+        run: |
+          mkdir -p "$RUNNER_TEMP/a11y"
+          cp tools/a11y/package.json tools/a11y/package-lock.json "$RUNNER_TEMP/a11y/"
+          npm ci --prefix "$RUNNER_TEMP/a11y" --ignore-scripts --no-audit --no-fund
+      - name: Every game fits every screen size, in English and German
+        run: node tools/e2e/fit.mjs
+        env:
+          A11Y_DEPS: ${{ runner.temp }}/a11y
+          SHARD: ${{ matrix.part }}/${{ needs.changes.outputs.play == 'all' && 4 || 1 }}
+          PAGES: ${{ needs.changes.outputs.play }}
+
   # Try again on the games the change touches, then the other browser tests whose pages or files it touches.
   retry:
     name: Try again test
@@ -223,6 +250,11 @@ jobs:
       - name: "Switching the child mid-game: each child keeps their own stars, log and last game"
         if: contains(fromJSON(needs.changes.outputs.extras), 'switch')
         run: node tools/e2e/switch.mjs
+        env:
+          A11Y_DEPS: ${{ runner.temp }}/a11y
+      - name: "Two windows on one child: stars earned in one are never written over by the other"
+        if: contains(fromJSON(needs.changes.outputs.extras), 'tabs')
+        run: node tools/e2e/tabs.mjs
         env:
           A11Y_DEPS: ${{ runner.temp }}/a11y
       - name: "The first visit: the welcome sheet once, the family code row until a code is set"
@@ -354,7 +386,7 @@ jobs:
   # A job that was skipped because the change does not need it counts as passed.
   all:
     name: All checks
-    needs: [changes, checks, accessibility, play, retry, pictures, lighthouse, guide]
+    needs: [changes, checks, accessibility, play, fit, retry, pictures, lighthouse, guide]
     if: always()
     runs-on: ubuntu-latest
     steps:

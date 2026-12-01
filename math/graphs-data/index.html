@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-U1/rzsiNJIh4LedNUtIi+VwpTr24uiMAoVgaKg8tp4E='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-F6+67cZKj7+Ag9MamzoVH/cUl7twKK+F4HoBgiZ5RRM=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-/jsUJSc1Sah9gRTA8ZdwqeIyrWu0m1GVUF/VsCSr3qI='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5DRXIfQLaeyEeSxh5OCaaL6j+Vn+PwLPPbg1ZXpfFro='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-F6+67cZKj7+Ag9MamzoVH/cUl7twKK+F4HoBgiZ5RRM=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-/jsUJSc1Sah9gRTA8ZdwqeIyrWu0m1GVUF/VsCSr3qI='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -408,7 +408,7 @@ function makeProblem(level, want, fixed) {
   const emoji = topic.set === "Pet" ? idx.map(i => PET_EMOJI[i]) : idx.map(() => topic.emoji);
   // The pictogram key: one picture stands for 1, 2 or 5 (always 5 for minutes).
   const per = fx("per", () => type === "pict" ? (topic.id === "Play" ? 5 : pick([1, 2, 5])) : 1);
-  const step = topic.id === "Play" ? 5 : per, hi = type === "pict" ? 8 * per : level === 1 || two ? (topic.id === "Play" ? 40 : 9) : (topic.id === "Play" ? 60 : 20);
+  const step = topic.id === "Play" ? 5 : per, hi = type === "pict" ? 8 * per : level === 1 ? (topic.id === "Play" ? 40 : 9) : (topic.id === "Play" ? 60 : 20);
   const vals = fx("vals", () => values(n, step, hi, step, kind === "mean" || kind === "meanOf" || kind === "cmpMean"));
   const vals2 = two ? fx("vals2", () => values(n, step, hi, step, kind === "meanOf" || kind === "cmpMean")) : null;
   const list = (v) => cats.map((c, i) => c + " " + num(v[i])).join(", ");
@@ -596,7 +596,7 @@ function makeProblem(level, want, fixed) {
     if (!nOk || idx.some((v, k) => v >= len || (k && v <= idx[k - 1])) || (topic.ordered && idx[n - 1] !== idx[0] + n - 1)) return null;
     if (type === "pict" ? (topic.id === "Play" ? per !== 5 : ![1, 2, 5].includes(per)) : per !== 1) return null;
     // The values: the same range and steps as values() makes, one biggest, one smallest, a mean that is whole.
-    const step = topic.id === "Play" ? 5 : per, hi = type === "pict" ? 8 * per : lvl === 1 || two ? (topic.id === "Play" ? 40 : 9) : (topic.id === "Play" ? 60 : 20);
+    const step = topic.id === "Play" ? 5 : per, hi = type === "pict" ? 8 * per : lvl === 1 ? (topic.id === "Play" ? 40 : 9) : (topic.id === "Play" ? 60 : 20);
     const good = (v, div) => { const s = sorted(v); return v.length === n && v.every(y => y >= step && y <= hi && y % step === 0) && s[0] !== s[1] && s[n - 1] !== s[n - 2] && !(div && sum(v) % n); };
     if (!good(vals, kind === "mean" || kind === "meanOf" || kind === "cmpMean") || (two ? !vals2 || !good(vals2, kind === "meanOf" || kind === "cmpMean") : vals2)) return null;
     if (i >= (kind === "change" ? n - 1 : n) || j >= n || (j !== undefined && j === i)) return null;

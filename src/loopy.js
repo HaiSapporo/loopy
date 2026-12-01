@@ -97,9 +97,7 @@ document.documentElement.classList.add("loopy-building");
       backHome: "Back to all games", last5: "Last 5", last5Aria: "Last 5 answers: {n} right", last5None: "Last 5 answers: none yet",
       kbdHint: "Keyboard works too: numbers, Backspace, Enter.",
       erase: "Erase", eraseAria: "Erase last digit", check: "Check", next: "Next", yourAnswer: "Your answer", both: "Both",
-      skip: "Skip", setGame: "This game", setShared: "Age, look and sound",
-      hintChoices: "Tap the right answer!", hintPad: "Tap the numbers, then Check!",
-      hintLetters: "Tap the letters to spell the word!", hintWords: "Tap the words in order!", hintMap: "Tap the right place on the map!"
+      skip: "Skip", setGame: "This game", setShared: "Age, look and sound"
     },
     de: {
       theme: "Farbthema", black: "Schwarz", sunny: "Sonnig", ocean: "Ozean", candy: "Bonbon", forest: "Wald", clean: "Klar", contrast: "Hoher Kontrast",
@@ -121,9 +119,7 @@ document.documentElement.classList.add("loopy-building");
       backHome: "Zurück zu allen Spielen", last5: "Letzte 5", last5Aria: "Letzte 5 Antworten: {n} richtig", last5None: "Letzte 5 Antworten: noch keine",
       kbdHint: "Die Tastatur geht auch: Zahlen, Rücktaste, Enter.",
       erase: "Löschen", eraseAria: "Letzte Ziffer löschen", check: "Prüfen", next: "Weiter", yourAnswer: "Deine Antwort", both: "Beides",
-      skip: "Überspringen", setGame: "Dieses Spiel", setShared: "Alter, Aussehen und Ton",
-      hintChoices: "Tippe auf die richtige Antwort!", hintPad: "Tippe die Zahlen, dann Prüfen!",
-      hintLetters: "Tippe die Buchstaben für das Wort!", hintWords: "Tippe die Wörter der Reihe nach an!", hintMap: "Tippe die richtige Stelle auf der Karte an!"
+      skip: "Überspringen", setGame: "Dieses Spiel", setShared: "Alter, Aussehen und Ton"
     }
   });
 
@@ -238,8 +234,22 @@ document.documentElement.classList.add("loopy-building");
   Loopy.store = {
     get: function (k) { try { return localStorage.getItem(pre(data.on) + k); } catch (e) { return null; } },
     set: function (k, v) { if (switching) return; try { localStorage.setItem(pre(data.on) + k, String(v)); } catch (e) {} kept(); },
-    remove: function (k) { if (switching) return; try { localStorage.removeItem(pre(data.on) + k); } catch (e) {} kept(); }
+    remove: function (k) { if (switching) return; try { localStorage.removeItem(pre(data.on) + k); } catch (e) {} kept(); },
+    // fn(text) runs when another window of loopy (a game and the home page, the home screen app and a browser
+    // tab) saves this child's key k. A part that keeps its numbers in memory takes them in there, so its next
+    // save builds on what the other window wrote and never writes an older copy over it.
+    watch: function (k, fn) { (watchers[k] = watchers[k] || []).push(fn); }
   };
+  var watchers = {};
+  window.addEventListener("storage", function (e) {
+    if (switching || !e.key || typeof e.newValue !== "string") return;
+    // The children changed in another window (a child added, renamed or switched): start this page afresh, with
+    // nothing saved from now on, so an old list of children never replaces the new one.
+    if (e.key === KEY) { switching = true; location.reload(); return; }
+    var p = pre(data.on);
+    if (e.key.indexOf(p) !== 0) return;
+    (watchers[e.key.slice(p.length)] || []).forEach(function (fn) { try { fn(e.newValue); } catch (x) {} });
+  });
 
   function find(id) { return data.list.filter(function (k) { return k.id === id; })[0]; }
   function copy(k) { return { id: k.id, name: k.name, pic: k.pic }; }
@@ -569,11 +579,12 @@ document.documentElement.classList.add("loopy-building");
     try { window.dispatchEvent(new CustomEvent("loopy:kept")); } catch (e) {}
   }
 
+  // null when the quick copy can't be read all the way through.
   function local() {
     var out = {};
     try {
       for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (own(k)) out[k] = localStorage.getItem(k); }
-    } catch (e) {}
+    } catch (e) { return null; }
     return out;
   }
   // Writes the whole quick copy to IndexedDB in one go, so the two always match.
@@ -581,7 +592,11 @@ document.documentElement.classList.add("loopy-building");
     timer = null;
     if (!db || !ready) return;
     try {
-      var all = local(), tx = db.transaction(STORE, "readwrite"), st = tx.objectStore(STORE);
+      var all = local();
+      // A quick copy that can't be read, or has lost the list of children, never replaces the safe copy: the
+      // safe copy is what brings everything back (see restore).
+      if (!all || !all["loopy.kids"]) return;
+      var tx = db.transaction(STORE, "readwrite"), st = tx.objectStore(STORE);
       st.clear();
       Object.keys(all).forEach(function (k) { st.put(all[k], k); });
     } catch (e) {}
@@ -1090,6 +1105,17 @@ document.documentElement.classList.add("loopy-building");
   }
   try { data = clean(JSON.parse(window.Loopy.store.get(KEY))); } catch (e) {}
   function save() { window.Loopy.store.set(KEY, JSON.stringify(data)); }
+  // Another window earned stars: take its numbers in, and keep the higher one of anything both know.
+  function take(text) {
+    var got = clean(JSON.parse(text)), mine = data;
+    got.stars = Math.max(got.stars, mine.stars);
+    GAMES.forEach(function (g) { if (mine.best[g] > (got.best[g] || 0)) got.best[g] = mine.best[g]; });
+    mine.played.forEach(function (g) { if (got.played.indexOf(g) === -1) got.played.push(g); });
+    got.brave = got.brave || mine.brave;
+    data = got;
+    updateChips();
+  }
+  window.Loopy.store.watch(KEY, take);
 
   var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -1283,6 +1309,8 @@ document.documentElement.classList.add("loopy-building");
       if (Loopy.retry) Loopy.retry.fixed(game);
       if (Loopy.recent) Loopy.recent.add(game, true);
       if (Loopy.log) Loopy.log.add(game, true, kind ? { k: kind } : null);
+      // Read what is saved first: another window may have saved a star whose message has not arrived yet.
+      try { var now = window.Loopy.store.get(KEY); if (now) take(now); } catch (e) { /* keep this window's numbers */ }
       var before = badgeFor(data.stars), had = EXTRA.map(hasExtra);
       data.stars++;
       if (streak <= 1) cheeredBest[game] = false;
@@ -1507,6 +1535,8 @@ document.documentElement.classList.add("loopy-building");
   }
   var data = clean(null);
   try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) {}
+  // Another window finished Today's 10: take its day in.
+  Loopy.store.watch(KEY, function (text) { var got = clean(JSON.parse(text)); got.best = Math.max(got.best, data.best); data = got; });
 
   // A day as "2026-10-15" in local time. offset: days from today, e.g. -1 for yesterday.
   Loopy.dayKey = dayKey;
@@ -1581,9 +1611,14 @@ document.documentElement.classList.add("loopy-building");
     });
     return out;
   }
-  var data = clean(null);
-  try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) {}
-  function save() { Loopy.store.set(KEY, JSON.stringify(data)); }
+  var data = clean(null), mark = null; // mark: the text that is saved, as this window last saw it
+  try { mark = Loopy.store.get(KEY); data = clean(JSON.parse(mark)); } catch (e) {}
+  function save() { var text = JSON.stringify(data); Loopy.store.set(KEY, text); if (Loopy.store.get(KEY) === text) mark = text; } // mark moves only when this text is what is saved
+  // Another window logged answers: take its log in, so the next answer here adds to it.
+  Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); mark = text; });
+  // Before an answer is added: if the saved text is not what this window last saw, another window saved, so take it in.
+  // If it is the same (also when a save here failed), the answers in memory stay.
+  function reread() { try { var now = Loopy.store.get(KEY); if (now && now !== mark) { data = clean(JSON.parse(now)); mark = now; } } catch (e) { /* keep this window's log */ } }
 
   Loopy.log = {
     MAX_WRONG: MAX_WRONG, clean: clean, // used by Loopy.backup
@@ -1593,6 +1628,7 @@ document.documentElement.classList.add("loopy-building");
     // { k } for a right one, so the grown-ups' page can say "7 of 10 right" per kind.
     add: function (game, ok, detail) {
       if (GAMES.indexOf(game) === -1) return;
+      reread(); // another window's save may be on its way here and must not be written over
       var today = Loopy.dayKey(0), row = data.days[today] = data.days[today] || {};
       var c = row[game] = row[game] || [0, 0];
       c[ok ? 0 : 1] = whole(c[ok ? 0 : 1] + 1);
@@ -1749,9 +1785,10 @@ document.documentElement.classList.add("loopy-building");
     });
     return out;
   }
-  var data = {};
-  try { data = clean(JSON.parse(Loopy.store.get(KEY))); } catch (e) {}
-  function save() { Loopy.store.set(KEY, JSON.stringify(data)); }
+  var data = {}, mark = null; // mark: the text that is saved, as this window last saw it
+  try { mark = Loopy.store.get(KEY); data = clean(JSON.parse(mark)); } catch (e) {}
+  function save() { var text = JSON.stringify(data); Loopy.store.set(KEY, text); if (Loopy.store.get(KEY) === text) mark = text; } // mark moves only when this text is what is saved
+  Loopy.store.watch(KEY, function (text) { data = clean(JSON.parse(text)); mark = text; render(); });
 
   function render() {
     var box = document.getElementById("last5");
@@ -1772,6 +1809,7 @@ document.documentElement.classList.add("loopy-building");
     get: function (game) { return (data[game] || []).slice(); },
     add: function (game, ok) {
       if (GAMES.indexOf(game) === -1) return;
+      try { var now = Loopy.store.get(KEY); if (now && now !== mark) { data = clean(JSON.parse(now)); mark = now; } } catch (e) { /* keep this window's list */ }
       data[game] = (data[game] || []).concat(ok ? 1 : 0).slice(-KEEP);
       save(); render();
     },
@@ -2041,10 +2079,10 @@ Loopy.nextButton = function (btn, answered) {
 // First-time hint: the first time a child opens a game, a bubble says what to tap. It sits where it hides
 // no words and no button (see place()), fades by itself after 8 seconds, hides at the first tap or key
 // press, and stops coming back once the child has answered there
-// (Loopy.rewards calls Loopy.hint.done). Kept per child in "loopy.seen" as a list of game folders.
+// (Loopy.rewards calls Loopy.hint.done). The bubble itself lives in loopy-hint.js, which loads only for a game
+// that has not had its hint yet. Kept per child in "loopy.seen" as a list of game folders.
 (function () {
   var KEY = "loopy.seen", NAME = /^[a-z0-9-]{1,40}$/;
-  var AREAS = [["#letters", "hintLetters"], ["#words", "hintWords"], ["#pad", "hintPad"], ["#map", "hintMap"], ["#choices", "hintChoices"], ["#answers", "hintChoices"], ["#board", "hintBoard"]];
   var Loopy = window.Loopy;
   var seen = [];
   // Only short folder names are kept, whatever the stored text says.
@@ -2054,164 +2092,23 @@ Loopy.nextButton = function (btn, answered) {
   } catch (e) {}
   // The game is the page's folder, e.g. "plus-minus" for math/plus-minus/.
   var game = location.pathname.replace(/index\.html$/, "").split("/").filter(Boolean).pop() || "";
-  var bubble = null, target = null, fadeTimer = null, words = "";
+  // Another window saw a game's hint: keep its list too.
+  Loopy.store.watch(KEY, function (text) {
+    var got = JSON.parse(text);
+    if (Array.isArray(got)) seen = got.filter(function (g) { return typeof g === "string" && NAME.test(g) && seen.indexOf(g) === -1; }).concat(seen).slice(-40);
+  });
 
-  function hide() {
-    if (bubble) bubble.remove();
-    bubble = null;
-    clearTimeout(fadeTimer);
-    if (target) target.style.marginTop = "";
-    window.removeEventListener("resize", place);
-    window.dispatchEvent(new Event("loopy-fit"));
-  }
-  // Where the bubble may sit. Each spot is tried in turn and the first one that lies over no words and no
-  // button wins, so the bubble never hides an answer, a key or a letter a child needs to see:
-  //   1. just above the answers (the usual place);
-  //   2. inside the problem card's bottom edge, then 3. its top edge (the cards keep an empty band there), or
-  //      under a card that fits its content and sits mid-column, with the hand pointing sideways;
-  //   4. under a part of the side column, pointing up (Word Trail: between the words and Clue);
-  //   5. a row of its own above the answers, by shrinking the card (portrait only, and only when the card
-  //      and its explanation line still show everything), else over the side column's last button (Clue, Skip);
-  //   6. across the gap between the card and the keys, over the keys' top edges but not their numbers,
-  //      first as it is, then slimmer and with no arrow (look());
-  //   7. over the first row of keys, as a last resort. On the map it always sits inside the map's bottom edge.
-  function place() {
-    if (!bubble) return;
-    look(false);
-    target.style.marginTop = "";
-    var r = target.getBoundingClientRect();
-    if (!r.width) { hide(); return; }
-    var h = bubble.offsetHeight, x = r.left + r.width / 2;
-    if (target.id === "map") { put(x, r.bottom - 12); return; }
-    // The problem card: the one the answers sit in (Word Trail), else the first block of the play area.
-    var play = document.querySelector(".play") || document.body;
-    var card = target.closest(".problem-card") || play.firstElementChild;
-    if (card === target || (card && card.contains(target) && !target.closest(".problem-card"))) card = null;
-    var c = card ? card.getBoundingClientRect() : null;
-    if (put(x, Math.max(r.top - 14, 70)) && clear()) return spot(1);
-    if (c && put(c.left + c.width / 2, c.bottom - 12) && clear()) return spot(2);
-    // At the card's top the arrow would point at the picture, not at the answers: no arrow, 👇 instead.
-    if (c && put(c.left + c.width / 2, c.top + 12 + h) && clear()) { look(false, true); return spot(3); }
-    // Under a card that fits its content and sits mid-column (a phone on its side): no arrow, the hand points
-    // at the answers beside it.
-    if (c && put(c.left + c.width / 2, c.bottom + 12 + h) && clear()) { look(false, true); return spot(3); }
-    if (c) { look(true); if (put(c.left + c.width / 2, c.bottom + 8 + bubble.offsetHeight) && clear()) return spot(3); look(false); }
-    var side = document.querySelector(".side");
-    if (side) for (var i = 0; i < side.children.length - 1; i++) {
-      var kid = side.children[i], k = kid.getBoundingClientRect();
-      if (k.height && put(k.left + k.width / 2, k.bottom + 12, true) && clear()) return spot(4);
-    }
-    if (card && !card.contains(target) && innerHeight > innerWidth) {
-      target.style.marginTop = (h + 14) + "px";
-      r = target.getBoundingClientRect();
-      // The explanation line scrolls inside itself, so the card's own height does not show a cut line.
-      var fb = document.getElementById("feedback");
-      if (card.scrollHeight <= card.clientHeight + 1 && !(fb && fb.scrollHeight > fb.clientHeight + 1) && put(x, r.top - 10) && clear()) return spot(5);
-      target.style.marginTop = "";
-      r = target.getBoundingClientRect();
-    }
-    // Over the side column's last button (Clue in Word Trail): better than over the letters themselves.
-    var tail = side && side.lastElementChild;
-    while (tail && (tail === target || !tail.getClientRects().length)) tail = tail.previousElementSibling;
-    if (tail && !tail.contains(target)) { var t = tail.getBoundingClientRect(); if (put(t.left + t.width / 2, t.top + 10 + h) && clear(tail)) return spot(5); }
-    // Across the gap between the card and the keys: over the keys' top edges, never over what a key says.
-    var key = card && !card.contains(target) && target.querySelector("button");
-    if (key) {
-      var top = ink(key)[0] ? ink(key)[0].top : r.top;
-      if (put(x, top - 14) && clear(null, target)) return spot(6);
-      look(true);
-      if (put(x, top) && clear(null, target)) return spot(6); // down to the number's own room: a short phone has no more
-      look(false);
-    }
-    put(x, r.top + 10 + h);
-    spot(7);
-  }
-  // The usual bubble, the tight one (slimmer and with no arrow) or the plain one (the usual size with no
-  // arrow). With no arrow, a hand points at the keys or answers instead: down, or sideways when they sit
-  // beside the bubble (a phone on its side).
-  function look(tight, plain) {
-    bubble.classList.toggle("tight", tight);
-    bubble.classList.toggle("plain", !!plain);
-    var hand = "👆";
-    if (tight || plain) {
-      var b = bubble.getBoundingClientRect(), t = target.getBoundingClientRect();
-      hand = t.left >= b.right - 2 ? "👉" : t.right <= b.left + 2 ? "👈" : "👇";
-    }
-    bubble.textContent = hand + " " + words;
-  }
-  // Where a key's own words or number sit, without the room around them.
-  function ink(el) {
-    var range = document.createRange();
-    range.selectNodeContents(el);
-    return range.getClientRects();
-  }
-  // Which spot won, for the play test and the screenshots (data-spot on the bubble).
-  function spot(n) { bubble.dataset.spot = n; }
-  // Moves the bubble so its arrow tip is at (x, top): the arrow points down, or up when up is set.
-  function put(x, top, up) {
-    bubble.classList.toggle("up", !!up);
-    bubble.style.left = x + "px";
-    bubble.style.top = top + "px";
-    var b = bubble.getBoundingClientRect();
-    // The html padding is the phone's own top and bottom bar (--safe-top and --safe-bottom); the bubble stays off them.
-    var cs = getComputedStyle(document.documentElement);
-    return b.top >= (parseFloat(cs.paddingTop) || 0) && b.bottom <= innerHeight - (parseFloat(cs.paddingBottom) || 0);
-  }
-  // True when the bubble, where it is now, lies over no words and no button: not the question, the
-  // explanation line, the hand legend, the Last 5 and level pills, and not a key, an answer or a letter.
-  // Every element with text of its own, and every control, is checked once.
-  // With keys set, a key in there counts only where its number is, so the bubble may lie over its edge.
-  function clear(except, keys) {
-    var b = bubble.getBoundingClientRect(), all = document.body.getElementsByTagName("*");
-    for (var i = 0; i < all.length; i++) {
-      var el = all[i], hit = false;
-      if (el === bubble || (except && except.contains(el))) continue;
-      if (/^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(el.tagName) || el.getAttribute("role") === "button") hit = true;
-      for (var n = el.firstChild; n && !hit; n = n.nextSibling) hit = n.nodeType === 3 && /\S/.test(/** @type {any} */ (n).data);
-      if (!hit) continue;
-      var rs = keys && keys.contains(el) ? ink(el) : el.getClientRects();
-      for (var j = 0; j < rs.length; j++) {
-        var r = rs[j];
-        if (r.width > 2 && r.height > 2 && r.bottom > b.top + 2 && r.top < b.bottom - 2 && r.right > b.left + 2 && r.left < b.right - 2 &&
-            getComputedStyle(el).visibility !== "hidden") return false;
-      }
-    }
-    return true;
-  }
-  function show() {
-    if (!NAME.test(game) || seen.indexOf(game) !== -1) return;
-    var pick = AREAS.filter(function (a) { var n = document.querySelector(a[0]); return n && n.getClientRects().length; })[0];
-    if (!pick) return;
-    target = document.querySelector(pick[0]);
-    bubble = document.createElement("div");
-    bubble.className = "loopy-hint";
-    bubble.setAttribute("aria-hidden", "true"); // the game's own prompt says the same for screen readers
-    words = Loopy.t(pick[1]);
-    document.body.appendChild(bubble);
-    window.dispatchEvent(new Event("loopy-fit"));
-    place();
-    // The card can still settle after the first placement (fonts, pictures that size to the room), so look again.
-    setTimeout(place, 400);
-    setTimeout(place, 1200);
-    window.addEventListener("resize", place);
-    ["pointerdown", "keydown"].forEach(function (k) { document.addEventListener(k, hide, { capture: true, once: true }); });
-    // After a while it fades by itself, so a child who is still looking gets the whole screen back.
-    fadeTimer = setTimeout(function () {
-      if (!bubble) return;
-      bubble.classList.add("fade");
-      fadeTimer = setTimeout(hide, 700);
-    }, 8000);
-  }
   Loopy.hint = {
+    fresh: function () { return NAME.test(game) && seen.indexOf(game) === -1; },
     done: function () {
-      hide();
-      if (!NAME.test(game) || seen.indexOf(game) !== -1) return;
+      if (Loopy.hint.hide) Loopy.hint.hide();
+      if (!Loopy.hint.fresh()) return;
       seen = seen.concat(game).slice(-40);
       Loopy.store.set(KEY, JSON.stringify(seen));
     }
   };
-  // Wait until the page shows (loopy.js hides it while the shared parts build).
-  function start() { setTimeout(show, 350); }
+  // Wait until the page shows (loopy.js hides it while the shared parts build), then fetch the bubble's code.
+  function start() { setTimeout(function () { if (Loopy.hint.fresh()) Loopy.load("hint").catch(function () {}); }, 350); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-d8hXofZ3vTkpgMEz+e2jZeYEnvj5QtDYpz4Yrx53jv8='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-irfFxHS8qWDzHe2BhK1PhX+h8NXrBfkWSa75vaWWvUU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-bQpUtARxM3xCqmDUQTafvoINb67NNcHb/eLbwapWmdE='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WUjF19nkjgfQh4V2GuDT5hGa/Rti7g6oj19Jb22CXFU='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-irfFxHS8qWDzHe2BhK1PhX+h8NXrBfkWSa75vaWWvUU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-bQpUtARxM3xCqmDUQTafvoINb67NNcHb/eLbwapWmdE='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -334,7 +334,7 @@ Loopy.addStrings({
     ccName: "Münzen und Wechselgeld", ccLevel: "Stufe", ccMoney: "Geld",
     ccLvSmall: "Kleine Münzen", ccLvCount: "Alles zählen", ccLvEasy: "Leichtes Wechselgeld", ccLvChange: "Wechselgeld", ccLvBig: "Mit 20 oder 50 zahlen",
     ccEur: "€ Euro", ccGbp: "£ Pfund", ccUsd: "$ Dollar",
-    ccHowMuch: "Wie viel Geld ist das?", ccTotal: "Zusammen", ccChange: "Zurück",
+    ccHowMuch: "Wie viel Geld ist das?", ccTotal: "Zusammen", ccChange: "Wechselgeld",
     ccDeal: "Es kostet {price}. Du zahlst mit {paid}. Wie viel bekommst du zurück?",
     ccDealShort: "Es kostet {price}. Du zahlst {paid}.", ccHowChange: "Wie viel bekommst du zurück?",
     ccHintSmall: "Zähle die Münzen zusammen. Fang mit der größten an.", ccHintCount: "Zähle erst die Scheine und großen Münzen, dann die kleinen.",
@@ -426,7 +426,7 @@ function makeProblem(lv, cur, avoid, age) {
       p = { items };
     } else {
       const paid = lv === "big" ? pick([2000, 5000]) : pick([500, 1000]);
-      const price = lv === "easy" ? randInt(1, paid / 10 - 1) * 10 : lv === "big" ? randInt(100, paid - 1) : randInt(1, paid - 1);
+      const price = lv === "easy" ? randInt(1, paid / 10 - 1) * 10 : lv === "big" ? randInt(100, paid - 1000) : randInt(1, paid - 1); // big: the change is at least 10, so it always has four digits
       if (lv !== "easy" && price % 10 === 0 && Math.random() < 0.8) continue;
       if (lv === "easy" && price % 100 === 0 && Math.random() < 0.6) continue;
       p = { price, paid, answer: paid - price, key: lv + ":" + price + ":" + paid };
@@ -576,7 +576,9 @@ function tagSvg(c, cur, px) {
   let current = null, typed = "", answered = false, recent = [];
   // Small coins: type the cents freely (up to 2 digits). Every other level: 3 boxes, "_,__ €".
   const boxes = () => current && current.lv !== "small";
-  const maxDigits = () => boxes() ? 3 : 2;
+  // "Pay with 20 or 50" gives change of 10 or more: four boxes, "__,__ €".
+  const boxCount = () => current && current.lv === "big" ? 4 : 3;
+  const maxDigits = () => boxes() ? boxCount() : 2;
 
   // What the money area shows: the coins to count; for change, the price tag and what is paid,
   // and after answering, the change counted out.
@@ -632,9 +634,10 @@ function tagSvg(c, cur, px) {
       return;
     }
     if (!de) add("sym", sym);
-    for (let i = 0; i < 3; i++) {
+    const n = boxCount();
+    for (let i = 0; i < n; i++) {
       add("slot" + (!answered && i === typed.length ? " next" : ""), typed[i] || "");
-      if (i === 0) add("sep", de ? "," : ".");
+      if (i === n - 3) add("sep", de ? "," : ".");
     }
     if (de) add("sym", " " + sym);
   }
@@ -648,7 +651,7 @@ function tagSvg(c, cur, px) {
     curBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cur === cur)));
     drawAnswer();
     goBtn.textContent = t(answered ? "next" : "check");
-    goBtn.disabled = !answered && (boxes() ? typed.length < 3 : typed === "");
+    goBtn.disabled = !answered && (boxes() ? typed.length < boxCount() : typed === "");
     digitBtns.forEach(b => b.disabled = answered);
     $("k-erase").disabled = answered || typed === "";
   }
@@ -677,7 +680,8 @@ function tagSvg(c, cur, px) {
     if (m[4]) {
       const price = +m[3], paid = +m[4];
       if (!isChange(level) || m[3].includes(",") || paid !== (level === "big" ? 2000 : 500) && paid !== (level === "big" ? 5000 : 1000)) return null;
-      if (price < (level === "big" ? 100 : 1) || price >= paid || (level === "easy" && price % 10)) return null;
+      // Notes from before the 4-box level may have under 10 in change: they still fit four boxes, so they come back.
+      if (price < 1 || price >= paid || (level === "easy" && price % 10)) return null;
       p = { price, paid, answer: paid - price, key: level + ":" + price + ":" + paid };
     } else {
       const items = m[3].split(",").map(Number).sort((a, b) => b - a), n = items.length;

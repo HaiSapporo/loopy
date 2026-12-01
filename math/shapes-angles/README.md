@@ -23,7 +23,7 @@ On a keyboard, press 1 to 4 to pick an answer and **Enter** to go on.
 | 9 | Lines and symmetry | How many right angles? Are two lines parallel, perpendicular or crossing at a slant? Is the dashed line a line of symmetry? How many lines of symmetry? Naming adds octagon, rhombus, trapezium, parallelogram and kite |
 | 10 | Perimeter and area | A rectangle on squared paper: count the squares for the area, go round for the perimeter. Then a rectangle with a corner cut out |
 | 11 to 12 | Angles | What kind of angle: acute, right, obtuse, straight or reflex? About how big is it, to the nearest 10°? Angles on a straight line make 180°, in a right angle 90° |
-| 13 and up | Triangles and formulas | Equilateral, isosceles, scalene or right-angled? The missing angle in a triangle (180°) or a quadrilateral (360°). Area of a triangle, area and perimeter of a rectangle from its side lengths |
+| 13 and up | Triangles and formulas | Equilateral, isosceles, scalene or right-angled? The missing angle in a triangle (180°) or a quadrilateral (360°). Area of a triangle, area and perimeter of a rectangle from its side lengths, and the missing side when the area or the perimeter is given |
 
 At every level, about one question in five comes from the level below, so what the child learned before stays fresh.
 

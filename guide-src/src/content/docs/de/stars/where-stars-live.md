@@ -17,6 +17,8 @@ loopy speichert alles zweimal:
 
 Wird der kleine Speicher gelöscht, aber der große hat die Kopie noch, holt loopy alles zurück und lädt die Seite einmal neu. Sperrt ein Browser den großen Speicher (manche privaten Fenster tun das), arbeitet loopy nur mit dem kleinen.
 
+Zwei loopy-Fenster können gleichzeitig offen sein, zum Beispiel ein Spiel und die Startseite. Sie teilen sich die gleichen Sterne: Speichert ein Fenster, übernimmt das andere die neuen Zahlen, und keins überschreibt das andere. Ändert sich die Liste der Kinder in einem Fenster, startet das andere neu.
+
 Sobald ein Kind Sterne hat, bittet loopy den Browser, sie dauerhaft zu behalten. Dann löscht der Browser sie nicht, wenn auf dem Gerät der Platz knapp wird. loopy fragt nur einmal pro Gerät.
 
 ## Was gespeichert wird, und für wen

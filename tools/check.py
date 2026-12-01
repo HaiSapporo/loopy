@@ -120,12 +120,16 @@ CHECKS = [
      BROWSER,
      'Meant to look different? Put the label "refresh pictures" on the pull request. Never loosen the compare.',
      "Picture test is red"),
+    ("fit", "node tools/e2e/fit.mjs", "every game fits the eight screen sizes in English and German: no scroll, nothing cut off (GAME=<id> SIZE=360x640 LANG=de for one)", SITE,
+     BROWSER, "Fix the page's layout with the size-class variables in src/loopy.css, never the test.", "Fit test: a game is cut off at a size"),
     ("retry", "node tools/e2e/retry.mjs", "Try again in every game: a mistake comes back until it is fixed", SITE, BROWSER,
      "Make the game's rebuild accept every question it makes. Never loosen the test.", "Try again test: the missed question does not come first"),
     ("levels", "node tools/e2e/levels.mjs", "levels follow the child: up when ready, kept over the birthday", SITE, BROWSER,
      "A child never loses a level they earned.", "Levels test fails"),
     ("switch", "node tools/e2e/switch.mjs", "switching the child mid-game: each child keeps their own stars, log and last game", SITE, BROWSER,
      "Nothing is saved after a switch starts, until the reload.", "Switch test fails"),
+    ("tabs", "node tools/e2e/tabs.mjs", "two windows on one child: stars earned in one are never written over by the other", SITE, BROWSER,
+     "A part that keeps numbers in memory must take in what another window saved (Loopy.store.watch).", "Two windows test fails"),
     ("hello", "node tools/e2e/hello.mjs", "the first visit: the welcome sheet once, the family code row until a code is set",
      SITE, BROWSER,
      "A test that starts with an empty browser must set loopy.hello.", "First visit test fails"),
@@ -145,7 +149,7 @@ CHECKS = [
      "Look for layout that leans on dvh, :has(), dialogs, speech or audio.", "A browser test is red in WebKit only"),
 ]
 ENV = {"pictures": {"ENGINE": "pinned"}, "a11y-webkit": {"ENGINE": "webkit"}, "play-webkit": {"ENGINE": "webkit"}}
-SLOW = {"a11y", "play", "pictures", "retry", "levels", "switch", "hello", "taskbar", "offline", "sync", "guide", "a11y-webkit", "play-webkit"}
+SLOW = {"a11y", "play", "fit", "pictures", "retry", "levels", "switch", "hello", "taskbar", "offline", "sync", "guide", "a11y-webkit", "play-webkit"}
 
 
 # A browser test says this when its browser is not on the machine; the line after "Run:" installs it.
@@ -196,7 +200,7 @@ def musts_on_base(base):
 
 
 # The browser tests that test only the pages a change touches, and the key of tools/ci_changes.py that says which.
-SCOPED = {"a11y": "a11y", "play": "play", "pictures": "pictures", "retry": "retry", "a11y-webkit": "a11y", "play-webkit": "play"}
+SCOPED = {"a11y": "a11y", "play": "play", "pictures": "pictures", "retry": "retry", "a11y-webkit": "a11y", "play-webkit": "play", "fit": "play"}
 
 
 def wanted(check, changed, ci):

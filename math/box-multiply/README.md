@@ -34,7 +34,7 @@ In **Settings**, choose how to play:
 
 | Level | Age | What comes up |
 | --- | --- | --- |
-| 1 | 7 and under | Two digits times 2, 3, 4 or 5, like 13 × 4 (2 boxes) |
+| 1 | 7 and under | Two digits (11 to 25) times 2 or 5, like 13 × 5 (2 boxes) |
 | 2 | 8 | Two digits times one digit, like 47 × 6 (2 boxes) |
 | 3 | 9 | Three digits times one digit, like 234 × 7 (3 boxes) |
 | 4 | 10 | Two digits times two digits, like 23 × 14 (4 boxes) |
