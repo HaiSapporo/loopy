@@ -8,7 +8,7 @@ The four pass lists, written 1 December 2026. Each line is a pass, a fix made in
 | --- | --- |
 | Every word on screen has a German version | Pass. The review check enforces it. |
 | Rechenwege use the school's names (Schrittweise, Stellenweise, Riesen und Zwerge, Verliebt in den Zehner, Aufgaben mit 10 helfen, Hilfsaufgabe) | Pass. |
-| Charts say "Balkendiagramm" | Fixed (was "Säulendiagramm"). |
+| Charts say "Balkendiagramm" | Pass. Already the term used everywhere. |
 | A sum's result says "Das Ergebnis ist …" | Fixed (was "Die Antwort ist …"). |
 | Clock times say "Uhr" in Class Test | Fixed. |
 | Times and share use · and : | Pass (since 23 Nov). |

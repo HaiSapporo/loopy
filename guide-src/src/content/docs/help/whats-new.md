@@ -10,7 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 1 December 2026
 
-- **A page for teachers and parents.** **For teachers** (at the bottom of the home page, and on Help) shows in German and English what children can practise, how privacy works in short and how to start. Tap **Print this page** for one A4 sheet with the loopy logo and a QR code. The privacy note is now called **Datenschutzerklärung** in German, and says plainly that loopy is a private project, not a business. A few German school words are fixed: Balkendiagramm, "Das Ergebnis ist …" for sums, and "Uhr" on clock times.
+- **A page for teachers and parents.** **For teachers** (at the bottom of the home page, and on Help) shows in German and English what children can practise, how privacy works in short and how to start. Tap **Print this page** for one A4 sheet with the loopy logo and a QR code. The privacy note is now called **Datenschutzerklärung** in German, and says plainly that loopy is a private project, not a business. A few German school words are fixed: "Das Ergebnis ist …" for sums, and "Uhr" on clock times.
 
 ## 30 November 2026
 
