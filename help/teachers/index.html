@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ngJXnUBJ3/Pjdnr1YVkQAsV/cYSXbRjK/Poz7IzYmpE='; style-src 'self' 'sha256-ajMRti+LZCvCu8ME8MrD3Bd4Z0TmcpzCG/lSFKivcPM='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cqCSw2jAfWMMuCuGo/7P8VeO+q2IfWSbS0O3zrlv0ZQ='; style-src 'self' 'sha256-/VRWxOUXzCYiHXMwVQBhZfF97grosEVKhMBVMJfdYlY='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -54,25 +54,30 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-o
 /* One A4 page, black on white, with the logo top left and the address with its QR code at the bottom. */
 @media print {
   /* stylelint-disable-next-line plugin/use-baseline -- every browser prints with @page margins; web-features still lists it as limited */
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 10mm; }
   /* !important: the theme colours in loopy.css must not reach the paper. */
   html, html body { background: #fff !important; color: #000 !important; color-scheme: light !important; }
-  body { padding: 0; font-size: 10pt; line-height: 1.35; }
+  /* The sheet is 277mm tall inside the margins: the footer sits at the bottom, the cards share the space between. */
+  body { padding: 0; font-size: 10pt; line-height: 1.38; }
   .bar, .settings-panel, .print-btn, .screen-only { display: none !important; }
   .print-only { display: block; }
-  .wrap { max-width: none; gap: 3.5mm; }
-  h1 { font-size: 19pt; }
-  h2 { font-size: 12pt; margin-bottom: 1.5mm; }
+  .wrap { max-width: none; gap: 4mm; min-height: 273mm; }
+  h1 { font-size: 21pt; line-height: 1.15; }
+  h2 { font-size: 12pt; margin-bottom: 2mm; }
   p, li, b, h1, h2, .muted, section p, section li { color: #000 !important; }
-  section { background: #fff !important; border: 0.3mm solid #000 !important; border-radius: 2mm; padding: 2.5mm 4mm; break-inside: avoid; }
-  section ul, section ol { margin-top: 1.5mm; }
-  li + li { margin-top: 1mm; }
-  section ul + p, section ol + p { margin-top: 2mm; }
+  section { background: #fff !important; border: 0.3mm solid #000 !important; border-radius: 2.5mm; padding: 3.4mm 5mm; break-inside: avoid; }
+  section ul, section ol { margin-top: 1.8mm; }
+  li + li { margin-top: 1.2mm; }
+  section ul + p, section ol + p { margin-top: 3mm; }
   a { color: #000; text-decoration: none; }
+  /* The last card is a plain note above the address, so the sheet keeps its room for the lists. */
+  section.who { border: 0 !important; padding: 0 0 1mm; }
   .print-head { display: block; }
-  .t-logo { display: block; height: 9mm; width: auto; overflow: visible; margin-bottom: 2mm; color: #000; }
-  .print-foot { display: flex; align-items: center; gap: 5mm; border-top: 0.6mm solid #000; padding-top: 3mm; break-inside: avoid; }
-  .t-qr { width: 26mm; height: 26mm; flex: none; }
+  .t-logo { display: block; height: 10mm; width: auto; overflow: visible; margin-bottom: 3mm; color: #000; }
+  .print-foot { display: flex; align-items: center; gap: 6mm; margin-top: auto; border-top: 0.6mm solid #000; padding-top: 3.5mm; break-inside: avoid; }
+  /* The code's own white margin (4 of its 65 modules) sits outside the dark part, so pull it left to line the code up with the text above. */
+  .t-qr { width: 25mm; height: 25mm; flex: none; margin-left: -1.5mm; }
+  .print-foot b { font-size: 11.5pt; }
 }
 </style>
 <link rel="stylesheet" href="../../loopy.css">
@@ -98,7 +103,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-o
       <li data-t="tcDo2">Ways to work a sum, with the school's names: Tens first, Place by place, Giants and dwarfs, To the ten, Help with 10 and Nearly round (Step by Step, Which Way?).</li>
       <li data-t="tcDo3">Everyday maths: the clock, money and change, measuring, shapes, the calendar, graphs and data.</li>
       <li data-t="tcDo4">Words: Spelling Quiz and My Words for the week's school words, Sentence Builder, Word Forms, Sound Spell, Read and Answer.</li>
-      <li data-t="tcDo5">Class Test: two grade 3 maths papers in the paper's order, with points and a version to print.</li>
+      <li data-t="tcDo5">Class Test: two grade 3 maths papers, with points and a version to print.</li>
     </ul>
     <p data-t="tcDoNote">The games follow what is usually taught in grades 1 to 10. They are not tied to the curriculum (Lehrplan) of one state.</p>
   </section>
@@ -122,7 +127,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-o
     </ol>
   </section>
 
-  <section aria-labelledby="who-title">
+  <section class="who" aria-labelledby="who-title">
     <h2 id="who-title" data-t="tcWhoTitle">Who makes loopy</h2>
     <p data-t="tcWho">loopy is a private project of one parent in Germany, made for their own child and for any child. It is free and open source, and no company is behind it.</p>
     <p class="screen-only"><a href="../" data-t="tcAsk">Questions? Help and feedback</a></p>
@@ -145,7 +150,7 @@ Loopy.addStrings({
     tcDo2: "Ways to work a sum, with the school's names: Tens first, Place by place, Giants and dwarfs, To the ten, Help with 10 and Nearly round (Step by Step, Which Way?).",
     tcDo3: "Everyday maths: the clock, money and change, measuring, shapes, the calendar, graphs and data.",
     tcDo4: "Words: Spelling Quiz and My Words for the week's school words, Sentence Builder, Word Forms, Sound Spell, Read and Answer.",
-    tcDo5: "Class Test: two grade 3 maths papers in the paper's order, with points and a version to print.",
+    tcDo5: "Class Test: two grade 3 maths papers, with points and a version to print.",
     tcDoNote: "The games follow what is usually taught in grades 1 to 10. They are not tied to the curriculum (Lehrplan) of one state.",
     tcPvTitle: "Privacy in short",
     tcPv1: "Children never need an account. Stars, levels and names stay in the browser, on the device.",
@@ -168,7 +173,7 @@ Loopy.addStrings({
     tcDo2: "Rechenwege mit den Namen aus der Schule: Schrittweise, Stellenweise, Riesen und Zwerge, Verliebt in den Zehner, Aufgaben mit 10 helfen und Hilfsaufgabe (Schrittweise rechnen, Welcher Weg?).",
     tcDo3: "Mathe im Alltag: Uhrzeit, Geld und Wechselgeld, Messen, Formen, Kalender, Diagramme und Daten.",
     tcDo4: "Deutsch: Rechtschreib-Quiz und Meine Wörter für die Übungswörter der Woche, Satzbau, Wortformen, Anlaut und Endlaut, Lesen und Antworten.",
-    tcDo5: "Klassenarbeit: zwei Mathearbeiten der 3. Klasse in der Reihenfolge des Blattes, mit Punkten und zum Ausdrucken.",
+    tcDo5: "Klassenarbeit: zwei Mathearbeiten der 3. Klasse, mit Punkten und zum Ausdrucken.",
     tcDoNote: "Die Spiele folgen dem, was in den Klassen 1 bis 10 üblich ist. Sie sind an keinen Lehrplan eines Bundeslandes gebunden.",
     tcPvTitle: "Datenschutz in Kürze",
     tcPv1: "Kinder brauchen nie ein Konto. Sterne, Stufen und Namen bleiben im Browser auf dem Gerät.",
