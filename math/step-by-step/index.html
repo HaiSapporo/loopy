@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Bd6kwjpACPohNaJQ1NkjOIU661uvE/3QVm7DHTcpxxI='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-N/MwXhhglkywixZaUF23yZjPYG4mbWqY/SlPFT0cvlI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-e8DxW0pnW+A4ikb4OUlLBk2Sf4X+wymtJ0NjAe4WL+s='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-j+On+5nEm4tBxg9RqqiHyK0eeu7pxJUpTcnIXf/wyHU='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-N/MwXhhglkywixZaUF23yZjPYG4mbWqY/SlPFT0cvlI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-e8DxW0pnW+A4ikb4OUlLBk2Sf4X+wymtJ0NjAe4WL+s='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -259,7 +259,7 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
         <button type="button" id="lv-2" data-lv="2">Up to 100 with carrying</button>
         <button type="button" id="lv-3" data-lv="3">Up to 1,000</button>
         <button type="button" id="lv-4" data-lv="4">Up to 1,000 with carrying</button>
-        <button type="button" id="lv-5" data-lv="5">Up to 10,000</button>
+        <button type="button" id="lv-5" data-lv="5">Up to 100,000</button>
       </div>
     </div>
     <div>
@@ -382,10 +382,10 @@ Loopy.addStrings({
 // GEN START
 const randInt = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
-// The ladder: over the ten (to 20), to 100, to 100 with carrying, to 1,000, with carrying, to 10,000.
+// The ladder: over the ten (to 20), to 100, to 100 with carrying, to 1,000, with carrying, to 100,000.
 const LEVELS = [
   { max: 20, rg: "ten" }, { max: 100, rg: "no" }, { max: 100, rg: "mix" },
-  { max: 1000, rg: "no" }, { max: 1000, rg: "mix" }, { max: 10000, rg: "mix" }
+  { max: 1000, rg: "no" }, { max: 1000, rg: "mix" }, { max: 100000, rg: "mix" }
 ];
 const levelForAge = (age) => age <= 6 ? 0 : age <= 10 ? age - 6 : 5;
 const WAYS = ["mix", "tens", "place", "round", "toten", "help", "giants"];
@@ -436,7 +436,7 @@ function stepsFor(op, a, b, way) {
     const o = digit(a, 0);
     return [{ from: o, d: s * b, to: o + s * b, kind: "dwarf", fromStep: -1, dStep: -1 }, { from: a, d: s * b, to: total, kind: "giant", fromStep: -1, dStep: -1 }];
   }
-  // Nearly round: 47 + 29 is 47 + 30, then − 1. Help with 10 is the same with 8, 9, 11 or 12: 35 − 9 is 35 − 10, then + 1.
+  // Nearly round: 47 + 29 is 47 + 30, then − 1. Help with 10 is the same with 9 or 11: 35 − 9 is 35 − 10, then + 1.
   if (way === "round" || way === "help") {
     const unit = way === "help" ? 10 : b >= 100 ? 100 : 10, r = Math.round(b / unit) * unit, d = b - r;
     return chain([{ from: a, d: s * r, to: a + s * r, kind: way, r }, { from: a + s * r, d: s * d, to: total, kind: "fix", r, b, off: Math.abs(d), more: d < 0 }]);
@@ -475,21 +475,21 @@ function makeSum(lv, wayPick, opMode, avoid) {
       const o = digit(a, 0);
       if (o === 0 || (op === "add" ? o + b > 9 : o <= b)) continue;
     } else if (way === "help") {
-      // b is 8, 9, 11 or 12, so 10 does the work: 35 − 9 is 35 − 10 + 1.
-      b = pick([8, 9, 11, 12]);
+      // b is 9 or 11, so 10 does the work: 35 − 9 is 35 − 10 + 1.
+      b = pick([9, 11]);
       a = op === "add" ? randInt(11, max - b) : randInt(b + 11, max);
       if (digit(a, 0) === 0) continue;
     } else if (way === "round") {
-      // b is 1 or 2 away from a round number: 29, 102, 298.
+      // b is 1 or 2 below a round number: 29, 28, 298. (1 or 2 above, like 21, is the same steps as Tens first.)
       const unit = max >= 1000 ? 100 : 10, lo = max >= 1000 ? 100 : 10;
-      b = unit * randInt(2, 8) + pick([-2, -1, 1, 2]);
+      b = unit * randInt(2, 8) + pick([-2, -1]);
       if (op === "add" && max - b < lo + 1) continue;
       a = op === "add" ? randInt(lo + 1, max - b) : randInt(b + lo, max);
       if (digit(a, 0) === 0) continue;
     } else {
-      // Tens first: the number added or taken away has two parts up to 100, three parts above that.
-      b = max === 100 ? 10 * randInt(1, 8) + randInt(1, 9) : 100 * randInt(1, 8) + 10 * randInt(1, 9) + randInt(1, 9);
-      const lo = max === 100 ? 11 : max === 1000 ? 101 : 1001;
+      // Tens first: the number added or taken away has two parts up to 100, three parts up to 1,000, four above that.
+      b = max === 100 ? 10 * randInt(1, 8) + randInt(1, 9) : max <= 1000 ? 100 * randInt(1, 8) + 10 * randInt(1, 9) + randInt(1, 9) : 1000 * randInt(1, 8) + 100 * randInt(1, 9) + 10 * randInt(1, 9) + randInt(1, 9);
+      const lo = max === 100 ? 11 : max === 1000 ? 101 : 10001;
       if (op === "add" && max - b < lo) continue;
       a = op === "add" ? randInt(lo, max - b) : randInt(b + lo, max);
       if (digit(a, 0) === 0) continue;
@@ -565,7 +565,7 @@ function splitChips(sum) {
   }
   loadForAge();
   const upTo = (n, carry) => () => t(carry ? "stLvCarry" : "stUpTo", { n: num(n) });
-  const levelNames = ["stLvTen", upTo(100), upTo(100, true), upTo(1000), upTo(1000, true), upTo(10000)];
+  const levelNames = ["stLvTen", upTo(100), upTo(100, true), upTo(1000), upTo(1000, true), upTo(100000)];
   const levelName = (i) => typeof levelNames[i] === "function" ? levelNames[i]() : t(levelNames[i]);
   function setLevel(i) { lv = i; store.set("st.lv.a" + age, lv); recent = []; newSum(); }
   if (window.Loopy && Loopy.levels) Loopy.levels.init({ names: levelNames, get: () => lv, base: () => levelForAge(age), set: setLevel });

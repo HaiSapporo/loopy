@@ -71,7 +71,7 @@ Tap **Settings**, then **Print worksheet**. The print window opens. Print it, or
 
 - "Correct! This is Tens first: 23 + 20 = 43, then 43 + 9 = 52." / "Richtig! Das ist Zehner zuerst: 23 + 20 = 43, dann 43 + 9 = 52."
 - "Not quite. Nearly round: 27 + 50 = 77, then 77 − 1 = 76. 49 is nearly 50, so I add 50 and take 1 away." / "Nicht ganz. Fast rund: 27 + 50 = 77, dann 77 − 1 = 76. 49 ist fast 50, also rechne ich 50 dazu und nehme 1 wieder weg."
-- "Correct! 22 is 1 or 2 away from a ten, so Nearly round is easy. Nearly round: 48 + 20 = 68, then 68 + 2 = 70." / "Richtig! 22 ist 1 oder 2 von einem Zehner entfernt, also ist Fast rund leicht. Fast rund: 48 + 20 = 68, dann 68 + 2 = 70."
+- "Correct! 28 is 1 or 2 away from a ten, so Nearly round is easy. Nearly round: 47 + 30 = 77, then 77 − 2 = 75." / "Richtig! 28 ist 1 oder 2 von einem Zehner entfernt, also ist Fast rund leicht. Fast rund: 47 + 30 = 77, dann 77 − 2 = 75."
 - "Not quite. The answer is 14. Place by place: 50 + 10 = 60, 5 + 9 = 14, 60 + 14 = 74." / "Nicht ganz. Die Antwort ist 14. Stellenweise: 50 + 10 = 60, 5 + 9 = 14, 60 + 14 = 74."
 - "Correct! 2 + 4 stays under 10, so Giants and dwarfs is easy. Giants and dwarfs: 2 + 4 = 6, so 32 + 4 = 36." / "Richtig! 2 + 4 bleibt unter 10, also ist Riesen und Zwerge leicht. Riesen und Zwerge: 2 + 4 = 6, also 32 + 4 = 36."
 

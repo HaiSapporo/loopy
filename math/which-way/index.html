@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kz1pBf0qoNoofLyTjH/dSZyV76DI3wBISx46CkXuI60='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-8LSka8R+7snSsiUi9D/DxPV05u9xRBnNZj45syosAYk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/Ko9SnhlXoG3coIxqPKt4K61WGKdAzuEdGv1a0U66JE='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-8LSka8R+7snSsiUi9D/DxPV05u9xRBnNZj45syosAYk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -516,7 +516,7 @@ Loopy.addStrings({
     const p = partsOf(a, b);
     if (groupOf(b) === ONE) return b === 9 || b === 11 ? "help" : p.oa + b <= 9 ? "giants" : p.oa + b >= 11 ? "toten" : null;
     if (p.ob === 0) return "tens";
-    if ([1, 2, 8, 9].includes(p.ob)) return p.oa + p.ob >= 10 ? "round" : null;
+    if ([8, 9].includes(p.ob)) return p.oa + p.ob >= 10 ? "round" : null;
     return p.oa >= 1 && p.oa + p.ob <= 9 ? "place" : null;
   }
   const statement = (a, b, w) => t("wyT" + cap(w), vars(a, b));
@@ -583,11 +583,11 @@ Loopy.addStrings({
     }
     return [23, 29];
   }
-  // A sum with exactly one true statement: b round, or b 1 or 2 from a ten with ones that cross, or small ones that do not.
+  // A sum with exactly one true statement: b round, or b 8 or 9 (1 or 2 from the next ten) with ones that cross, or small ones that do not.
   function trueSum() {
     for (let i = 0; i < 200; i++) {
       const kind = randInt(3);
-      const ob = kind === 0 ? 0 : kind === 1 ? pick([1, 2, 8, 9]) : rnd(3, 7);
+      const ob = kind === 0 ? 0 : kind === 1 ? pick([8, 9]) : rnd(3, 7);
       const oa = kind === 0 ? rnd(1, 9) : kind === 1 ? rnd(Math.max(1, 10 - ob), 9) : rnd(1, 9 - ob);
       const a = 10 * rnd(1, 7) + oa, b = 10 * rnd(1, 7) + ob;
       // 11 belongs to Help with 10, not to the two-digit ways.

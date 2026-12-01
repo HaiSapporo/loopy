@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-lOJKxJ9G0wl4DA6TG88JkzN3KwVRu+alkhDniAT3V1E='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-UdF0Za+oKIw059Ieos1g7lX17SW1MZlr/PboBPYkuxA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-N3n1w+DeuVCFGfGHxOxkKPA98pVSh9RoZuaiYwKARZs='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-UdF0Za+oKIw059Ieos1g7lX17SW1MZlr/PboBPYkuxA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -852,7 +852,7 @@ Loopy.addStrings({
   function twoSum(w) {
     for (let i = 0; i < 100; i++) {
       const oa = randInt(1, 8), a = 10 * randInt(1, 6) + oa;
-      const b = w === "tens" ? 10 * randInt(2, 5) : w === "round" ? 10 * randInt(1, 4) + pick([8, 9, 1, 2]) : 10 * randInt(1, 4) + randInt(1, Math.max(1, 9 - oa));
+      const b = w === "tens" ? 10 * randInt(2, 5) : w === "round" ? 10 * randInt(1, 4) + pick([8, 9]) : 10 * randInt(1, 4) + randInt(1, Math.max(1, 9 - oa));
       if (a + b <= 100 && bestWay(a, b) === w) return [a, b];
     }
     return w === "tens" ? [49, 20] : w === "round" ? [57, 39] : [24, 33];
@@ -898,7 +898,7 @@ Loopy.addStrings({
     3: () => { const a = 10 * randInt(1, 8) + randInt(2, 9), c = 10 - a % 10; return toTen(a, c + randInt(1, Math.min(9 - c, 8))); },
     4: () => { const oa = randInt(1, 8), ob = randInt(1, 9 - oa), ta = randInt(1, 7); return place(10 * ta + oa, 10 * randInt(1, 9 - ta) + ob); },
     5: () => { const tt = randInt(2, 9), o = randInt(2, 9); return giants(10 * tt + o, randInt(1, Math.min(tt, o))); },
-    6: () => help(10 * randInt(2, 9) + randInt(1, 9), pick([8, 9, 9, 11, 12])),
+    6: () => help(10 * randInt(2, 9) + randInt(1, 9), pick([9, 11])),
     7: () => { const ta = randInt(3, 9), oa = randInt(1, 9); return subTens(10 * ta + oa, 10 * randInt(1, ta - 1) + randInt(1, oa)); },
     8: () => { let a, b; do { a = 10 * randInt(1, 7) + randInt(1, 9); b = 10 * randInt(1, 7) + pick([7, 8, 9]); } while (a + b > 100); return wayTask(a, b, pick(WAYS)); },
     9: () => { let p; do { p = []; const n = randInt(3, 5); for (let i = 0; i < n; i++) p.push(pick(PIECES)); p.sort((x, y) => y - x); } while (p.reduce((s, v) => s + v, 0) > 100); return moneyTask(p); },

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Wfdz850c8Y5XkhahxLz8myemgji8e8OxhcUUv2q46Qs='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-bjMELR2ilEwC0lfsSyC8yLHpsS+6Tj7sD9+j2Dtz7RA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-3g1AoLMs4khCIB009XwQJD/FZCUuAi12GF/3h0uEX7w='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qNKHzjh+nT4x7onPRS18bH/p8IyX+FvG5T0P4cOAYNk='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-bjMELR2ilEwC0lfsSyC8yLHpsS+6Tj7sD9+j2Dtz7RA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-3g1AoLMs4khCIB009XwQJD/FZCUuAi12GF/3h0uEX7w='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -275,7 +275,7 @@ Loopy.addStrings({
     shQ_sy: "Is the dashed line a line of symmetry?", shQ_sc: "How many lines of symmetry does it have?",
     shQ_ar: "What is the area? Each square is 1 cm².", shQ_pe: "What is the perimeter? Each square is 1 cm wide.",
     shQ_at: "What kind of angle is this?", shQ_ae: "About how big is this angle?", shQ_ac: "What is the missing angle?",
-    shQ_tk: "What kind of triangle is this?", shQ_tr: "What is the area of the triangle?", shQ_ba: "What is the area?", shQ_bp: "What is the perimeter?",
+    shQ_tk: "What kind of triangle is this?", shQ_tr: "What is the area of the triangle?", shQ_ba: "What is the area?", shQ_bp: "What is the perimeter?", shQ_bm: "The area of the rectangle is inside it. How long is the missing side?", shQ_bq: "The perimeter of the rectangle is inside it. How long is the missing side?", shInArea: "area {a}", shInPeri: "perimeter {a}",
     sh_triangle: "Triangle", sh_square: "Square", sh_rectangle: "Rectangle", sh_circle: "Circle", sh_oval: "Oval", sh_pentagon: "Pentagon",
     sh_hexagon: "Hexagon", sh_octagon: "Octagon", sh_rhombus: "Rhombus", sh_trapezium: "Trapezium", sh_parallelogram: "Parallelogram", sh_kite: "Kite",
     shW_triangle: "A triangle has 3 straight sides and 3 corners.",
@@ -331,6 +331,8 @@ Loopy.addStrings({
     shW_tr: "Area of a triangle = base × height ÷ 2. {b} × {h} ÷ 2 = {a} cm².",
     shW_ba: "Area of a rectangle = length × width. {w} × {h} = {a} cm².",
     shW_bp: "Perimeter = all the way round. 2 × ({w} + {h}) = {p} cm.",
+    shW_bm: "Area = length × width, so the missing side is {a} ÷ {w} = {h} cm. Check: {w} × {h} = {a} cm².",
+    shW_bq: "Half the way round is {p} ÷ 2 = {s} cm. That is the length plus the width, so the missing side is {s} − {w} = {h} cm.",
     shCm: "{n} cm", shCm2: "{n} cm²", shDeg: "{n}°", shReadQ: "{q} {list}?"
   },
   de: {
@@ -345,7 +347,7 @@ Loopy.addStrings({
     shQ_sy: "Ist die gestrichelte Linie eine Symmetrieachse?", shQ_sc: "Wie viele Symmetrieachsen hat sie?",
     shQ_ar: "Wie groß ist die Fläche? Jedes Kästchen ist 1 cm².", shQ_pe: "Wie groß ist der Umfang? Jedes Kästchen ist 1 cm breit.",
     shQ_at: "Welche Art Winkel ist das?", shQ_ae: "Wie groß ist dieser Winkel ungefähr?", shQ_ac: "Wie groß ist der fehlende Winkel?",
-    shQ_tk: "Welche Art Dreieck ist das?", shQ_tr: "Wie groß ist die Fläche des Dreiecks?", shQ_ba: "Wie groß ist die Fläche?", shQ_bp: "Wie groß ist der Umfang?",
+    shQ_tk: "Welche Art Dreieck ist das?", shQ_tr: "Wie groß ist die Fläche des Dreiecks?", shQ_ba: "Wie groß ist die Fläche?", shQ_bp: "Wie groß ist der Umfang?", shQ_bm: "Die Fläche des Rechtecks steht darin. Wie lang ist die fehlende Seite?", shQ_bq: "Der Umfang des Rechtecks steht darin. Wie lang ist die fehlende Seite?", shInArea: "Fläche {a}", shInPeri: "Umfang {a}",
     sh_triangle: "Dreieck", sh_square: "Quadrat", sh_rectangle: "Rechteck", sh_circle: "Kreis", sh_oval: "Oval", sh_pentagon: "Fünfeck",
     sh_hexagon: "Sechseck", sh_octagon: "Achteck", sh_rhombus: "Raute", sh_trapezium: "Trapez", sh_parallelogram: "Parallelogramm", sh_kite: "Drachen",
     shW_triangle: "Ein Dreieck hat 3 gerade Seiten und 3 Ecken.",
@@ -401,6 +403,8 @@ Loopy.addStrings({
     shW_tr: "Fläche eines Dreiecks = Grundseite · Höhe : 2. {b} · {h} : 2 = {a} cm².",
     shW_ba: "Fläche eines Rechtecks = Länge · Breite. {w} · {h} = {a} cm².",
     shW_bp: "Umfang = einmal ganz herum. 2 · ({w} + {h}) = {p} cm.",
+    shW_bm: "Fläche = Länge · Breite, also ist die fehlende Seite {a} : {w} = {h} cm. Probe: {w} · {h} = {a} cm².",
+    shW_bq: "Einmal halb herum sind {p} : 2 = {s} cm. Das ist Länge plus Breite, also ist die fehlende Seite {s} − {w} = {h} cm.",
     shCm: "{n} cm", shCm2: "{n} cm²", shDeg: "{n}°", shReadQ: "{q} {list}?"
   }
 });
@@ -447,8 +451,8 @@ const TRI_KINDS = ["equi", "iso", "scal", "rtri"];
 // The question kinds at each level, and the log kind each one counts under on the grown-ups page.
 const TYPES = { nm: "name", co: "name", si: "name", ra: "lines", ln: "lines", sy: "lines", sc: "lines",
   ar: "area", pe: "area", al: "area", pl: "area", at: "angle", ae: "angle", ac: "angle", aq: "angle",
-  tk: "tri", ta: "tri", tq: "tri", tr: "tri", ba: "tri", bp: "tri" };
-const LEVELS = { 1: ["nm", "co", "si"], 2: ["ra", "ln", "sy", "sc", "nm"], 3: ["ar", "pe", "al", "pl"], 4: ["at", "ae", "ac", "aq"], 5: ["tk", "ta", "tq", "tr", "ba", "bp"] };
+  tk: "tri", ta: "tri", tq: "tri", tr: "tri", ba: "tri", bp: "tri", bm: "tri", bq: "tri" };
+const LEVELS = { 1: ["nm", "co", "si"], 2: ["ra", "ln", "sy", "sc", "nm"], 3: ["ar", "pe", "al", "pl"], 4: ["at", "ae", "ac", "aq"], 5: ["tk", "ta", "tq", "tr", "ba", "bp", "bm", "bq"] };
 const SPEC = /^[a-z]{2}(?:\.[a-z0-9]{1,14}){0,4}$/;
 
 // Regular polygon points (n corners, center, radius, angle of the first corner in degrees).
@@ -519,6 +523,7 @@ function randomSpec(type, level) {
     case "tq": { for (;;) { const a = pick(range(50, 140, 10)), b = pick(range(50, 140, 10)), c = pick(range(50, 140, 10)), d = 360 - a - b - c; if (d >= 40 && d <= 150 && new Set([a, b, c, d]).size === 4 && quadPts(a, b, c)) return "tq." + a + "." + b + "." + c; } }
     case "tr": { for (;;) { const b = 4 + randInt(9), h = 3 + randInt(8); if ((b * h) % 2 === 0) return "tr." + b + "." + h; } }
     case "ba": case "bp": { const w = 5 + randInt(16), h = 3 + randInt(13); return type + "." + w + "." + (h === w ? h + 1 : h); }
+    case "bm": case "bq": { const w = 3 + randInt(10), h = 3 + randInt(10); return type + "." + w + "." + (h === w ? h + 1 : h); }
   }
   return "nm.square";
 }
@@ -638,6 +643,15 @@ function build(spec, t, nOpts) {
       else { numQ(p, [a, w + h, 2 * w + h, w + 2 * h, p - 2, p + 2], cm); out.why = t("shW_bp", { w: num(w), h: num(h), p: num(p) }); }
       out.draw = (svg) => drawBox(svg, w, h, cm(w), cm(h)); break;
     }
+    // The missing side: the area (or the perimeter) is written inside the rectangle, one side is given, the other is "?".
+    case "bm": case "bq": {
+      const w = +parts[1], h = +parts[2]; if (!(w >= 2 && w <= 30 && h >= 2 && h <= 30 && w !== h)) return null;
+      const a = w * h, p = 2 * (w + h), s = w + h;
+      if (type === "bm") { numQ(h, [w, a, a - w, h + 1, h - 1, h * 2, a + w], cm); out.why = t("shW_bm", { w: num(w), h: num(h), a: num(a) }); }
+      else { numQ(h, [s, p - w, p, w, h + 1, h - 1, s + w], cm); out.why = t("shW_bq", { w: num(w), h: num(h), p: num(p), s: num(s) }); }
+      const inner = type === "bm" ? t("shInArea", { a: cm2(a) }) : t("shInPeri", { a: cm(p) });
+      out.draw = (svg) => drawBox(svg, w, h, cm(w), "?", inner); break;
+    }
     default: return null;
   }
   out.key = spec;
@@ -756,11 +770,12 @@ function drawTriArea(svg, b, h, bLabel, hLabel) {
   el(svg, "text", { x: fmt(ax + 30), y: fmt(y0 - H / 2 + 5), class: "sh-text hi" }, hLabel);
 }
 // A rectangle with its two sides labelled, for area and perimeter with numbers.
-function drawBox(svg, w, h, wLabel, hLabel) {
+function drawBox(svg, w, h, wLabel, hLabel, inner) {
   const W = 160, H = Math.max(50, Math.min(100, W * h / w)), x0 = 100 - W / 2, y0 = 82 - H / 2;
   el(svg, "rect", { x: x0, y: fmt(y0), width: W, height: fmt(H), class: "sh-fill" });
   el(svg, "text", { x: 100, y: fmt(y0 + H + 22), class: "sh-text" }, wLabel);
   el(svg, "text", { x: fmt(x0 + W + 36), y: fmt(y0 + H / 2 + 5), class: "sh-text" }, hLabel);
+  if (inner) el(svg, "text", { x: 100, y: fmt(y0 + H / 2 + 5), class: "sh-text hi" }, inner);
 }
 
 // A new problem at this level. Mostly the level's own questions; 1 in 5 comes from the level below, so what the
