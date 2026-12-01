@@ -85,7 +85,7 @@
       base: function (a) { return a <= 9 ? 0 : a <= 11 ? 1 : a === 12 ? 2 : 3; },
       at: function (v, a) { return index(val(v, "gd.level.a{age}", a), [1, 2, 3, 4], this.base(a)); },
       names: { en: ["Bar charts and pictograms", "Tables and line charts", "Mean and median", "Two charts compared"],
-        de: ["Säulendiagramme und Piktogramme", "Tabellen und Liniendiagramme", "Mittelwert und Median", "Zwei Diagramme vergleichen"] } },
+        de: ["Balkendiagramme und Piktogramme", "Tabellen und Liniendiagramme", "Mittelwert und Median", "Zwei Diagramme vergleichen"] } },
     "box-multiply": { keys: ["bm.level.a{age}"], of: 6,
       base: function (a) { return a <= 7 ? 0 : a >= 12 ? 5 : a - 7; },
       at: function (v, a) { return index(val(v, "bm.level.a{age}", a), [0, 1, 2, 3, 4, 5], this.base(a)); },

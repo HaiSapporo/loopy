@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SC8th9S1mFtLWDOAQp3HF953lOOTvJs2OGhm1C+GLAI='; style-src 'self' 'sha256-52vF8SQb8GmaVvguk5kyCzSnlig5FavPioT31CFc76E='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ngJXnUBJ3/Pjdnr1YVkQAsV/cYSXbRjK/Poz7IzYmpE='; style-src 'self' 'sha256-ajMRti+LZCvCu8ME8MrD3Bd4Z0TmcpzCG/lSFKivcPM='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -49,6 +49,7 @@ a { color: var(--c1); }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .note { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: var(--chip); font-size: 0.95rem; }
 .print-btn { align-self: flex-start; min-height: 44px; padding: 8px 18px; font: inherit; font-weight: 600; color: var(--ink); background: var(--chip); border: 2px solid var(--line); border-radius: 14px; cursor: pointer; }
+.print-btn:disabled { opacity: 0.5; cursor: default; }
 .print-only { display: none; }
 /* One A4 page, black on white, with the logo top left and the address with its QR code at the bottom. */
 @media print {
@@ -127,7 +128,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-o
     <p class="screen-only"><a href="../" data-t="tcAsk">Questions? Help and feedback</a></p>
   </section>
 
-  <button type="button" class="print-btn" id="print-btn" data-t="tcPrint">Print this page</button>
+  <button type="button" class="print-btn" id="print-btn" data-t="tcPrint" disabled>Print this page</button>
 
   <div class="print-only print-foot" id="print-foot">
     <div id="print-qr"></div>
@@ -186,12 +187,15 @@ Loopy.addStrings({
 (function () {
   // The real logo, top left, for the printed page.
   document.getElementById("print-head").innerHTML = Loopy.logo("t-logo", "tl");
-  document.getElementById("print-btn").addEventListener("click", function () { window.print(); });
+  var printBtn = document.getElementById("print-btn");
+  printBtn.addEventListener("click", function () { window.print(); });
   // The address and its QR code, drawn here (no picture is fetched). They show only on paper.
   document.getElementById("print-url").textContent = Loopy.root.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  // Print waits for the QR code, so the sheet never goes out without it. If the part cannot load, the address still prints.
+  function ready() { printBtn.disabled = false; }
   Loopy.load("backup").then(function () {
     var q = Loopy.backup.qr(Loopy.root, 10);
-    if (!q) return;
+    if (!q) { ready(); return; }
     var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), back = document.createElementNS(ns, "rect"), path = document.createElementNS(ns, "path"), span = q.n + 8;
     svg.setAttribute("viewBox", "-4 -4 " + span + " " + span);
     svg.setAttribute("class", "t-qr");
@@ -201,7 +205,8 @@ Loopy.addStrings({
     path.setAttribute("d", q.path); path.setAttribute("fill", "#000"); path.setAttribute("shape-rendering", "crispEdges");
     svg.append(back, path);
     document.getElementById("print-qr").appendChild(svg);
-  }, function () {});
+    ready();
+  }, ready);
 })();
 </script>
 </body>
