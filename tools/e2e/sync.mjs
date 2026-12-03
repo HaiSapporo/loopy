@@ -51,6 +51,7 @@ const env = { DB: db, GROWNUPS: db, ORIGINS: ORIGIN };
 // Google's token address is answered in this process (see the stub below).
 const google = { sub: "g-1", email: "Grown.Up@Example.com", verified: true, cancel: false, hold: false };
 const codes = new Map();
+const gate = { session: null, waiting: false };   // gate.session: a promise the answer to POST /auth/session waits for
 let dropNext = false;   // the server handles the next request, but its answer never reaches the browser
 
 const browser = await launch();
@@ -69,7 +70,7 @@ async function device(name) {
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   // The first-visit welcome sheet was seen already (tools/e2e/hello.mjs tests it); here Settings is the way in.
   await ctx.addInitScript(() => { if (!localStorage.getItem("loopy.hello")) localStorage.setItem("loopy.hello", '{"w":1}'); });
-  const seen = { sync: 0, server: 0, other: [], google: [] };
+  const seen = { sync: 0, server: 0, famGets: 0, other: [], google: [] };
   ctx.on("request", r => {
     const u = r.url();
     if (u.endsWith("/loopy-sync.js")) seen.sync++;
@@ -80,6 +81,9 @@ async function device(name) {
   await ctx.route(`https://${HOST}/**`, async route => {
     const q = route.request(), headers = await q.allHeaders();
     headers["cf-connecting-ip"] = "203.0.113.5"; // Cloudflare adds the caller's address; the rate limit is keyed by it
+    const path = new URL(q.url()).pathname;
+    if (q.method() === "GET" && /^\/f\/[0-9a-f]{32}$/.test(path)) seen.famGets++;   // family copy reads, so a test can tell a read was made
+    if (path === "/auth/session" && gate.session) { gate.waiting = true; await gate.session; }   // a test can hold the sign-in's answer
     const r = await worker.fetch(new Request(q.url(), { method: q.method(), headers, body: q.method() === "POST" ? q.postData() : undefined }), env);
     if (dropNext) { dropNext = false; await route.abort("connectionreset"); return; }
     const out = {};
@@ -775,20 +779,30 @@ const X = await device("X"), Y = await device("Y");
   check("Y earns 1 more star and sends it", await ySends(1), "");
   skew += 11000;
   xWas = xLoads;
+  const reads = X.seen.famGets;
   await X.page.clock.fastForward("06:00");
   await wait(1000);
-  check("A half-typed email in Settings is never wiped by a reload", xLoads === xWas && await X.page.locator(".touch-mail").inputValue() === "half@typed" && await stars(X.page) === 5, String(await stars(X.page)));
+  check("A half-typed email in Settings is never wiped by a reload: the check makes no read at all", xLoads === xWas && X.seen.famGets === reads && await X.page.locator(".touch-mail").inputValue() === "half@typed" && await stars(X.page) === 5, X.seen.famGets - reads + " reads");
   await X.page.locator(".touch-mail").fill("");
   await X.page.clock.fastForward("15:30");
   check("With the field empty again, the next check catches up", await until(async () => xLoads > xWas && await stars(X.page) === 6), String(await stars(X.page).catch(() => "?")));
 
-  // Signing in on a device that syncs: the family's new stars show at once, without waiting for the 5 minutes.
-  check("Y earns 2 more stars and sends them", await ySends(2), "");
-  skew += 11000;
+  // Signing in on a device that syncs: the family's new stars show at once, without waiting for the 5 minutes. The
+  // answer to the sign-in is held while Y sends, so only the sign-in itself can bring them.
   await X.page.goto(BASE);
   await openSettings(X.page);
+  await until(async () => await X.page.evaluate(() => !!(window.Loopy && Loopy.sync)) && await stars(X.page) === 6);
   await X.page.locator(".touch-agree input").check();
+  let release;
+  gate.session = new Promise(r => { release = r; });
+  gate.waiting = false;
+  const reads2 = X.seen.famGets;
   await tapGoogle(X);
+  check("(setup) the return page has made its own read and the sign-in's answer is held", await until(() => gate.waiting && X.seen.famGets > reads2), X.seen.famGets - reads2 + " reads");
+  check("Y earns 2 more stars and sends them", await ySends(2), "");
+  check("(setup) X has not got them yet", await stars(X.page) === 6, String(await stars(X.page)));
+  gate.session = null;
+  release();
   check("Signing in on a device that syncs brings the family's new stars at once", await until(async () => await stars(X.page) === 8, 20000), String(await stars(X.page).catch(() => "?")));
   await openSettings(X.page);
   check("and the grown-up is signed in", await until(async () => /Signed in with Google/.test(await grownText(X.page))), "");

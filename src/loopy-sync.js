@@ -23,7 +23,7 @@
   // ending: the pending "Turn off everywhere" delete; no round starts while it runs (a late save would make the copy again).
   /** @type {Promise<boolean> | null} */
   var ending = null;
-  var st = read(), busy = null, timer = null, idleTimer = null, touched = Date.now(), tapped = Date.now(), pushed = st ? st.t : 0, pulled = 0, dirty = false, status = st ? "idle" : "off", tell = [];
+  var st = read(), busy = null, timer = null, idleTimer = null, touched = Date.now(), tapped = Date.now(), openedAt = tapped, pushed = st ? st.t : 0, pulled = 0, dirty = false, status = st ? "idle" : "off", tell = [];
 
   // ---- saved state ----
   function read() {
@@ -99,11 +99,14 @@
 
   // ---- one round: maybe read and merge, then save if this device has something new ----
   // A promise of { changed: true } when the copy brought something new to this device.
+  var busyPull = false;   // the running round includes a read
   function round(pull) {
-    if (busy) return busy;
+    // A read asked for while a write-only round runs waits for it and then reads (sharing a round that already reads).
+    if (busy) return pull && !busyPull ? busy.then(function () { return round(pull); }) : busy;
     var s = st, changed = false, refused = false;
     if (!s || ending) return Promise.resolve({});
     say("busy");
+    busyPull = !!pull;
     busy = (pull ? get(s).then(function (r) {
       if (r.n === 0) throw new Error("offline");
       if (r.n === 404 && s.e) throw new Error("gone");
@@ -200,7 +203,7 @@
   // left open and untouched is not use: the page opens it by itself after a sign-in, and a grown-up may walk away from
   // it. Held back only while the last tap or key was less than 5 minutes ago, or while a field there has focus and text.
   function busyHere() {
-    if (document.querySelector("dialog[open]")) return true;
+    if (document.querySelector("dialog[open]") || ending) return true;   // ending: "Turn off everywhere" is waiting for the server
     var panel = document.getElementById("settings-panel");
     if (!panel || panel.hidden !== false) return false;
     if (Date.now() - tapped < IDLE - 2000) return true;
@@ -714,7 +717,8 @@
           writeAccount(a); announce("acDone"); keptAsk(a);
           // A device that already syncs reads the family copy now, so stars made elsewhere show up after signing in
           // instead of waiting for the next check. The page opened Settings itself, so that is not use: a reload may come.
-          if (st && Loopy.syncPage === "home") { tapped = 0; home(); }
+          // A real tap since the page loaded (someone using Settings) still counts as use. A hidden page waits until it is shown.
+          if (st && Loopy.syncPage === "home" && document.visibilityState !== "hidden") { if (tapped === openedAt) tapped = 0; home(); }
         } else announce("syError");
       } else if (r.n === 404) { writeSignin(null); if (explicit) announce("syError"); }
       else if (explicit) announce(r.n === 0 ? "syNoNet" : "stWait");   // 409: still at Google; the sign-in stays for the next time
