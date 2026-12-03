@@ -12,7 +12,8 @@
 // then, and the page reloads when it is shown again). New stars from another device show on the
 // home page, which reloads once. A page nobody has touched for 5 minutes (no tap, click or key) also reads
 // the copy, and again every 15 minutes up to an hour; it reloads once if something new came, so a tablet
-// left open catches up. Never while loopy is hidden, and never while a box or Settings is open.
+// left open catches up. Never while loopy is hidden, while a box is open, or while Settings is in use (tapped in
+// the last 5 minutes, or a field being typed in): Settings left open and untouched does not hold a page back.
 // Kept in this browser's localStorage "loopy.sync", for the whole device and never in a stars code, as
 // { c: family code, i: id, w: write key, k: lock key, e: hash of the copy last read or saved,
 //   h: hash of the stars code last sent or got, t: time of the last sync, x: 1 when changes wait to be saved }.
@@ -22,7 +23,7 @@
   // ending: the pending "Turn off everywhere" delete; no round starts while it runs (a late save would make the copy again).
   /** @type {Promise<boolean> | null} */
   var ending = null;
-  var st = read(), busy = null, timer = null, idleTimer = null, touched = Date.now(), pushed = st ? st.t : 0, pulled = 0, dirty = false, status = st ? "idle" : "off", tell = [];
+  var st = read(), busy = null, timer = null, idleTimer = null, touched = Date.now(), tapped = Date.now(), pushed = st ? st.t : 0, pulled = 0, dirty = false, status = st ? "idle" : "off", tell = [];
 
   // ---- saved state ----
   function read() {
@@ -195,9 +196,16 @@
     else if (!refresh()) { touch(); if (Loopy.syncPage === "home" && Date.now() - pulled > 60000) home(); }
   });
 
-  // A box (a dialog) or Settings is open: someone is using the page, so it must not reload.
+  // Someone is using the page, so it must not reload: a box (a dialog) is open, or Settings is open and in use. Settings
+  // left open and untouched is not use: the page opens it by itself after a sign-in, and a grown-up may walk away from
+  // it. Held back only while the last tap or key was less than 5 minutes ago, or while a field there has focus and text.
   function busyHere() {
-    return !!document.querySelector("dialog[open]") || (document.getElementById("settings-panel") || {}).hidden === false;
+    if (document.querySelector("dialog[open]")) return true;
+    var panel = document.getElementById("settings-panel");
+    if (!panel || panel.hidden !== false) return false;
+    if (Date.now() - tapped < IDLE - 2000) return true;
+    var f = /** @type {any} */ (document.activeElement);
+    return !!f && panel.contains(f) && /^(INPUT|TEXTAREA)$/.test(f.tagName) && !/^(checkbox|radio|button|range|submit)$/.test(f.type) && !!f.value;
   }
   // Read the copy; a change from another device reloads the page once, unless a box is open. asked: a grown-up
   // tapped Sync now, so the page reloads even with Settings open (it is the answer they asked for).
@@ -230,7 +238,8 @@
     clearTimeout(idleTimer);
     idleTimer = st && document.visibilityState !== "hidden" ? setTimeout(idle, IDLE) : null;
   }
-  ["pointerdown", "keydown"].forEach(function (k) { document.addEventListener(k, touch, { capture: true, passive: true }); });
+  // tapped: the last real tap or key (touch() also runs when the page is shown again, which is not use).
+  ["pointerdown", "keydown"].forEach(function (k) { document.addEventListener(k, function () { tapped = Date.now(); touch(); }, { capture: true, passive: true }); });
 
   function start() {
     if (!st) return;
@@ -701,7 +710,12 @@
         // Another tab signed in or out meanwhile: this answer is not about the sign-in on screen, so it changes nothing.
         if (sessionOf() !== was) { if (refreshTouch) refreshTouch(); return; }
         var a = r.j ? acctOf({ p: r.j.p, s: r.j.s, m: r.j.m, t: r.j.t, f: r.j.f || "", k: r.j.k || "", kp: r.j.kp, n: Date.now() }) : null;
-        if (a) { writeAccount(a); announce("acDone"); keptAsk(a); } else announce("syError");
+        if (a) {
+          writeAccount(a); announce("acDone"); keptAsk(a);
+          // A device that already syncs reads the family copy now, so stars made elsewhere show up after signing in
+          // instead of waiting for the next check. The page opened Settings itself, so that is not use: a reload may come.
+          if (st && Loopy.syncPage === "home") { tapped = 0; home(); }
+        } else announce("syError");
       } else if (r.n === 404) { writeSignin(null); if (explicit) announce("syError"); }
       else if (explicit) announce(r.n === 0 ? "syNoNet" : "stWait");   // 409: still at Google; the sign-in stays for the next time
     });

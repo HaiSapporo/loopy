@@ -724,15 +724,84 @@ await G.page.setViewportSize({ width: 360, height: 640 });
 const deNarrow = await rowBox(G.page);
 check("At 360 px wide, DE, signed in: both buttons are inside the box with no sideways scroll", deNarrow.inside && deNarrow.scroll && deNarrow.left === 0, JSON.stringify(deNarrow));
 await G.page.getByRole("button", { name: "Abmelden" }).click();
+
+// 11. A page left open with Settings open still catches up. A Google sign-in opens Settings by itself, and the grown-up
+// walks away from it: it must not hold the page back for ever. Tapped less than 5 minutes ago, or a field with text
+// in it, still count as use. Signing in on a device that syncs reads the family copy at once.
+const X = await device("X"), Y = await device("Y");
+{
+  skew += 11000;
+  await X.ctx.clock.install();
+  await X.page.goto(BASE + "math/plus-minus/");
+  await earn(X.page, 3);
+  await X.page.goto(BASE);
+  await openSettings(X.page);
+  await X.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+  const xOn = await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await X.page.locator(".sync-code").innerText()).trim()));
+  const xCode = xOn ? (await X.page.locator(".sync-code").innerText()).trim() : "";
+  skew += 11000;
+  await Y.page.goto(BASE);
+  await openSettings(Y.page);
+  await Y.page.locator(".set-sync").getByRole("button", { name: "Join with a code" }).click();
+  await Y.page.getByLabel("Family code from your other device").fill(xCode);
+  await Y.page.getByRole("button", { name: "Join", exact: true }).click();
+  check("(setup) a second device joins the family", await until(async () => await stars(Y.page) === 3), String(await stars(Y.page).catch(() => "?")));
+  const famId = await X.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i);
+  const ySends = async n => {
+    skew += 11000;
+    await Y.page.goto(BASE + "math/plus-minus/");
+    await until(() => Y.page.evaluate(() => !!(window.Loopy && Loopy.sync)));
+    const was = env.DB.rows.get(famId).e;
+    await earn(Y.page, n);
+    skew += 11000;
+    await Y.page.goto(BASE);
+    return until(() => env.DB.rows.get(famId).e !== was);
+  };
+  let xLoads = 0;
+  X.page.on("load", () => xLoads++);
+  check("Y earns 2 more stars and sends them", await ySends(2), "");
+  skew += 11000;
+  let xWas = xLoads;
+  await X.page.clock.fastForward("04:00");
+  await wait(1000);
+  check("Settings open and tapped 4 minutes ago: the page stays as it is", xLoads === xWas && await stars(X.page) === 3 && await X.page.locator("#settings-panel").isVisible(), String(await stars(X.page)));
+  await X.page.clock.fastForward("01:30");
+  check("Settings open and nothing touched for 5 minutes: it catches up", await until(async () => xLoads > xWas && await stars(X.page) === 5), String(await stars(X.page).catch(() => "?")));
+
+  // A field with text in it that has focus is use, however long ago the last tap was.
+  await openSettings(X.page);
+  await X.page.locator(".touch-mail").fill("half@typed");
+  await X.page.locator(".touch-mail").focus();
+  check("Y earns 1 more star and sends it", await ySends(1), "");
+  skew += 11000;
+  xWas = xLoads;
+  await X.page.clock.fastForward("06:00");
+  await wait(1000);
+  check("A half-typed email in Settings is never wiped by a reload", xLoads === xWas && await X.page.locator(".touch-mail").inputValue() === "half@typed" && await stars(X.page) === 5, String(await stars(X.page)));
+  await X.page.locator(".touch-mail").fill("");
+  await X.page.clock.fastForward("15:30");
+  check("With the field empty again, the next check catches up", await until(async () => xLoads > xWas && await stars(X.page) === 6), String(await stars(X.page).catch(() => "?")));
+
+  // Signing in on a device that syncs: the family's new stars show at once, without waiting for the 5 minutes.
+  check("Y earns 2 more stars and sends them", await ySends(2), "");
+  skew += 11000;
+  await X.page.goto(BASE);
+  await openSettings(X.page);
+  await X.page.locator(".touch-agree input").check();
+  await tapGoogle(X);
+  check("Signing in on a device that syncs brings the family's new stars at once", await until(async () => await stars(X.page) === 8, 20000), String(await stars(X.page).catch(() => "?")));
+  await openSettings(X.page);
+  check("and the grown-up is signed in", await until(async () => /Signed in with Google/.test(await grownText(X.page))), "");
+}
 globalThis.fetch = realFetch;
 
-const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd].flatMap(d => d.seen.other);
+const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd, X, Y].flatMap(d => d.seen.other);
 check("Nothing goes anywhere but the site and the sync server", others.length === 0, others.slice(0, 3).join(" "));
 await A.ctx.close();
 await B.ctx.close();
 await R.ctx.close();
 await J.ctx.close();
-for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd]) await d.ctx.close();
+for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd, X, Y]) await d.ctx.close();
 
 console.log("| Check | Result | Got |\n| --- | --- | --- |");
 for (const r of rows) console.log(`| ${r.join(" | ")} |`);

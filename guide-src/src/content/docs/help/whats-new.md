@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 3 December 2026
+
+- **A page left open keeps up with the family's stars.** Signing in with Google opens ⚙ Settings by itself, and an open Settings used to stop the page from ever getting the family's new stars. Now a page you have not touched for 5 minutes catches up, even with Settings open. It waits while you tap, or while an email is half typed. Signing in on a device that syncs also gets the family's stars at once. See [Family sync](/loopy/guide/stars/family-sync/).
+
 ## 1 December 2026
 
 - **A page for teachers and parents.** **For teachers** (at the bottom of the home page, and on Help) shows in German and English what children can practise, how privacy works in short and how to start. Tap **Print this page** for one A4 sheet with the loopy logo and a QR code. The privacy note is now called **Datenschutzerklärung** in German, and says plainly that loopy is a private project, not a business. A few German school words are fixed: "Das Ergebnis ist …" for sums, and "Uhr" on clock times.
