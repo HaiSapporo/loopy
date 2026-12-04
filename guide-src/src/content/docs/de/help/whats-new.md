@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 4. Dezember 2026
+
+- **loopy hat eine eigene Adresse: loopykids.de.** Auf der alten Adresse steht oben auf der Startseite eine Karte **Meine Sterne mitnehmen**. Tippe darauf, dann öffnet sich loopykids.de und fragt „Die Sterne von Mia hier laden?“. Tippe auf **Laden**, dann kommen deine Sterne, Abzeichen und Stufen mit. Die alte Adresse geht erst mal weiter.
+
 ## 3. Dezember 2026
 
 - **Eine offene Seite bleibt bei den Sternen der Familie auf dem Laufenden.** Die Anmeldung mit Google öffnet ⚙ Einstellungen von selbst, und offene Einstellungen hielten die Seite bisher davon ab, die neuen Sterne der Familie je zu holen. Jetzt holt eine Seite, die 5 Minuten niemand berührt hat, auf, auch bei offenen Einstellungen. Sie wartet, solange du tippst oder eine E-Mail halb geschrieben ist. Auch die Anmeldung auf einem Gerät mit Sync holt die Sterne der Familie sofort. Mehr unter [Familien-Sync](/loopy/guide/de/stars/family-sync/).

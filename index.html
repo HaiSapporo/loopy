@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Qhbpkp8mmxoKMYwBHnDQCUOj8DnlnFMSy0CYHcFtuNY='; style-src 'self' 'sha256-GH5Vm7l2XH9iV07tWtuOBC7BiW43VVNXsiKvIxWD97I='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qMHuvwRkL2NoKskyJ5Uut++tI/51mawSANZ5JJVB2OI='; style-src 'self' 'sha256-GH5Vm7l2XH9iV07tWtuOBC7BiW43VVNXsiKvIxWD97I='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -864,11 +864,11 @@ document.addEventListener("DOMContentLoaded", () => {
   // A link opened while the home page is already showing.
   window.addEventListener("hashchange", fromLink);
 
-  // loopy's new home. NEW_HOME is "" until the new address is live (README, "Two addresses"). Then every other
+  // loopy's new home. NEW_HOME names the new address, loopykids.de (README, "Two addresses"). Set it to "" to turn the card off. Then every other
   // address shows the card above the games: Take my stars along opens the new address with this device's stars
   // code (#load=), so nothing a child has is left behind. Loading the same code twice adds nothing twice
   // (Loopy.backup merges), so tapping it again later is safe. Later hides the card for a week, per child.
-  const NEW_HOME = "";
+  const NEW_HOME = "https://loopykids.de/";
   (function () {
     let home = null;
     try { home = NEW_HOME ? new URL(NEW_HOME) : null; } catch (e) { home = null; }
