@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qMHuvwRkL2NoKskyJ5Uut++tI/51mawSANZ5JJVB2OI='; style-src 'self' 'sha256-GH5Vm7l2XH9iV07tWtuOBC7BiW43VVNXsiKvIxWD97I='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qMHuvwRkL2NoKskyJ5Uut++tI/51mawSANZ5JJVB2OI='; style-src 'self' 'sha256-vPx+uMp6ode2eizLfMqLocWV9FM9nwTV1PnggPlr81o='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -115,7 +115,7 @@ h1 { margin: 0; line-height: 0; color: var(--ink); }
 .quiz:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--tone); }
 .quiz:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
 .tag { align-self: flex-start; background: var(--chip); color: var(--ink); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; }
-.quiz h3, .today h2 { margin: 0; font-family: var(--display); font-size: 1.6rem; font-weight: 700; color: var(--tone); text-wrap: balance; }
+.quiz h3, .today h2, .moved h2 { margin: 0; font-family: var(--display); font-size: 1.6rem; font-weight: 700; color: var(--tone); text-wrap: balance; }
 .quiz p { margin: 0; color: var(--muted); line-height: 1.45; }
 .quiz.game { align-items: center; text-align: center; min-height: 0; padding: 10px 6px 8px; gap: 4px; }
 .quiz.game .pic { font-size: 2rem; line-height: 1.1; }
@@ -223,7 +223,7 @@ h1 { margin: 0; line-height: 0; color: var(--ink); }
 .wrap .moved[hidden] { display: none; }
 .moved-top { display: flex; align-items: center; gap: 14px; }
 .moved .pic { font-size: 2.4rem; line-height: 1; }
-.moved h3 { font-size: 1.4rem; }
+.moved h2 { font-size: 1.4rem; }
 .moved-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .moved-row button { font: inherit; font-weight: 600; min-height: 44px; border-radius: 999px; cursor: pointer; }
 .moved-row .go { margin: 0; border: 0; font-family: var(--display); font-weight: 700; font-size: 1.2rem; }
@@ -357,7 +357,7 @@ footer p { margin: 0; }
   <a class="quiz carry" id="carry" href="./" hidden><span class="pic" id="carry-pic" aria-hidden="true"></span><span class="carry-text"><span class="tag" data-t="carryTag">Carry on</span><span class="carry-name" id="carry-name"></span></span><span class="go" data-t="carryGo">Go →</span></a>
   <a class="quiz carry again" id="again" href="./" hidden><span class="pic" aria-hidden="true">🔁</span><span class="carry-text"><span class="tag" data-t="againTag">Try again</span><span class="carry-name" id="again-name"></span><span class="again-list" id="again-list"></span></span><span class="go" data-t="carryGo">Go →</span></a>
   <section class="quiz moved" id="moved" hidden aria-labelledby="moved-title">
-    <div class="moved-top"><span class="pic" aria-hidden="true">🏠</span><div class="carry-text"><span class="tag" data-t="movedTag">New address</span><h3 id="moved-title" data-t="movedTitle">loopy has a new home</h3></div></div>
+    <div class="moved-top"><span class="pic" aria-hidden="true">🏠</span><div class="carry-text"><span class="tag" data-t="movedTag">New address</span><h2 id="moved-title" data-t="movedTitle">loopy has a new home</h2></div></div>
     <p id="moved-text"></p>
     <div class="moved-row"><button type="button" class="go" id="moved-go" data-t="movedGo">Take my stars along</button><button type="button" class="later" id="moved-later" data-t="movedLater">Later</button></div>
   </section>
