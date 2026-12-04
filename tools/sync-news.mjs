@@ -9,10 +9,12 @@
 //   --max   the most emails this run sends, 1 to 100 (default 100: the free mail plan allows 100 a day)
 //   NEWS_HOST   another Worker host (default: Loopy.syncHost in src/loopy.js)
 //
-// The note file: see docs/news/README.md. The id is the file name without .md.
+// The note file (docs/news/README.md) must start with "game: <subject>/<game>", a game folder that exists:
+// news goes out only for a new game, never for every change.
+// The id is the file name without .md.
 // A quota answer (429) stops the run with "carry on tomorrow": run it again after midnight UTC, it picks up where it stopped.
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -20,10 +22,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FILE = /^docs\/news\/([0-9a-z-]{1,40})\.md$/;
 const MAX_CALLS = 60;
 
-// The note: two parts, "=== en ===" and "=== de ===". In each part the first line is "Subject: ...", then the text.
+// The note: a first line "game: <subject>/<game>" (the folder of the new game it is about), then two parts,
+// "=== en ===" and "=== de ===". In each part the first line is "Subject: ...", then the text.
 export function parseNote(text) {
   const parts = String(text).replace(/\r\n/g, "\n").split(/^=== (en|de) ===[ \t]*$/m);
   const out = {};
+  const g = /^game:[ \t]*(\S+)[ \t]*$/m.exec(parts[0]);
+  if (g) out.game = g[1];
   for (let i = 1; i < parts.length; i += 2) {
     if (out[parts[i]]) throw new Error("The part \"" + parts[i] + "\" is there twice.");
     const m = /^\s*Subject:[ \t]*(.+)\n([\s\S]*)$/.exec(parts[i + 1]);
@@ -41,7 +46,7 @@ export function syncHost(source) {
 }
 
 // Runs the whole thing. say(line) prints; fetchFn and sleep can be replaced in tests. Returns the exit code.
-export async function run({ file, mode = "dry", max = 100, key, host, read = f => readFileSync(join(root, f), "utf8"), fetchFn = fetch, say = console.log }) {
+export async function run({ file, mode = "dry", max = 100, key, host, read = f => readFileSync(join(root, f), "utf8"), exists = f => existsSync(join(root, f)), fetchFn = fetch, say = console.log }) {
   const f = FILE.exec(file || "");
   if (!f) { say("The note must be a file like docs/news/<id>.md (a-z, 0-9 and -)."); return 1; }
   if (!key) { say("NEWS_SEND_KEY is not set."); return 1; }
@@ -50,6 +55,11 @@ export async function run({ file, mode = "dry", max = 100, key, host, read = f =
   mode = mode === "send" || mode === "test" ? mode : "dry";
   let note;
   try { note = parseNote(read(file)); } catch (e) { say(e.message); return 1; }
+  // News goes out only for a new game: the note must name a game folder that is really there.
+  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(note.game || "") || !exists(note.game + "/index.html")) {
+    say("News goes out only for a new game. Add a first line to the note, like \"game: math/plus-minus\", that names the game's folder (<subject>/<game>) as it is in the repo." + (note.game ? " \"" + note.game.slice(0, 60) + "\" is not a game folder." : ""));
+    return 1;
+  }
   const base = "https://" + (host || syncHost(read("src/loopy.js")));
   const call = async left => {
     const res = await fetchFn(base + "/g/send", { method: "POST", headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
@@ -64,7 +74,7 @@ export async function run({ file, mode = "dry", max = 100, key, host, read = f =
     if (r.n === 503) { say("Not ready. Still missing: " + (r.j.missing || []).join(", ")); return 1; }
     if (r.n === 401) { say("The key was not accepted."); return 1; }
     if (r.n !== 200) { say("The server answered " + r.n + "."); return 1; }
-    say(mode === "test" ? "Test sent: " + r.j.sent + " mails to the test address." : "Dry run: " + r.j.en + " English, " + r.j.de + " German, " + r.j.total + " in all. Nothing was sent.");
+    say(mode === "test" ? "Test sent for the game " + note.game + ": " + r.j.sent + " mails to the test address." : "Dry run for the game " + note.game + ": " + r.j.en + " English, " + r.j.de + " German, " + r.j.total + " in all. Nothing was sent.");
     return 0;
   }
 

@@ -935,9 +935,9 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   // The tool
   reset();
   person("t1@example.com", "en"); person("t2@example.com", "de"); account("t3", "t3@example.com", "en");
-  const note = "=== en ===\nSubject: Hello\nFirst line.\n\nSecond line.\n=== de ===\nSubject: Hallo\nErste Zeile.\n";
+  const note = "game: math/plus-minus\n=== en ===\nSubject: Hello\nFirst line.\n\nSecond line.\n=== de ===\nSubject: Hallo\nErste Zeile.\n";
   const parsed = parseNote(note);
-  ok(parsed.en.subject === "Hello" && parsed.en.text === "First line.\n\nSecond line." && parsed.de.subject === "Hallo", "tool: reads both parts of a note");
+  ok(parsed.game === "math/plus-minus" && parsed.en.subject === "Hello" && parsed.en.text === "First line.\n\nSecond line." && parsed.de.subject === "Hallo", "tool: reads both parts of a note");
   ok([ "=== en ===\nSubject: x\ny", "=== en ===\nno subject\n=== de ===\nSubject: a\nb", "=== en ===\nSubject: x\ny\n=== en ===\nSubject: x\ny\n=== de ===\nSubject: a\nb" ].every(t => { try { parseNote(t); return false; } catch (e) { return true; } }), "tool: a note missing a part, a subject or with a part twice is refused");
   const toWorker = (url, init) => worker.fetch(new Request(url, init), full);
   const out = [], say = l => out.push(l);
@@ -945,8 +945,14 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   const t = (o) => { out.length = 0; return runTool({ file: "docs/news/tool-note.md", key: SEND, read: f => files[f], say, ...o, fetchFn: (u, i) => realToWorker(u, i) }); };
   const realToWorker = (u, i) => (new URL(String(u)).hostname === "sync.test" ? toWorker(u, i) : realF(u, i));
   globalThis.fetch = ((orig) => async (u, i) => (new URL(String(u)).hostname === "api.resend.com" ? orig(u, i) : toWorker(u, i)))(globalThis.fetch);
-  ok(await t({}) === 0 && /Dry run: 2 English, 1 German, 3 in all/.test(out.join()) && sends().length === 0, "tool: a dry run prints counts and sends nothing (" + out.join(" | ") + ")");
-  ok(await t({ mode: "test" }) === 0 && /Test sent: 2/.test(out.join()) && sends().length === 2, "tool: a test send");
+  // News goes out only for a new game: the note must name a game folder that exists
+  files["docs/news/no-game.md"] = note.replace("game: math/plus-minus\n", ""); files["docs/news/bad-game.md"] = note.replace("math/plus-minus", "math/not-a-game"); files["docs/news/up.md"] = note.replace("math/plus-minus", "../etc/passwd");
+  const before = calls.length;
+  ok(await t({ file: "docs/news/no-game.md" }) === 1 && /News goes out only for a new game/.test(out.join()), "tool: a note with no game line is refused in plain words");
+  ok(await t({ file: "docs/news/bad-game.md" }) === 1 && /not a game folder/.test(out.join()) && await t({ file: "docs/news/up.md" }) === 1 && /News goes out only for a new game/.test(out.join()), "tool: a game folder that does not exist, or a path out of the repo, is refused");
+  ok(await t({ file: "docs/news/no-game.md", mode: "send" }) === 1 && calls.length === before && ndb.news.size === 0, "tool: a refused note calls no server");
+  ok(await t({}) === 0 && /Dry run for the game math\/plus-minus: 2 English, 1 German, 3 in all/.test(out.join()) && sends().length === 0, "tool: a dry run prints counts and sends nothing (" + out.join(" | ") + ")");
+  ok(await t({ mode: "test" }) === 0 && /Test sent for the game math\/plus-minus: 2/.test(out.join()) && sends().length === 2, "tool: a test send");
   calls.length = 0;
   ok(await t({ mode: "send", max: 2 }) === 0 && sends().length === 2 && /Stopped after 2/.test(out.join()) && !ndb.news.get("tool-note").done, "tool: a send stops at max");
   ok(await t({ mode: "send", max: 100 }) === 0 && /Finished\. 3 sent, 0 failed, of 3 planned/.test(out.join()) && sends().length === 3 && ndb.news.get("tool-note").done, "tool: the next run carries on and finishes, every address mailed once (" + out.join(" | ") + ")");
