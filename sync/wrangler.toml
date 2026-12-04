@@ -25,7 +25,7 @@ HOMES = "https://amalrajvinoth.github.io/loopy/"
 # never in this repo): RESEND_API_KEY (the mail service), MAIL_KEY (signs the unsubscribe links, 32 characters or more),
 # SEND_KEY (the owner's key for POST /g/send, 32 characters or more; the GitHub secret NEWS_SEND_KEY is the same value)
 # and MAIL_TEST (the owner's own address, for the test send). With any missing, /g/send answers 503 and nothing else changes.
-MAIL_FROM = ""
+MAIL_FROM = "loopy <news@loopykids.de>"
 
 [[d1_databases]]
 binding = "DB"
