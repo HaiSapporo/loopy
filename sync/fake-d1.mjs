@@ -122,17 +122,17 @@ export function fakeD1() {
     if (/^SELECT h, planned, sent, failed, p, r, done FROM news WHERE id = \?$/.test(sql)) { const r = news.get(a[0]); return { first: r ? { h: r.h, planned: r.planned, sent: r.sent, failed: r.failed, p: r.p, r: r.r, done: r.done } : null }; }
     if (/^INSERT INTO news \(id, h, t, u, planned\) VALUES \(\?, \?, \?, \?, \?\) ON CONFLICT\(id\) DO NOTHING$/.test(sql)) {
       if (news.has(a[0])) return { changes: 0 };
-      news.set(a[0], { h: a[1], t: a[2], u: a[3], planned: a[4], sent: 0, failed: 0, p: 1, r: 0, done: null }); return { changes: 1 };
+      news.set(a[0], { h: a[1], t: a[2], u: a[3], planned: a[4], sent: 0, failed: 0, p: 1, r: 0, done: null, x: 0 }); return { changes: 1 };
     }
-    if (/^UPDATE news SET p = \?, r = \?, done = \?, u = \? WHERE id = \? AND p = \? AND r = \? AND done IS NULL$/.test(sql)) {
-      const r = news.get(a[4]); const hit = r && r.p === a[5] && r.r === a[6] && r.done === null;
-      if (hit) Object.assign(r, { p: a[0], r: a[1], done: a[2], u: a[3] }); return { changes: hit ? 1 : 0 };
+    if (/^UPDATE news SET x = \?, u = \? WHERE id = \? AND x < \? AND p = \? AND r = \? AND done IS NULL$/.test(sql)) {
+      const r = news.get(a[2]); const hit = r && r.x < a[3] && r.p === a[4] && r.r === a[5] && r.done === null;
+      if (hit) Object.assign(r, { x: a[0], u: a[1] }); return { changes: hit ? 1 : 0 };
     }
-    if (/^UPDATE news SET p = \?, r = \?, done = NULL, u = \? WHERE id = \? AND p = \? AND r = \?$/.test(sql)) {
-      const r = news.get(a[3]); const hit = r && r.p === a[4] && r.r === a[5];
-      if (hit) Object.assign(r, { p: a[0], r: a[1], done: null, u: a[2] }); return { changes: hit ? 1 : 0 };
+    if (/^UPDATE news SET x = 0 WHERE id = \? AND p = \? AND r = \?$/.test(sql)) { const r = news.get(a[0]); const hit = r && r.p === a[1] && r.r === a[2]; if (hit) r.x = 0; return { changes: hit ? 1 : 0 }; }
+    if (/^UPDATE news SET p = \?, r = \?, done = \?, sent = sent \+ \?, failed = failed \+ \?, x = 0, u = \? WHERE id = \? AND p = \? AND r = \? AND done IS NULL$/.test(sql)) {
+      const r = news.get(a[6]); const hit = r && r.p === a[7] && r.r === a[8] && r.done === null;
+      if (hit) Object.assign(r, { p: a[0], r: a[1], done: a[2], sent: r.sent + a[3], failed: r.failed + a[4], x: 0, u: a[5] }); return { changes: hit ? 1 : 0 };
     }
-    if (/^UPDATE news SET sent = sent \+ \?, failed = failed \+ \?, u = \? WHERE id = \?$/.test(sql)) { const r = news.get(a[3]); if (!r) return { changes: 0 }; r.sent += a[0]; r.failed += a[1]; r.u = a[2]; return { changes: 1 }; }
     if (/^INSERT INTO quiet \(a, t\) SELECT id, \? FROM accounts WHERE m = \? ON CONFLICT\(a\) DO NOTHING$/.test(sql)) { let n = 0; for (const [id, r] of accounts) if (r.m === a[1] && !quiet.has(id)) { quiet.set(id, { t: a[0] }); n++; } return { changes: n }; }
     if (/^DELETE FROM quiet WHERE a = \?$/.test(sql)) { return { changes: quiet.delete(a[0]) ? 1 : 0 }; }
     if (/^DELETE FROM quiet WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const k of [...quiet.keys()]) if (!accounts.has(k)) { quiet.delete(k); n++; } return { changes: n }; }

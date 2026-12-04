@@ -849,15 +849,31 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   const key1 = calls[0].headers["Idempotency-Key"];
   ok(n.n === 200 && n.j.sent === 3 && key1 === "loopy-spring-2027-1-0", "news: the same page after a rollback goes out with the same idempotency key");
 
-  // A claim lost to another call
-  {
-    const racer = { ...full, GROWNUPS: { prepare: q => { const x = ndb.prepare(q);
-      if (/^UPDATE news SET p = \?, r = \?, done = \?/.test(q)) { const run = x.run; x.run = async () => { ndb.news.get("spring-2027").r = 99; return run(); }; }
-      return x; }, batch: l => ndb.batch(l) } };
-    const before = calls.length;
-    n = await sendNote({ max: 3 }, racer);
-    ok(n.n === 409 && n.j.why === "busy" && calls.length === before, "news: a page another call took first is 409 busy and nothing is sent");
-  }
+  // The lease: a call that dies leaves it, a call inside it is busy, a call after it sends the same page again
+  reset();
+  for (let i = 0; i < 4; i++) person("l" + i + "@example.com", "en");
+  const SETTLE = /^UPDATE news SET p = \?, r = \?, done = \?, sent = sent/;
+  const dying = { ...full, GROWNUPS: { prepare: q => { const x = ndb.prepare(q); if (SETTLE.test(q)) x.run = async () => { throw new Error("the Worker died"); }; return x; }, batch: l => ndb.batch(l) } };
+  n = await sendNote({ max: 100 }, dying);
+  const k1 = calls[0] && calls[0].headers["Idempotency-Key"];
+  ok(n.n === 503 && calls.length === 1 && ndb.news.get("spring-2027").r === 0 && ndb.news.get("spring-2027").x > Date.now(), "news: a call that dies after sending leaves the cursor and a lease");
+  n = await sendNote({ max: 100 });
+  ok(n.n === 409 && n.j.why === "busy" && calls.length === 1, "news: a call inside the lease is 409 busy and sends nothing");
+  ndb.news.get("spring-2027").x = Date.now() - 1;
+  n = await sendNote({ max: 100 });
+  ok(n.n === 200 && calls.length === 2 && calls[1].headers["Idempotency-Key"] === k1 && calls[1].list.length === 4 && n.j.sent === 4, "news: after the lease the same page goes out again with the same idempotency key, nothing skipped");
+  ok(ndb.news.get("spring-2027").x === 0, "news: the lease is cleared when a call settles");
+  // a call that lost its lease and was overtaken changes nothing
+  reset();
+  for (let i = 0; i < 3; i++) person("o" + i + "@example.com", "en");
+  const overtaken = { ...full, GROWNUPS: { prepare: q => { const x = ndb.prepare(q); if (SETTLE.test(q)) { const run = x.run; x.run = async () => { ndb.news.get("spring-2027").r = 99; return run(); }; } return x; }, batch: l => ndb.batch(l) } };
+  n = await sendNote({ max: 100 }, overtaken);
+  ok(n.n === 409 && n.j.why === "busy" && ndb.news.get("spring-2027").sent === 0 && ndb.news.get("spring-2027").r === 99, "news: a call overtaken before it settles is 409 busy and adds nothing");
+  // two calls at once: one works, the other is busy, the cursor moves once
+  reset();
+  for (let i = 0; i < 3; i++) person("t" + i + "@example.com", "en");
+  const both = await Promise.all([sendNote({ max: 2 }), sendNote({ max: 2 })]);
+  ok(both.map(x => x.n).sort().join() === "200,409" && ndb.news.get("spring-2027").sent === 2 && sends().length === 2, "news: two calls at once: one sends, one is busy, the cursor moves once");
 
   // A page of 100 works, and a bad address is split out
   reset();

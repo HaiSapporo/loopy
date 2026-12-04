@@ -22,9 +22,11 @@
 // owner's own address for the test send). MAIL_FROM is the sender, a var in wrangler.toml (not secret).
 //
 // How a send stays safe: the list is read in pages by row number, and the place in the list lives in the news
-// table, not with the caller. A page is claimed (compare and set) before it goes out, so two calls at once never
-// send the same page, and moved back when the mail service says no. Each page goes out with an Idempotency-Key
-// (the mail service ignores a repeat for 24 hours), so a page that was sent but not noted is not mailed twice.
+// table, not with the caller. A call takes a 60-second lease on the cursor (compare and set), sends the page, and
+// moves the cursor only after the mail service has answered, with the counts, in one statement. Two calls at once
+// never work on the same page. If the Worker dies in between, the lease runs out and the next call sends the same
+// page again with the same Idempotency-Key (the mail service ignores a repeat for 24 hours), so no page is skipped
+// and none is mailed twice.
 // A bad address makes the mail service refuse the whole page (422): the page is split in halves, at most 3 times,
 // and what still fails is counted as failed. That keeps one call under the Worker's 50 subrequests.
 // Workers logs stay off (wrangler.toml): the unsubscribe link carries the email.
@@ -37,6 +39,7 @@ const MAX_SUBJECT = 200;
 const MAX_TEXT = 5000;
 const MAX_MAIL = 254;
 const MAX_SPLIT = 3;            // a refused page is split in halves at most this many times
+const LEASE_MS = 60 * 1000;     // one call works on a page for at most this long
 const WIDE = 10;                // a page of this many or more where every email failed is a mail problem, not bad addresses
 const RESEND = "https://api.resend.com/emails/batch";
 
@@ -215,37 +218,43 @@ async function live(url, env, send, s) {
   if (row.h !== h) return send(409, { why: "text" });
   if (row.done) return send(409, { why: "done" });
 
+  // Take a short lease on the cursor: only one call works on a page at a time. If the Worker dies, the lease runs out
+  // after LEASE_MS and the next call sends the same page again with the same Idempotency-Key.
+  const now = Date.now();
+  const lease = await db.prepare("UPDATE news SET x = ?, u = ? WHERE id = ? AND x < ? AND p = ? AND r = ? AND done IS NULL")
+    .bind(now + LEASE_MS, now, s.id, now, row.p, row.r).run();
+  if (!lease.meta || lease.meta.changes !== 1) return send(409, { why: "busy" });
+  const release = () => db.prepare("UPDATE news SET x = 0 WHERE id = ? AND p = ? AND r = ?").bind(s.id, row.p, row.r).run();
+  // The cursor moves only after the mail service has answered, with the counts, in one statement. It still has to
+  // be where this call read it: a call that lost its lease and was overtaken changes nothing and answers busy.
+  const settle = async (p, r, done, o) => {
+    const x = await db.prepare("UPDATE news SET p = ?, r = ?, done = ?, sent = sent + ?, failed = failed + ?, x = 0, u = ? WHERE id = ? AND p = ? AND r = ? AND done IS NULL")
+      .bind(p, r, done, o.sent, o.failed, Date.now(), s.id, row.p, row.r).run();
+    return x.meta && x.meta.changes === 1;
+  };
+
   const raw = (await db.prepare(row.p === 1 ? PAGE1 : PAGE2).bind(row.r, s.max).all()).results || [];
   const last = raw.length ? raw[raw.length - 1].r : row.r;
   const ends = raw.length < s.max;                 // fewer than asked for: this list is drained
   const finished = ends && row.p === 2;
   const np = ends ? 2 : row.p, nr = ends && !finished ? 0 : last;
-  const now = Date.now();
-  // Claim the page before sending: only a call that still sees the cursor where this one read it gets the page.
-  const claim = await db.prepare("UPDATE news SET p = ?, r = ?, done = ?, u = ? WHERE id = ? AND p = ? AND r = ? AND done IS NULL")
-    .bind(np, nr, finished ? now : null, now, s.id, row.p, row.r).run();
-  if (!claim.meta || claim.meta.changes !== 1) return send(409, { why: "busy" });
-  const back = () => db.prepare("UPDATE news SET p = ?, r = ?, done = NULL, u = ? WHERE id = ? AND p = ? AND r = ?").bind(row.p, row.r, Date.now(), s.id, np, nr).run();
-
-  let out = { sent: 0, failed: 0 };
   const list = raw.filter(x => typeof x.m === "string" && x.m.length <= MAX_MAIL && EMAIL.test(x.m));
+  let out = { sent: 0, failed: 0 };
   if (list.length) {
     const key = await hmacKey(env);
     const mails = [];
     for (const x of list) { const l = lang(x.l); mails.push(mail(env, s.note, x.m, l, byeLink(url.origin, x.m, await token(key, x.m), l), "", row.p === 2 ? "acc" : "typed")); }
     out = await deliver(env, mails, "loopy-" + s.id + "-" + row.p + "-" + row.r);
     if (out.stop) {
-      // A stop after part of the page went out (a split page): keep that part. The cursor moves to the last mail settled
-      // and its counts are added. Nothing went out: the whole page goes back.
-      if (out.handled > 0) {
-        await db.prepare("UPDATE news SET p = ?, r = ?, done = NULL, u = ? WHERE id = ? AND p = ? AND r = ?").bind(row.p, list[out.handled - 1].r, Date.now(), s.id, np, nr).run();
-        await db.prepare("UPDATE news SET sent = sent + ?, failed = failed + ?, u = ? WHERE id = ?").bind(out.sent, out.failed, Date.now(), s.id).run();
-      } else await back();
+      // A stop after part of a split page: that part is settled, the cursor moves to the last mail handled and the
+      // rest follows next time. Nothing went out: only the lease is given back.
+      if (out.handled > 0) { if (!await settle(row.p, list[out.handled - 1].r, null, out)) return send(409, { why: "busy" }); }
+      else await release();
       return out.stop === "quota" ? send(429, { why: "quota" }) : send(502, { why: "mail", status: out.status || 422 });
     }
-    if (out.sent === 0 && out.failed >= WIDE) { await back(); return send(502, { why: "mail", status: 422 }); }
-    await db.prepare("UPDATE news SET sent = sent + ?, failed = failed + ?, u = ? WHERE id = ?").bind(out.sent, out.failed, Date.now(), s.id).run();
+    if (out.sent === 0 && out.failed >= WIDE) { await release(); return send(502, { why: "mail", status: 422 }); }
   }
+  if (!await settle(np, nr, finished ? Date.now() : null, out)) return send(409, { why: "busy" });
   return send(200, { id: s.id, sent: row.sent + out.sent, failed: row.failed + out.failed, planned: row.planned, done: finished, batch: raw.length });
 }
 
