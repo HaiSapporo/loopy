@@ -72,6 +72,9 @@
     "lighthouse.yml: Score the home page, a game and the guide on a phone",
     "lighthouse.yml: Every score is 90 or more",
     "lighthouse.yml: lighthouse-reports",
+    "news.yml: Send news",
+    "news.yml: The news tool works",
+    "news.yml: Send",
     "pages.yml: Pages",
     "pages.yml: Build the guide",
     "pages.yml: The same safety checks as on every pull request",
@@ -168,5 +171,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "d27e216"
+  "learned_at": "681e178"
 }
