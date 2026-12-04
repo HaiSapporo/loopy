@@ -2195,6 +2195,7 @@ Loopy.nextButton = function (btn, answered) {
 //   make(n)   n problems, from the game's own problem maker
 //   cell(p)   a node that shows problem p with room to write
 //   answer(p) the answer for the key, as text, e.g. "47 + 25 = 72"
+//   total()   the score box total when the sheet has points (Class Test: 20 or 25), else the number of problems
 //   quiet     true: no Print worksheet button in Settings (the grown-ups' page prints its own sheet)
 (function () {
   var PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';

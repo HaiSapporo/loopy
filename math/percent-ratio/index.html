@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YDLv4zAEdux3SuTnS+7joyhDYLgkRc1BxwqOMttSrmk='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-47GsnfqaogN27YqBl9JQWLAxMmNoDi/mwqsNBXgQPlU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-3EMx0Uw/IkGstuL+u94r/YSCQCMd75GTe7zFt5oTMAo='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9Izn+FlTkBY1WRyJxRhpzbWDX+0jpJvXkc4nosl67Sk='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-47GsnfqaogN27YqBl9JQWLAxMmNoDi/mwqsNBXgQPlU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-3EMx0Uw/IkGstuL+u94r/YSCQCMd75GTe7zFt5oTMAo='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -389,7 +389,7 @@ function eqParts(p) {
   if (p.type === "off") return [money(p.n) + " − " + pct(p.p) + " =" + (de ? "" : " €"), de ? "€" : ""];
   if (p.type === "up" || p.type === "vat") return [money(p.n) + " + " + pct(p.p) + " =" + (de ? "" : " €"), de ? "€" : ""];
   if (p.type === "share") return ["", t("prThing" + p.thing)];
-  if (p.type === "scale") return [num(p.cm) + " cm " + Loopy.sign("mul") + " " + num(p.s) + " =", "cm"];
+  if (p.type === "scale") return [num(p.cm) + " cm " + Loopy.sign("mul") + " " + String(p.s) + " =", "cm"];
   return ["", of + " " + num(p.n)];
 }
 // The question in words, for the line above the sum (word problems only) and for the worksheet.
@@ -398,7 +398,7 @@ function promptOf(p) {
   if (p.type === "up") return t("prUpQ", { p: pct(p.p) });
   if (p.type === "vat") return t("prVatQ", { p: pct(p.p) });
   if (p.type === "share") return t("prShareQ", { n: num(p.n), things: t("prThing" + p.thing), a: p.a, b: p.b, which: t(p.big ? "prBigger" : "prSmaller") });
-  if (p.type === "scale") return t("prScaleQ", { s: num(p.s), cm: p.cm });
+  if (p.type === "scale") return t("prScaleQ", { s: String(p.s), cm: p.cm });
   if (p.type === "every") return t("prEveryQ", { a: p.a, b: p.b, n: num(p.n) });
   return "";
 }
@@ -432,7 +432,7 @@ function explain(p) {
     const s = p.a + p.b, u = p.n / s;
     return t("prShareWhy", { a: p.a, b: p.b, s, n: num(p.n), u: num(u), m: p.big ? p.b : p.a, ans: a });
   }
-  if (p.type === "scale") return t("prScaleWhy", { s: num(p.s), cm: p.cm, a });
+  if (p.type === "scale") return t("prScaleWhy", { s: String(p.s), cm: p.cm, a });
   return t("prEveryWhy", { n: num(p.n), b: p.b, g: num(p.n / p.b), a: p.a, ans: a });
 }
 // GEN END
@@ -668,7 +668,7 @@ function explain(p) {
       box.className = "ws-pr";
       const words = p.type === "share" ? t("prWsShare", { n: num(p.n), a: p.a, b: p.b, which: t(p.big ? "prBigger" : "prSmaller") })
         : p.type === "every" ? t("prWsEvery", { a: p.a, b: p.b, n: num(p.n) })
-        : p.type === "scale" ? t("prWsScale", { s: num(p.s) }) : p.type === "of" || p.type === "pct" ? "" : promptOf(p);
+        : p.type === "scale" ? t("prWsScale", { s: String(p.s) }) : p.type === "of" || p.type === "pct" ? "" : promptOf(p);
       if (words) { const s = document.createElement("small"); s.textContent = words; box.appendChild(s); }
       const [pre, post] = eqParts(p);
       const line = document.createElement("span");

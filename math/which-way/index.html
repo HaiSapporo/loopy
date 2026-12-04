@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qI+2P/NJLlZ+h+cF5q9xYxQPFmvA8HP0lk0IQHLNlXQ='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-8LSka8R+7snSsiUi9D/DxPV05u9xRBnNZj45syosAYk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FWz7HRAu7d4Xmx9SgSpPEl6fp703zjoqaF4r3MoDS1w='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-8LSka8R+7snSsiUi9D/DxPV05u9xRBnNZj45syosAYk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -564,15 +564,18 @@ Loopy.addStrings({
   }
   // A sum with a one-digit b made for one way: Giants and dwarfs keeps the ones under 10 (32 + 4), To the ten crosses it
   // (38 + 5, never exactly to the ten), Help with 10 adds 9 or 11.
-  function oneSumFor(w) {
+  // With only = true (True or not, Pick first) the sum must fit one way only: 31 + 9 is for Help with 10, but 42 + 9 and 36 + 11
+  // also go over the ten, so those are left out there.
+  function oneSumFor(w, only) {
     for (let i = 0; i < 200; i++) {
       let a, b;
-      if (w === "help") { b = pick([9, 11]); a = 10 * rnd(1, 8) + rnd(1, 8); }
+      if (w === "help" && only) { b = 9; a = 10 * rnd(1, 8) + 1; }
+      else if (w === "help") { b = pick([9, 11]); a = 10 * rnd(1, 8) + rnd(1, 8); }
       else if (w === "giants") { const oa = rnd(1, 7); b = rnd(2, 9 - oa); a = 10 * rnd(1, 8) + oa; }
       else { const oa = rnd(3, 8); b = rnd(11 - oa, 8); a = 10 * rnd(1, 8) + oa; }
       if (a + b <= 100 && trueWay(a, b) === w) return [a, b];
     }
-    return w === "help" ? [23, 9] : w === "giants" ? [32, 4] : [38, 5];
+    return w === "help" ? (only ? [31, 9] : [23, 9]) : w === "giants" ? [32, 4] : [38, 5];
   }
   // Half the sums have a one-digit second number, half a two-digit one, like on the worksheet.
   const oneDigit = () => randInt(2) === 0;
@@ -602,7 +605,7 @@ Loopy.addStrings({
     const [a, b] = anySum(); return [a, b, pick(TWO)];
   }
   // A sum where exactly one way fits best.
-  const bestSum = () => oneDigit() ? oneSumFor(pick(ONE)) : trueSum();
+  const bestSum = () => oneDigit() ? oneSumFor(pick(ONE), true) : trueSum();
   const MAKE = {
     1: () => { const [a, b, w] = sumAndWay(); return name(a, b, w); },
     2: () => { const [a, b] = bestSum(); return pickFirst(a, b); },
@@ -706,8 +709,9 @@ Loopy.addStrings({
     // b is one digit, 11, or two digits from 10 up: trueSum() makes sums like 61 + 10, so 10 counts too (Try again lost them before).
     const okSum = a >= 11 && b >= 2 && a + b <= 100 && a % 10 >= 1 && (groupOf(b) === ONE || b >= 10);
     if (!okSum) return null;
-    if (m[2] === "t") return rest === "t" && trueWay(a, b) ? truth(a, b) : null;
-    if (m[2] === "p") return rest === "p" && trueWay(a, b) ? pickFirst(a, b) : null;
+    const only = trueWay(a, b) !== "help" || groupOf(b) !== ONE || b === 9 && a % 10 === 1; // see oneSumFor
+    if (m[2] === "t") return rest === "t" && trueWay(a, b) && only ? truth(a, b) : null;
+    if (m[2] === "p") return rest === "p" && trueWay(a, b) && only ? pickFirst(a, b) : null;
     const s = rest.split(":"), w = s[0];
     if (!groupOf(b).includes(w)) return null;
     // A one-digit sum must fit its way; a two-digit b ends in 7, 8 or 9, so all three ways make sense.

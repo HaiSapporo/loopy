@@ -163,3 +163,14 @@ node tools/e2e/levels.mjs
 ```
 
 It checks: one more right answer moves the game up a level when 18 of the last 20 are right, the card says so, and **Back a step** goes back. 10 right in a row move it up, after any badge cards. A level reached at age 8 is still there at age 9, and the grown-ups' levels list agrees. An old record without an age carries nothing. A younger age picked by hand starts at its own level. The Last 5 pill shows five dots while 20 answers are kept. The Sprint goes up after a clean round. Today's 10 asks at the level the child reached in each game, and says so above the problem. CI runs it with the Try again test.
+
+## Slow phone report
+
+`slowphone.mjs` is a report, not a check: it never fails. It shows how long a cheap phone on slow data waits for a page, so you can compare before and after a speed change. The phone is 390 × 844 with slow 4G (1.6 Mbit/s, 150 ms round trip) and a CPU four times slower, the way Lighthouse scores a phone.
+
+```sh
+node tools/e2e/slowphone.mjs                          # the home page and four games
+node tools/e2e/slowphone.mjs math/plus-minus/ progress/   # the pages you name
+```
+
+For each page it prints the first visit (first paint, first contentful paint, load, KB sent) and the repeat visit from the offline copy (the median of three). Run it on a quiet computer: other work on it makes the numbers swing by 20 percent or more.

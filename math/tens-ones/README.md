@@ -24,7 +24,7 @@ Every right box earns a star.
 | 6 and under | Read to 20 | Lines and dots for a number up to 20. Fill T, O and the number |
 | 7 | Read to 100 | Lines and dots for a number up to 99 |
 | 8 | Draw it | A number up to 99 is given. Draw it with the — and • keys |
-| 9 | Giants and dwarfs | 68 − 5 and 68 − 50, or 37 + 4 and 37 + 40, one after the other, no carrying. Which digit changes? |
+| 9 | Giants and dwarfs | 68 − 5 and 68 − 50, or 37 + 4 and 37 + 40, one after the other, no carrying. |
 | 10 and up | Hundreds too | Squares, lines and dots for a number up to 999. Fill H, T, O and the number |
 
 The level shows next to the score, like "Level 2 of 5". After 10 right in a row, or 18 of the last 20 right, the game goes up a level by itself. It says so, with a **Back a step** button. After 3 wrong in the last 5 it offers an easier one, once a visit. A level picked by hand in Settings is kept for that age. When the age goes up, a level the child reached is kept, never lost.
