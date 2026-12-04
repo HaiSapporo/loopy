@@ -45,6 +45,9 @@ export function syncHost(source) {
   return m[1];
 }
 
+// What a 503 says: the names of what is missing, or that the database did not answer.
+const notReady = j => (Array.isArray(j.missing) && j.missing.length ? "Not ready. Still missing: " + j.missing.join(", ") : j.why === "db" ? "The database did not answer. Run it again in a minute." : "Not ready.");
+
 // Runs the whole thing. say(line) prints; fetchFn and sleep can be replaced in tests. Returns the exit code.
 export async function run({ file, mode = "dry", max = 100, key, host, read = f => readFileSync(join(root, f), "utf8"), exists = f => existsSync(join(root, f)), fetchFn = fetch, say = console.log }) {
   const f = FILE.exec(file || "");
@@ -71,7 +74,7 @@ export async function run({ file, mode = "dry", max = 100, key, host, read = f =
 
   if (mode !== "send") {
     const r = await call(max);
-    if (r.n === 503) { say("Not ready. Still missing: " + (r.j.missing || []).join(", ")); return 1; }
+    if (r.n === 503) { say(notReady(r.j)); return 1; }
     if (r.n === 401) { say("The key was not accepted."); return 1; }
     if (r.n !== 200) { say("The server answered " + r.n + "."); return 1; }
     say(mode === "test" ? "Test sent for the game " + note.game + ": " + r.j.sent + " mails to the test address." : "Dry run for the game " + note.game + ": " + r.j.en + " English, " + r.j.de + " German, " + r.j.total + " in all. Nothing was sent.");
@@ -85,7 +88,7 @@ export async function run({ file, mode = "dry", max = 100, key, host, read = f =
     if (r.n === 409 && r.j.why === "done") { say("This note was already sent to everyone."); return 0; }
     if (r.n === 409 && r.j.why === "text") { say("This id was sent before with other text. Use a new id."); return 1; }
     if (r.n === 409) { say("Another send is running. Try again in a minute."); return 1; }
-    if (r.n === 503) { say("Not ready. Still missing: " + (r.j.missing || []).join(", ")); return 1; }
+    if (r.n === 503) { say(notReady(r.j)); return 1; }
     if (r.n === 401) { say("The key was not accepted."); return 1; }
     if (r.n === 502) { say("The mail service said no (status " + r.j.status + "). Nothing was lost; run it again."); return 1; }
     if (r.n !== 200) { say("The server answered " + r.n + "."); return 1; }

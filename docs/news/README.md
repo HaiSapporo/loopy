@@ -28,8 +28,10 @@ Der Text der Mail, auf Deutsch.
 Actions tab, **Send news**, **Run workflow**. Pick the file, then:
 
 1. `dry` (the default): counts who would get it. Nothing is sent.
-2. `test`: sends one English and one German mail to the owner's own address only. Check both, and tap the unsubscribe link in one (it only asks; it deletes nothing until you tap the button).
-3. `send`: the real send. `max` is the most mails one run sends. The free mail plan allows 100 a day. The test above used 2 of them. So on the day of a test send, use `max` 98. A longer list needs a run each day. Run it again and it carries on where it stopped. If a run dies or says "busy", wait a minute and run it again: no page is skipped. When it says it is finished, that id is closed.
+2. `test`: sends one English and one German mail to the owner's own address only. Check both, and tap the unsubscribe link in one (it only asks; it deletes nothing until you tap **Stop the news**).
+3. `send`: the real send. `max` is the most mails one run sends. The free mail plan allows 100 a day. Work out `max` as what is left of today's allowance: 100 minus every mail already sent today, counting each test send (2 mails) and any earlier run. A longer list needs a run each day. Run it again and it carries on where it stopped. If a run dies or says "busy", wait a minute and run it again: no page is skipped. When it says it is finished, that id is closed.
+
+**If a page is refused.** A few refused addresses are counted as `failed` and skipped: the rest of the page goes out. But if the mail service refuses every address on a page of 10 or more, or refuses the sender, the Worker answers 502 ("The mail service said no") and does not move on. Run it again and it stops on the same page. Do not just rerun it. Look at the sender (`MAIL_FROM`, and that its domain is checked in Resend) and at what the Resend dashboard says about the refused mails, fix that, and only then run again. The tool and the log show no addresses, so the owner finds a bad address in Resend or in the D1 Console.
 
 The log shows counts only: how many were sent and how many failed.
 The setup (Worker secrets and the GitHub secret) is in `sync/README.md`.

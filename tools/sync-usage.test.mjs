@@ -30,8 +30,9 @@ if (/FROM families$/.test(sql) && /COUNT/.test(sql)) {
 } else if (/FROM stats/.test(sql)) {
   const since = /'(\\d{4}-\\d\\d-\\d\\d)'/.exec(sql)[1];
   results = nights.filter(n => n.day >= since).sort((a, b) => b.day < a.day ? -1 : 1).map(n => ({ day: n.day, families: n.families }));
+} else if (/sqlite_master/.test(sql)) {
+  results = process.env.NO_QUIET_TABLE || process.env.NO_ACCOUNTS_TABLE ? [] : [{ name: "quiet" }];
 } else if (/FROM accounts WHERE id IN \\(SELECT a FROM quiet\\)/.test(sql)) {
-  if (process.env.NO_ACCOUNTS_TABLE) { process.stderr.write("no such table: quiet\\n"); process.exit(1); }
   if (process.env.QUIET_FAILS) { process.stderr.write("D1 is down\\n"); process.exit(1); }
   results = [{ m: "three@example.com" }];
 } else if (/FROM accounts/.test(sql) && /GROUP BY l/.test(sql)) {
@@ -108,6 +109,8 @@ ok(/Saved today: 1\nSaved this week: 1\nSaved this month: 0\nLonger ago: 1/.test
 ok(/Stay in touch list: 3\. These are personal.*\n  de .*one@example\.com  \(checked: signed in with Google\)\n  en .*three@example\.com  \(checked: signed in with Google\) \(no more news\)\n  en .*two@example\.com\n/.test(r), "one line per email: accounts first, marked checked, a typed row with the same email not listed twice");
 r = run("tools/sync-families.mjs", { QUIET_FAILS: "1" });
 ok(/Warning: could not read who wants no more news/.test(r) && (r.match(/\(news state unknown\)/g) || []).length === 2 && !/\(no more news\)/.test(r), "a failed quiet query is a warning and unknown, never an empty list");
+r = run("tools/sync-families.mjs", { NO_QUIET_TABLE: "1" });
+ok(/three@example\.com  \(checked: signed in with Google\)\n/.test(r) && !/Warning|unknown|no more news/.test(r), "an old database with no quiet table: the list as before, no warning");
 r = run("tools/sync-families.mjs", { NO_ACCOUNTS_TABLE: "1" });
 ok(/Stay in touch list: 2\./.test(r) && !/checked/.test(r), "no accounts table yet: the typed list alone");
 

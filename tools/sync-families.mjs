@@ -49,10 +49,14 @@ let acc = [];
 try { acc = query("loopy-grownups", "SELECT m, l, t, substr(f, 1, 6) AS f FROM accounts ORDER BY t DESC", root); }
 catch (e) { acc = []; }   // no accounts table yet: nobody has signed in
 let quiet = new Set();   // accounts that asked for no more news (sync/news.sql). null: the query failed, so nobody can be told apart
-try { quiet = new Set(query("loopy-grownups", "SELECT m FROM accounts WHERE id IN (SELECT a FROM quiet)", root).map(r => r.m)); }
-catch (e) {
-  // An old database has no quiet table: nobody asked yet. Any other failure must not look like an empty list.
-  if (!/no such table/i.test(String(e && e.message || e))) { quiet = null; out.push("Warning: could not read who wants no more news (" + String(e.message || e).split("\n")[0] + "). Every signed-in grown-up is marked unknown below.", ""); }
+try {
+  // An old database has no quiet table yet: nobody asked, so there is nothing to mark. Any other failure must not look like an empty list.
+  if (query("loopy-grownups", "SELECT name FROM sqlite_master WHERE type='table' AND name='quiet'", root).length) {
+    quiet = new Set(query("loopy-grownups", "SELECT m FROM accounts WHERE id IN (SELECT a FROM quiet)", root).map(r => r.m));
+  }
+} catch (e) {
+  quiet = null;
+  out.push("Warning: could not read who wants no more news (" + String(e.message || e).split("\n")[0] + "). Every signed-in grown-up is marked unknown below.", "");
 }
 let gr = [];
 try { gr = query("loopy-grownups", "SELECT m, l, t, substr(f, 1, 6) AS f FROM grownups ORDER BY t DESC", root); }

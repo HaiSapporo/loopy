@@ -10,7 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 4 December 2026
 
-- **loopy can now send news to grown-ups who asked for it.** Did you leave your email under **Grown-ups** in ⚙ Settings, or sign in with Google? Then you can get a short note when there is a new game, not for every change, in your language. Every note has an unsubscribe link at the bottom. Open it, tap the button, and you get no more notes. Your email goes only to the mail service that delivers the note. See the [privacy note](/loopy/privacy/).
+- **loopy can now send news to grown-ups who asked for it.** Did you leave your email under **Grown-ups** in ⚙ Settings, or sign in with Google? Then you can get a short note when there is a new game, not for every change, in your language. Every note has an unsubscribe link at the bottom. Open it, tap **Stop the news**, and you get no more notes. Your email goes only to the mail service that delivers the note. See the [privacy note](/loopy/privacy/).
 
 ## 3 December 2026
 

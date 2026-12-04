@@ -965,6 +965,14 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(await t({ key: "wrong".repeat(10) }) === 1 && /not accepted/.test(out.join()), "tool: a wrong key");
   ok(await t({ file: "docs/other.md" }) === 1 && await t({ key: "" }) === 1 && await t({ max: 0 }) === 1, "tool: a bad file, no key or a bad max stops at once");
   ok(await runTool({ file: "docs/news/tool-note.md", key: SEND, read: f => files[f], say, fetchFn: async () => new Response("{}", { status: 503 }) }) === 1, "tool: a 503 stops");
+  for (const mode of ["dry", "send"]) {
+    out.length = 0;
+    const code = await runTool({ file: "docs/news/tool-note.md", mode, key: SEND, read: f => files[f], say, fetchFn: async () => new Response(JSON.stringify({ why: "db" }), { status: 503 }) });
+    ok(code === 1 && /database did not answer.*again in a minute/.test(out.join()) && !/Still missing/.test(out.join()), "tool: a 503 from the database says so, with no empty missing list (" + mode + ")");
+  }
+  out.length = 0;
+  await runTool({ file: "docs/news/tool-note.md", key: SEND, read: f => files[f], say, fetchFn: async () => new Response(JSON.stringify({ ready: false, missing: ["MAIL_KEY"] }), { status: 503 }) });
+  ok(/Not ready\. Still missing: MAIL_KEY/.test(out.join()), "tool: a 503 with names still lists them");
   globalThis.fetch = realF;
   reset();
 }
