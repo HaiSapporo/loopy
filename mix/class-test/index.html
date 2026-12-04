@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JyLOutdxvI0pGWb0h15N34ED5BLALLFWzSmxazbqGdM='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-UdF0Za+oKIw059Ieos1g7lX17SW1MZlr/PboBPYkuxA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CsMHeNE0L92M/Y1QCKpoWjcZxDR9AgerfRikRYRd++c='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-UdF0Za+oKIw059Ieos1g7lX17SW1MZlr/PboBPYkuxA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -416,7 +416,7 @@ Loopy.addStrings({
     ctAskDwarf: "The dwarf takes {u} away.", ctAskGiant: "The giant takes {u} away.", ctSubGd: "Which digit changes?",
     ctOne: "1 one", ctOnes: "{n} ones", ctTen: "1 ten", ctTensN: "{n} tens",
     ctWhyDwarf: "Only the ones change: {x} − {b} = {y}, so {r}.", ctWhyGiant: "Only the tens change: {xt} − {bt} = {yt}, so {r}.",
-    ctAskName: "Which way is this?", ctSubName: "Look at the steps.", ctAskWhy: "Why is {way} a good way here?", ctSubWhy: "One reason fits. Two do not.",
+    ctAskName: "Which way is this?", ctSubName: "Look at the steps.", ctAskWhy: "Which sentence tells how {way} works?", ctSubWhy: "One sentence fits. Two do not.",
     ctTens: "Tens first", ctRound: "Nearly round", ctPlace: "Place by place",
     ctRTens: "First I add the tens of {b}, that is {tb}, then the ones, {ob}.", ctRRound: "{b} is nearly {r}, so I add {r} and take {d} away.", ctRPlace: "Tens with tens and ones with ones, then I put them together.",
     ctRNo1: "Because {b} has no tens.", ctRNo2: "Because I take {b} away first.",
@@ -465,7 +465,7 @@ Loopy.addStrings({
     ctAskDwarf: "Der Zwerg nimmt {u} weg.", ctAskGiant: "Der Riese nimmt {u} weg.", ctSubGd: "Welche Ziffer ändert sich?",
     ctOne: "1 Einer", ctOnes: "{n} Einer", ctTen: "1 Zehner", ctTensN: "{n} Zehner",
     ctWhyDwarf: "Nur die Einer ändern sich: {x} − {b} = {y}, also {r}.", ctWhyGiant: "Nur die Zehner ändern sich: {xt} − {bt} = {yt}, also {r}.",
-    ctAskName: "Welcher Weg ist das?", ctSubName: "Schau dir die Schritte an.", ctAskWhy: "Warum ist {way} hier ein guter Weg?", ctSubWhy: "Ein Grund passt. Zwei passen nicht.",
+    ctAskName: "Welcher Weg ist das?", ctSubName: "Schau dir die Schritte an.", ctAskWhy: "Welcher Satz sagt, wie {way} geht?", ctSubWhy: "Ein Satz passt. Zwei passen nicht.",
     ctTens: "Schrittweise", ctRound: "Hilfsaufgabe", ctPlace: "Stellenweise",
     ctRTens: "Zuerst rechne ich die Zehner von {b} dazu, also {tb}, dann die Einer, {ob}.", ctRRound: "{b} ist fast {r}, also rechne ich {r} dazu und nehme {d} wieder weg.", ctRPlace: "Zehner mit Zehnern und Einer mit Einern, dann zusammen.",
     ctRNo1: "Weil {b} keine Zehner hat.", ctRNo2: "Weil ich zuerst {b} wegnehme.",
@@ -826,7 +826,8 @@ Loopy.addStrings({
   function makeTask(fixed) {
     const parts = ONE.map(w => fixed && fixed.w === w ? fixed : makeSum(w));
     const qs = parts.map(x => ({ note: "ca:5:" + x.a + ":" + x.n.join(",") + ":" + x.w, kind: "wy-pick", pts: 1, mode: "pick", names: true, a: x.a, w: x.w, answer: num(x.n[ONE.indexOf(x.w)]),
-      choices: shuffle(x.n.map((b, i) => ({ text: num(b), ok: ONE[i] === x.w }))),
+      // For To the ten the 9 or 11 is not offered: it crosses the ten too, so it would fit as well (54 + 9 is 54 + 6, then 63).
+      choices: shuffle((x.w === "toten" ? [x.n[0], x.n[1], x.n[0] === 2 ? 1 : 2] : x.n).map((b, i) => ({ text: num(b), ok: ONE[i] === x.w }))),
       ask: () => t("ctAskMake", { way: wlabel(x.w) }), sub: () => t("ctSubMake"), why: () => t("ctWhyMake", { a: num(x.a), b: num(x.n[ONE.indexOf(x.w)]), reason: statement(x.a, x.n[ONE.indexOf(x.w)], x.w) }), log: () => num(x.a) + " + ?" }));
     return { slot: 5, paper: 2, qs,
       draw: (box, q) => box.appendChild(Loopy.sum(el("div", "sum"), num(q.a) + " + ?")),
@@ -1110,7 +1111,7 @@ Loopy.addStrings({
 
   // Print the test: the same 12 tasks, 4 across, with the points. Page 2 has the answers.
   Loopy.worksheet({
-    quiet: true,
+    quiet: true, total: TOTAL,
     title: () => t("ctName"), level: () => t(paper === 2 ? "ctLevel2" : "ctLevel"), how: () => t(paper === 2 ? "ctHow2" : "ctHow"), layout: "clock",
     make: () => tasks.slice(),
     cell: (tk) => {

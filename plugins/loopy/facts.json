@@ -121,6 +121,7 @@
     "tools/e2e/pictures.mjs",
     "tools/e2e/play.mjs",
     "tools/e2e/retry.mjs",
+    "tools/e2e/slowphone.mjs",
     "tools/e2e/switch.mjs",
     "tools/e2e/sync.mjs",
     "tools/e2e/tabs.mjs",
@@ -171,5 +172,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "681e178"
+  "learned_at": "df4f2a5"
 }

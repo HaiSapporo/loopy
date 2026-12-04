@@ -53,7 +53,7 @@ Tap **Settings**, then **Print worksheet**. The print window opens. Print it, or
 
 ## Example help text
 
-- "7 × 3 = 21. Count in 7s: 7, 14, 21." / "7 · 3 = 21. Zähle in 7er-Schritten: 7, 14, 21."
+- "3 × 7 = 21. Count in 7s: 7, 14, 21." / "3 · 7 = 21. Zähle in 7er-Schritten: 7, 14, 21." (3 × 7 is three 7s, the same reading as Times and Share)
 - "3 × 7 = 21, so the missing number is 3." / "3 · 7 = 21, also ist die fehlende Zahl 3."
 - "Not quite. The missing number is 28. 5 × 4 = 20 and 2 × 4 = 8. Together: 20 + 8 = 28. So 7 × 4 = 28." / "Nicht ganz. Die fehlende Zahl ist 28. 5 · 4 = 20 und 2 · 4 = 8. Zusammen: 20 + 8 = 28. Also 7 · 4 = 28."
 

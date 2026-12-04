@@ -65,6 +65,6 @@ The game shows the steps after each answer. For example:
 
 - "Count back: 9 − 4 = 5. So the box is 5."
 - "Take 12 from both sides: x = 41 − 12 = 29."
-- "Share both sides by 3: x = 12 ÷ 3 = 4."
-- "Take 4 from both sides: 3x = 19 − 4 = 15. Share both sides by 3: x = 15 ÷ 3 = 5."
-- "Take x from both sides: 4x + 12 = 24. Take 12 from both sides: 4x = 24 − 12 = 12. Share both sides by 4: x = 12 ÷ 4 = 3."
+- "Divide both sides by 3: x = 12 ÷ 3 = 4."
+- "Take 4 from both sides: 3x = 19 − 4 = 15. Divide both sides by 3: x = 15 ÷ 3 = 5."
+- "Take x from both sides: 4x + 12 = 24. Take 12 from both sides: 4x = 24 − 12 = 12. Divide both sides by 4: x = 12 ÷ 4 = 3."

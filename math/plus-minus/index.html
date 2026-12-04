@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Uu3fm7FTA8EDELdkjSs+uQQajq2GJf0UU9HeT/5eYK4='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-irfFxHS8qWDzHe2BhK1PhX+h8NXrBfkWSa75vaWWvUU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-aIVC7NC+rTOxLcL79AO8WlBT/AiZ+uU7ZPC2VlnwFWk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gB3O9blgJmqFlxpwe5UA4h2N0r954SHeUPmy1M9i3kY='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-irfFxHS8qWDzHe2BhK1PhX+h8NXrBfkWSa75vaWWvUU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-aIVC7NC+rTOxLcL79AO8WlBT/AiZ+uU7ZPC2VlnwFWk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -280,8 +280,9 @@ Loopy.addStrings({
     pmCarry: "Write {w} and carry 1 {next}",
     pmCarryShort: "{w}, carry 1 {next}",
     pmCant: "you can't take {b} from {a}, so trade 1 {next} for 10 {place}",
-    pmTrade: "trade 1 {next} for 10 {place}",
     pmTradeShort: "trade 1 {next}",
+    pmChain: "you can't take {b} from {a} and there is no {next} to trade, so break up a bigger place and pass 1 down",
+    pmLeft: "1 went down, so {n} {place} are left",
    
     plus: "plus", minus: "minus",
     pmHow: "Work out each sum. Write the answer under the line."
@@ -295,8 +296,9 @@ Loopy.addStrings({
     pmCarry: "Schreibe {w} und übertrage 1 {next}",
     pmCarryShort: "{w}, übertrage 1 {next}",
     pmCant: "{b} von {a} geht nicht, also tausche 1 {next} gegen 10 {place}",
-    pmTrade: "tausche 1 {next} gegen 10 {place}",
     pmTradeShort: "tausche 1 {next}",
+    pmChain: "{b} von {a} geht nicht und es ist kein {next} da, also entbündle einen größeren Stellenwert und gib 1 weiter",
+    pmLeft: "1 ist weitergegeben, also bleiben {n} {place}",
    
     plus: "plus", minus: "minus",
     pmHow: "Rechne jede Aufgabe aus. Schreibe das Ergebnis unter den Strich."
@@ -375,8 +377,11 @@ function explain(p) {
       if (i === cols - 1 && da === 0 && db === 0) break;
       if (da < db) {
         const v = { a: da, b: db, next: t("one" + (i + 1)), place: Loopy.lang === "de" ? place(i) : place(i).toLowerCase() };
-        // Say it in full the first time; after that the short form keeps the reason on one screen.
-        parts.push(place(i) + ": " + t(traded ? "pmTradeShort" : da >= 0 ? "pmCant" : "pmTrade", v) + ": " + (da + 10) + " − " + db + " = " + (da + 10 - db) + ".");
+        // Say it in full the first time; after that the short form keeps the reason on one screen. A 0 in a (100 − 37, 305 − 128, 4012 − 29)
+        // has no ten to trade: the first place says a bigger place is broken up, the 0 places after it keep 9.
+        const chain = da >= 0 && digit(p.a, i + 1) === 0;
+        v.n = da + 10;
+        parts.push(place(i) + ": " + t(da < 0 ? "pmLeft" : chain ? "pmChain" : traded ? "pmTradeShort" : "pmCant", v) + ": " + (da + 10) + " − " + db + " = " + (da + 10 - db) + ".");
         borrow = 1; traded = true;
       } else {
         parts.push(place(i) + ": " + da + " − " + db + " = " + (da - db) + ".");

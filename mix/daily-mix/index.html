@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-K32oYLyz8Wx1ptv9hP0APuEYVsy4dFXyFncI7MMnOwM='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-OQwuojJH58EchjKKQJLoEQfhcz+sA+rcK3T8WQexI5o='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yQSgD4yP1uEHidiDc7ISBMWdVagn8YubB78weNfgO+A='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-OQwuojJH58EchjKKQJLoEQfhcz+sA+rcK3T8WQexI5o='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -219,7 +219,7 @@ Loopy.addStrings({
     pmName: "Plus and Minus", tsName: "Times and Share", clName: "What Time Is It?", ssName: "Sound Spell",
     dmWhat: "Pick the answer.", dmIs: "{eq}.",
     clPrompt: "Read the clock. Pick the time.", clItIs: "Not quite. It is {time}.", clockAsk: "Analog clock showing a time to read",
-    clHourOn: "The short hand points to {h}.", clHourPast: "The short hand is just past {h}.",
+    clHourOn: "The short hand points to {h}.", clHourPast: "The short hand is just past {h}.", clHourBetween: "The short hand is between {h} and {n}, so the hour is still {h}.",
     clOclock: "The long hand points to 12, so it is {h} o'clock.", clMin: "The long hand points to {n}, which is {m} minutes.",
     clMark: "The long hand is 1 small mark past the {n}, so {b} + 1 = {m} minutes.",
     clMarks: "The long hand is {k} small marks past the {n}, so {b} + {k} = {m} minutes.",
@@ -236,7 +236,7 @@ Loopy.addStrings({
     pmName: "Plus und Minus", tsName: "Mal und Teilen", clName: "Wie spät ist es?", ssName: "Anlaut und Endlaut",
     dmWhat: "Wähle die Antwort.", dmIs: "{eq}.",
     clPrompt: "Lies die Uhr. Wähle die Uhrzeit.", clItIs: "Nicht ganz. Es ist {time}.", clockAsk: "Analoguhr mit einer Uhrzeit zum Ablesen",
-    clHourOn: "Der kurze Zeiger zeigt auf die {h}.", clHourPast: "Der kurze Zeiger ist kurz nach der {h}.",
+    clHourOn: "Der kurze Zeiger zeigt auf die {h}.", clHourPast: "Der kurze Zeiger ist kurz nach der {h}.", clHourBetween: "Der kurze Zeiger steht zwischen der {h} und der {n}, die Stunde ist also noch {h}.",
     clOclock: "Der lange Zeiger zeigt auf die 12, also ist es {h} Uhr.", clMin: "Der lange Zeiger zeigt auf die {n}, das sind {m} Minuten.",
     clMark: "Der lange Zeiger steht 1 kleinen Strich nach der {n}, also {b} + 1 = {m} Minuten.",
     clMarks: "Der lange Zeiger steht {k} kleine Striche nach der {n}, also {b} + {k} = {m} Minuten.",
@@ -451,7 +451,7 @@ const keyOf = (p) => p.kind + (p.kind === "ss" ? p.word[1] + p.mode : p.kind ===
     return svg;
   }
   function clockReason(p) {
-    const hour = t(p.m === 0 ? "clHourOn" : "clHourPast", { h: p.h });
+    const hour = t(p.m === 0 ? "clHourOn" : p.m < 30 ? "clHourPast" : "clHourBetween", { h: p.h, n: wrapH(p.h + 1) });
     if (p.m % 5) {
       const base = Math.floor(p.m / 5), marks = p.m % 5;
       return hour + " " + t(marks > 1 ? "clMarks" : "clMark", { k: marks, n: base || 12, b: base * 5, m: p.m });
