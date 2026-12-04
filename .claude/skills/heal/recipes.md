@@ -118,9 +118,9 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Fix: open the Pages run; if the deploy job is green, run the workflow again (Actions → Pages → Run workflow) and the check passes once the new version is out. If it is red on the second run, compare `sw.js` on the live site with `sw.js` on `main`. (25 Oct 2026)
 
 ## Cloudflare Pages step is red in the Pages run
-- Looks like: CI "Pages" run, job "build", step "The same site on Cloudflare Pages, the site's own address": wrangler says "Authentication error" or "Project not found", or "still serves an older sw.js".
-- Cause: the `CLOUDFLARE_API_TOKEN` secret has no **Cloudflare Pages: Edit** permission, the `CF_PAGES_PROJECT` variable names a project that could not be made, or the pages.dev copy took longer than two minutes.
-- Fix: the step only runs when the secrets and the variable are set, so GitHub Pages itself is not affected. For a token error ask the owner to add the permission (sync/README.md, step 3). For a slow copy run the workflow again (Actions → Pages → Run workflow). (2 Nov 2026)
+- Looks like: CI "Pages" run, job "Cloudflare Pages" red (the "build" job stays green, its step of the same name is marked failed): wrangler says "Authentication error" or "Project not found", or "still serves an older sw.js".
+- Cause: the `CLOUDFLARE_API_TOKEN` secret has no **Cloudflare Pages: Edit** permission, the `CF_PAGES_PROJECT` variable names a project that could not be made, or the new deployment's address (wrangler prints it, e.g. loopy-6au.pages.dev) took longer than two minutes.
+- Fix: the step only runs when the secrets and the variable are set, and a failure never stops the GitHub Pages deploy. For a token error ask the owner to add the permission (sync/README.md, step 3). For a slow copy run the workflow again (Actions → Pages → Run workflow). (2 Nov 2026)
 
 ## A Dependabot pull request did not merge by itself
 - Looks like: a green Dependabot pull request stays open; or the "Dependabot merge" run says "nothing to merge".

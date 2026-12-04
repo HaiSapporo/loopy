@@ -24,6 +24,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      cloudflare: ${{ steps.cf.outcome }}
     env:
       # For the Cloudflare Pages step only. Empty until the owner sets them (sync/README.md); the step then skips.
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -85,6 +87,10 @@ jobs:
           PY
           du -sh "$RUNNER_TEMP/site" | cut -f1 | xargs -I{} echo "The site is {} on disk."
       - name: The same site on Cloudflare Pages, the site's own address
+        id: cf
+        # A Cloudflare problem must never keep the GitHub Pages deploy from going out. It is reported by the
+        # "Cloudflare Pages" job below, which goes red.
+        continue-on-error: true
         if: env.CF_PAGES_PROJECT != '' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
         run: |
           w() { npx --yes "$WRANGLER" "$@"; }
@@ -114,6 +120,17 @@ jobs:
           path: ${{ runner.temp }}/artifact.tar
           retention-days: 1
           if-no-files-found: error
+
+  cloudflare:
+    name: Cloudflare Pages
+    needs: build
+    if: needs.build.outputs.cloudflare == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: The Cloudflare Pages copy failed
+        run: |
+          echo "::error::The site's own address (Cloudflare Pages) did not get this version. GitHub Pages is not affected. Open the build job's Cloudflare step for the reason, and see the heal recipe."
+          exit 1
 
   deploy:
     needs: build

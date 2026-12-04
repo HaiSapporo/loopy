@@ -79,6 +79,8 @@
     "pages.yml: Nothing a visitor loads was left out",
     "pages.yml: The same site on Cloudflare Pages, the site's own address",
     "pages.yml: github-pages",
+    "pages.yml: Cloudflare Pages",
+    "pages.yml: The Cloudflare Pages copy failed",
     "pages.yml: github-pages",
     "pages.yml: Live site check",
     "pages.yml: The live site serves what was just deployed",
@@ -170,5 +172,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "df4f2a5"
+  "learned_at": "4e9daf2"
 }
