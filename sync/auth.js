@@ -26,7 +26,7 @@
 //                                   row does not open: it is deleted), 503 no KEEP_KEY. Never logged.
 //   POST /auth/out {s}              sign out this one session. It KEEPS the kept code: other devices must not break
 //   POST /auth/delete {s}           delete the account, its identities, sessions and kept family code, and the Stay in touch row
-//                                   with the same email (the provider checked the email)
+//                                   with the same email (the provider checked the email), and its "no more news" note
 //
 // Why the extra steps: no secret is ever in a URL (v is traded at POST /auth/session), and the short
 // __Host-signin cookie set at /start and required at /callback ties the answer to the browser that began it.
@@ -351,6 +351,7 @@ export async function auth(req, url, env, head, send) {
         db.prepare("DELETE FROM identities WHERE a = ?").bind(acc.id),
         db.prepare("DELETE FROM signin_state WHERE a = ?").bind(acc.id),
         db.prepare("DELETE FROM kept WHERE a = ?").bind(acc.id),
+        db.prepare("DELETE FROM quiet WHERE a = ?").bind(acc.id),
         db.prepare("DELETE FROM grownups WHERE m = ?").bind(acc.m),
         db.prepare("DELETE FROM accounts WHERE id = ?").bind(acc.id)
       ]);
@@ -407,7 +408,7 @@ export async function auth(req, url, env, head, send) {
 
 // Once a day (called by the scheduled job in worker.js): expired sign-ins and sessions go, and accounts with
 // no sign-in for 2 years, with their identities and sessions.
-// Ten statements in one batch however many accounts are old (the free plan allows about 50 queries a run);
+// Eleven statements in one batch however many accounts are old (the free plan allows about 50 queries a run);
 // the accounts row goes last, after the rows that point at it.
 export async function nightly(db, now) {
   const cut = now - KEEP_ACCOUNT_DAYS * 86400000;
@@ -422,6 +423,7 @@ export async function nightly(db, now) {
     db.prepare("DELETE FROM signin_state WHERE a IN " + old).bind(cut),
     db.prepare("DELETE FROM kept WHERE a NOT IN (SELECT id FROM accounts)").bind(),
     db.prepare("DELETE FROM kept WHERE a IN " + old).bind(cut),
-    db.prepare("DELETE FROM accounts WHERE t < ?").bind(cut)
+    db.prepare("DELETE FROM accounts WHERE t < ?").bind(cut),
+    db.prepare("DELETE FROM quiet WHERE a NOT IN (SELECT id FROM accounts)").bind()   // "no more news" notes of accounts that are gone (sync/news.sql)
   ]);
 }

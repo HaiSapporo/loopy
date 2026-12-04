@@ -1,8 +1,12 @@
 // A small stand-in for Cloudflare D1, with just the queries sync/worker.js makes, for the tests
-// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats, grownups, and for sign-in accounts, identities, sessions and states, and kept (family codes kept with an account).
+// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats, grownups, and for sign-in accounts, identities, sessions and states, and kept (family codes kept with an account), news (notes being sent) and quiet (accounts that want no more notes).
+// Row numbers (rowid) for the news paging live in their own Map, so a row in grownups or accounts keeps exactly its columns.
 // One fake stands in for both databases (DB and GROWNUPS).
 export function fakeD1() {
-  const rows = new Map(), stats = new Map(), grownups = new Map(), accounts = new Map(), identities = new Map(), sessions = new Map(), states = new Map(), kept = new Map();
+  const rows = new Map(), stats = new Map(), grownups = new Map(), accounts = new Map(), identities = new Map(), sessions = new Map(), states = new Map(), kept = new Map(), news = new Map(), quiet = new Map();
+  // SQLite's rowid: the next number for a row seen the first time (rows are numbered in the order they were added).
+  const nums = { g: new Map(), a: new Map() }; let next = 0;
+  const rowid = (kind, table) => { for (const k of table.keys()) if (!nums[kind].has(k)) nums[kind].set(k, ++next); return k => nums[kind].get(k); };
   const run = (sql, a) => {
     if (/^SELECT e, b FROM families WHERE id = \?$/.test(sql)) { const r = rows.get(a[0]); return { first: r ? { e: r.e, b: r.b } : null }; }
     if (/^SELECT e, k, t FROM families WHERE id = \?$/.test(sql)) { const r = rows.get(a[0]); return { first: r ? { e: r.e, k: r.k, t: r.t } : null }; }
@@ -107,10 +111,35 @@ export function fakeD1() {
     if (/^DELETE FROM kept WHERE f IN \((\?, )*\?\)$/.test(sql)) { if (a.length > 100) throw new Error("too many ?"); let n = 0; for (const [k, r] of kept) if (a.includes(r.f)) { kept.delete(k); n++; } return { changes: n }; }
     if (/^DELETE FROM kept WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const k of [...kept.keys()]) if (!accounts.has(k)) { kept.delete(k); n++; } return { changes: n }; }
     if (/^DELETE FROM kept WHERE a IN \(SELECT id FROM accounts WHERE t < \?\)$/.test(sql)) { let n = 0; for (const k of [...kept.keys()]) { const r = accounts.get(k); if (r && r.t < a[0]) { kept.delete(k); n++; } } return { changes: n }; }
+    if (/^SELECT l, COUNT\(\*\) AS n FROM grownups GROUP BY l$/.test(sql)) { const c = {}; for (const r of grownups.values()) c[r.l] = (c[r.l] || 0) + 1; return { all: Object.keys(c).map(l => ({ l, n: c[l] })) }; }
+    if (/^SELECT l, COUNT\(\*\) AS n FROM accounts WHERE m NOT IN \(SELECT m FROM grownups\) AND id NOT IN \(SELECT a FROM quiet\) GROUP BY l$/.test(sql)) { const c = {}; for (const [id, r] of accounts) if (!grownups.has(r.m) && !quiet.has(id)) c[r.l] = (c[r.l] || 0) + 1; return { all: Object.keys(c).map(l => ({ l, n: c[l] })) }; }
+    if (/^SELECT rowid AS r, m, l FROM grownups WHERE rowid > \? ORDER BY rowid LIMIT \?$/.test(sql)) {
+      const n = rowid("g", grownups); return { all: [...grownups].map(([m, r]) => ({ r: n(m), m, l: r.l })).filter(x => x.r > a[0]).sort((x, y) => x.r - y.r).slice(0, a[1]) };
+    }
+    if (/^SELECT rowid AS r, m, l FROM accounts WHERE rowid > \? AND m NOT IN \(SELECT m FROM grownups\) AND id NOT IN \(SELECT a FROM quiet\) ORDER BY rowid LIMIT \?$/.test(sql)) {
+      const n = rowid("a", accounts); return { all: [...accounts].filter(([id, r]) => !grownups.has(r.m) && !quiet.has(id)).map(([id, r]) => ({ r: n(id), m: r.m, l: r.l })).filter(x => x.r > a[0]).sort((x, y) => x.r - y.r).slice(0, a[1]) };
+    }
+    if (/^SELECT h, planned, sent, failed, p, r, done FROM news WHERE id = \?$/.test(sql)) { const r = news.get(a[0]); return { first: r ? { h: r.h, planned: r.planned, sent: r.sent, failed: r.failed, p: r.p, r: r.r, done: r.done } : null }; }
+    if (/^INSERT INTO news \(id, h, t, u, planned\) VALUES \(\?, \?, \?, \?, \?\) ON CONFLICT\(id\) DO NOTHING$/.test(sql)) {
+      if (news.has(a[0])) return { changes: 0 };
+      news.set(a[0], { h: a[1], t: a[2], u: a[3], planned: a[4], sent: 0, failed: 0, p: 1, r: 0, done: null }); return { changes: 1 };
+    }
+    if (/^UPDATE news SET p = \?, r = \?, done = \?, u = \? WHERE id = \? AND p = \? AND r = \? AND done IS NULL$/.test(sql)) {
+      const r = news.get(a[4]); const hit = r && r.p === a[5] && r.r === a[6] && r.done === null;
+      if (hit) Object.assign(r, { p: a[0], r: a[1], done: a[2], u: a[3] }); return { changes: hit ? 1 : 0 };
+    }
+    if (/^UPDATE news SET p = \?, r = \?, done = NULL, u = \? WHERE id = \? AND p = \? AND r = \?$/.test(sql)) {
+      const r = news.get(a[3]); const hit = r && r.p === a[4] && r.r === a[5];
+      if (hit) Object.assign(r, { p: a[0], r: a[1], done: null, u: a[2] }); return { changes: hit ? 1 : 0 };
+    }
+    if (/^UPDATE news SET sent = sent \+ \?, failed = failed \+ \?, u = \? WHERE id = \?$/.test(sql)) { const r = news.get(a[3]); if (!r) return { changes: 0 }; r.sent += a[0]; r.failed += a[1]; r.u = a[2]; return { changes: 1 }; }
+    if (/^INSERT INTO quiet \(a, t\) SELECT id, \? FROM accounts WHERE m = \? ON CONFLICT\(a\) DO NOTHING$/.test(sql)) { let n = 0; for (const [id, r] of accounts) if (r.m === a[1] && !quiet.has(id)) { quiet.set(id, { t: a[0] }); n++; } return { changes: n }; }
+    if (/^DELETE FROM quiet WHERE a = \?$/.test(sql)) { return { changes: quiet.delete(a[0]) ? 1 : 0 }; }
+    if (/^DELETE FROM quiet WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const k of [...quiet.keys()]) if (!accounts.has(k)) { quiet.delete(k); n++; } return { changes: n }; }
     throw new Error("fake D1 does not know: " + sql);
   };
   return {
-    rows, stats, grownups, accounts, identities, sessions, states, kept,
+    rows, stats, grownups, accounts, identities, sessions, states, kept, news, quiet,
     prepare(sql) {
       let args = [];
       const q = {

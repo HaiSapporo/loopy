@@ -22,6 +22,12 @@
 //                           key changes nothing (and still answers 200, so nobody can tell who is on the list)
 //   POST /g?del=1           body { m: email, k: remove key }: delete it. 200 deleted, 404 when there is no
 //                           row with this email and this key (unknown, or saved first from another device)
+//   POST /g/send            the owner sends one note to the whole Stay in touch list, in each person's language
+//                           (Authorization: Bearer SEND_KEY): a dry run, a test send or a real send, page by page.
+//                           Every mail has an unsubscribe link. Answers hold counts only. Off (503) until the Worker
+//                           secrets are set. The routes and the secrets are listed at the top of sync/news.js
+//   GET/POST /g/bye         unsubscribe: GET shows a button and deletes nothing, POST (the button, or a mail app's
+//                           one-click) deletes the typed email and keeps a signed-in account out of the next sends
 //   /auth/...               "Sign in with Google" for grown-ups: an account is a checked email, kept in the GROWNUPS
 //                           database. The routes are listed at the top of sync/auth.js. Deleting a family copy
 //                           (above) and the nightly job also clear an account's family link
@@ -38,6 +44,7 @@
 // emails (saved 2 years ago), old sign-in rows, sessions and accounts with their kept family code (no sign-in for 2 years), kept codes of copies that expired, and writes one row of counts into the stats table.
 
 import { auth, busy, nightly, sha } from "./auth.js";
+import { news } from "./news.js";
 
 const ID = /^[0-9a-f]{32}$/;
 const KEY = /^[A-Za-z0-9_-]{43}$/;
@@ -91,6 +98,7 @@ export default {
       return send(200, r.results || []);
     }
     if (url.pathname === "/g") return grownup(req, url, env, send);
+    if (url.pathname === "/g/send" || url.pathname === "/g/bye") return news(req, url, env, head, send);   // before /f/; they fall under LIMIT
 
     const m = /^\/f\/([^/]+)$/.exec(url.pathname);
     if (!m || !ID.test(m[1])) return send(404);
