@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 4. Dezember 2026
+
+- **loopy kann jetzt Neuigkeiten an Erwachsene schicken, die das möchten.** Hast du unter **Für Erwachsene** in ⚙ Einstellungen deine E-Mail hinterlassen oder dich mit Google angemeldet, bekommst du ein paar Mal im Jahr eine kurze Nachricht, in deiner Sprache. Jede Nachricht hat unten einen Abmelde-Link. Öffne ihn, tippe auf den Knopf, und du bekommst keine Nachrichten mehr. Deine E-Mail geht nur an den Mail-Dienst, der die Nachricht zustellt. Siehe die [Datenschutzerklärung](/loopy/privacy/).
+
 ## 3. Dezember 2026
 
 - **Eine offene Seite bleibt bei den Sternen der Familie auf dem Laufenden.** Die Anmeldung mit Google öffnet ⚙ Einstellungen von selbst, und offene Einstellungen hielten die Seite bisher davon ab, die neuen Sterne der Familie je zu holen. Jetzt holt eine Seite, die 5 Minuten niemand berührt hat, auf, auch bei offenen Einstellungen. Sie wartet, solange du tippst oder eine E-Mail halb geschrieben ist. Auch die Anmeldung auf einem Gerät mit Sync holt die Sterne der Familie sofort. Mehr unter [Familien-Sync](/loopy/guide/de/stars/family-sync/).
