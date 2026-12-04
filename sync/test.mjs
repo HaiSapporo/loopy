@@ -790,7 +790,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   let page = await bye("GET");
   let html = await page.text();
   ok(page.status === 200 && /<form method="post"/.test(html), "news: GET /g/bye shows a button");
-  ok(!html.replace(/action="[^"]*"/, "").includes("example.com") && ndb.accounts.has("acc2") && !ndb.quiet.has("acc2"), "news: GET /g/bye shows no email and deletes nothing");
+  ok(!/example\.com/.test(html.replace(/action="[^"]*"/, "")) && ndb.accounts.has("acc2") && !ndb.quiet.has("acc2"), "news: GET /g/bye shows no email and deletes nothing");
   const csp = page.headers.get("Content-Security-Policy");
   const styleText = /<style>([^<]*)<\/style>/.exec(html)[1];
   const want = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(styleText)))));
@@ -927,8 +927,8 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   const out = [], say = l => out.push(l);
   const files = { "docs/news/tool-note.md": note, "src/loopy.js": 'Loopy.syncHost = "sync.test";' };
   const t = (o) => { out.length = 0; return runTool({ file: "docs/news/tool-note.md", key: SEND, read: f => files[f], say, ...o, fetchFn: (u, i) => realToWorker(u, i) }); };
-  const realToWorker = (u, i) => (u.startsWith("https://sync.test/") ? toWorker(u, i) : realF(u, i));
-  globalThis.fetch = ((orig) => async (u, i) => (String(u).startsWith("https://api.resend.com") ? orig(u, i) : toWorker(u, i)))(globalThis.fetch);
+  const realToWorker = (u, i) => (new URL(String(u)).hostname === "sync.test" ? toWorker(u, i) : realF(u, i));
+  globalThis.fetch = ((orig) => async (u, i) => (new URL(String(u)).hostname === "api.resend.com" ? orig(u, i) : toWorker(u, i)))(globalThis.fetch);
   ok(await t({}) === 0 && /Dry run: 2 English, 1 German, 3 in all/.test(out.join()) && sends().length === 0, "tool: a dry run prints counts and sends nothing (" + out.join(" | ") + ")");
   ok(await t({ mode: "test" }) === 0 && /Test sent: 2/.test(out.join()) && sends().length === 2, "tool: a test send");
   calls.length = 0;
