@@ -34,13 +34,13 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const MAX_BODY = 64 * 1024;
 const MAX_SUBJECT = 200;
-const MAX_TEXT = 20000;
+const MAX_TEXT = 5000;
 const MAX_MAIL = 254;
 const MAX_SPLIT = 3;            // a refused page is split in halves at most this many times
 const WIDE = 10;                // a page of this many or more where every email failed is a mail problem, not bad addresses
 const RESEND = "https://api.resend.com/emails/batch";
 
-// The two pages of the list. rowid is the row number SQLite keeps: it only grows, so a cursor on it never skips a row.
+// The two pages of the list. rowid is the row number SQLite keeps. It grows with each new row, but SQLite may reuse the number of the newest row after it was deleted, so a row added later can be missed by a send already past it (a rare, harmless miss).
 const PAGE1 = "SELECT rowid AS r, m, l FROM grownups WHERE rowid > ? ORDER BY rowid LIMIT ?";
 const PAGE2 = "SELECT rowid AS r, m, l FROM accounts WHERE rowid > ? AND m NOT IN (SELECT m FROM grownups) AND id NOT IN (SELECT a FROM quiet) ORDER BY rowid LIMIT ?";
 const COUNT1 = "SELECT l, COUNT(*) AS n FROM grownups GROUP BY l";
@@ -69,29 +69,37 @@ async function tokenOk(key, m, t) {
   try { return await crypto.subtle.verify("HMAC", key, unb64url(t), input(m)); } catch (e) { return false; }
 }
 
+// One reason per list, in the words the screen uses (⚙ Settings, Grown-ups / Für Erwachsene).
 const WORDS = {
-  en: { why: "You get this because this email address was left in loopy (Stay in touch).", out: "Not you, or no more news? Unsubscribe here:" },
-  de: { why: "Du bekommst das, weil diese E-Mail-Adresse in loopy hinterlassen wurde (In Kontakt bleiben).", out: "Nicht du, oder keine News mehr? Hier abmelden:" }
+  en: { typed: "You get this because you saved this email under Grown-ups in loopy's Settings.", acc: "You get this because you signed in to loopy with Google.", out: "Not you, or no more news? Unsubscribe here:" },
+  de: { typed: "Du bekommst das, weil du diese E-Mail unter Für Erwachsene in den Einstellungen von loopy gespeichert hast.", acc: "Du bekommst das, weil du dich bei loopy mit Google angemeldet hast.", out: "Nicht du, oder keine News mehr? Hier abmelden:" }
 };
-const footer = (l, link) => "\n\n--\n" + WORDS[l].why + "\n" + WORDS[l].out + " " + link + "\n";
+const footer = (l, link, kind) => "\n\n--\n" + WORDS[l][kind === "acc" ? "acc" : "typed"] + "\n" + WORDS[l].out + " " + link + "\n";
 const byeLink = (origin, m, t, l) => origin + "/g/bye?m=" + encodeURIComponent(m) + "&t=" + t + "&l=" + l;
 
-function mail(env, note, m, l, link, prefix) {
+function mail(env, note, m, l, link, prefix, kind) {
   return {
-    from: env.MAIL_FROM, to: [m], subject: prefix + note[l].subject, text: note[l].text + footer(l, link),
+    from: env.MAIL_FROM, to: [m], subject: prefix + note[l].subject, text: note[l].text + footer(l, link, kind),
     headers: { "List-Unsubscribe": "<" + link + ">", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" }
   };
 }
 
+// One call to Resend's batch route. The header x-batch-validation: permissive is from Resend's docs and was NOT tried
+// against the live API: the 422 split below stays as the fallback for a service that still refuses a whole page.
 // One call to Resend's batch route. ok: sent; "split": 422, a bad address (nothing was sent); "quota": 429 daily or
 // monthly (do not retry); "mail": anything else, with the status. A rate limit waits 2 seconds and tries once more.
 async function resend(env, list, key) {
   for (let again = 0; again < 2; again++) {
     let res;
     try {
-      res = await fetch(RESEND, { method: "POST", headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify(list) });
+      res = await fetch(RESEND, { method: "POST", headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json", "Idempotency-Key": key, "x-batch-validation": "permissive" }, body: JSON.stringify(list) });
     } catch (e) { return { s: "mail", status: 0 }; }
-    if (res.ok) return { s: "ok" };
+    if (res.ok) {
+      // Permissive batch validation: the good mails go out and "errors" names the bad ones by index. Counted as failed.
+      let bad = 0;
+      try { const j = await res.json(); if (j && Array.isArray(j.errors)) bad = new Set(j.errors.map(e => e && e.index).filter(i => Number.isInteger(i) && i >= 0 && i < list.length)).size; } catch (e) { /* no body */ }
+      return { s: "ok", bad };
+    }
     let name = "";
     try { name = String((await res.json()).name || ""); } catch (e) { /* no body */ }
     if (res.status === 429) {
@@ -105,18 +113,20 @@ async function resend(env, list, key) {
 }
 
 // A page of emails: sent, or split in halves while the mail service refuses it for a bad address. Returns
-// { sent, failed } or { stop: "quota" | "mail", status }. The key of a half is the page's key plus where it sits.
+// { sent, failed, handled } or { stop: "quota" | "mail", status, sent, failed, handled }. handled is how many mails
+// from the start of the list are settled (sent or failed): the halves go in order, so a later stop keeps them.
+// The key of a half is the page's key plus where it sits.
 async function deliver(env, list, key, depth = 0, at = "") {
   const r = await resend(env, list, key + at);
-  if (r.s === "ok") return { sent: list.length, failed: 0 };
-  if (r.s !== "split") return { stop: r.s, status: r.status };
-  if (list.length === 1 || depth >= MAX_SPLIT) return { sent: 0, failed: list.length };
+  if (r.s === "ok") return { sent: list.length - r.bad, failed: r.bad, handled: list.length };
+  if (r.s !== "split") return { stop: r.s, status: r.status, sent: 0, failed: 0, handled: 0 };
+  if (list.length === 1 || depth >= MAX_SPLIT) return { sent: 0, failed: list.length, handled: list.length };
   const h = Math.ceil(list.length / 2);
   const a = await deliver(env, list.slice(0, h), key, depth + 1, at + "a");
   if (a.stop) return a;
   const b = await deliver(env, list.slice(h), key, depth + 1, at + "b");
-  if (b.stop) return b;
-  return { sent: a.sent + b.sent, failed: a.failed + b.failed };
+  const sum = { sent: a.sent + b.sent, failed: a.failed + b.failed, handled: a.handled + b.handled };
+  return b.stop ? { ...sum, stop: b.stop, status: b.status } : sum;
 }
 
 function shape(body) {
@@ -185,7 +195,7 @@ async function test(url, env, send, s) {
   const key = await hmacKey(env);
   const m = String(env.MAIL_TEST).trim().toLowerCase();
   const list = [];
-  for (const l of ["en", "de"]) list.push(mail(env, s.note, m, l, byeLink(url.origin, m, await token(key, m), l), "[test] "));
+  for (const l of ["en", "de"]) list.push(mail(env, s.note, m, l, byeLink(url.origin, m, await token(key, m), l), "[test] ", "typed"));
   const r = await deliver(env, list, "loopy-test-" + s.id + "-" + Date.now());
   if (r.stop === "quota") return send(429, { why: "quota" });
   if (r.stop || r.failed) return send(502, { why: "mail", status: r.status || 422 });
@@ -222,10 +232,18 @@ async function live(url, env, send, s) {
   if (list.length) {
     const key = await hmacKey(env);
     const mails = [];
-    for (const x of list) { const l = lang(x.l); mails.push(mail(env, s.note, x.m, l, byeLink(url.origin, x.m, await token(key, x.m), l), "")); }
-    out = await deliver(env, mails, "loopy-" + s.id + "-" + row.p + "-" + row.r + "-" + s.max);
-    if (out.stop === "quota") { await back(); return send(429, { why: "quota" }); }
-    if (out.stop || (out.sent === 0 && out.failed >= WIDE)) { await back(); return send(502, { why: "mail", status: out.status || 422 }); }
+    for (const x of list) { const l = lang(x.l); mails.push(mail(env, s.note, x.m, l, byeLink(url.origin, x.m, await token(key, x.m), l), "", row.p === 2 ? "acc" : "typed")); }
+    out = await deliver(env, mails, "loopy-" + s.id + "-" + row.p + "-" + row.r);
+    if (out.stop) {
+      // A stop after part of the page went out (a split page): keep that part. The cursor moves to the last mail settled
+      // and its counts are added. Nothing went out: the whole page goes back.
+      if (out.handled > 0) {
+        await db.prepare("UPDATE news SET p = ?, r = ?, done = NULL, u = ? WHERE id = ? AND p = ? AND r = ?").bind(row.p, list[out.handled - 1].r, Date.now(), s.id, np, nr).run();
+        await db.prepare("UPDATE news SET sent = sent + ?, failed = failed + ?, u = ? WHERE id = ?").bind(out.sent, out.failed, Date.now(), s.id).run();
+      } else await back();
+      return out.stop === "quota" ? send(429, { why: "quota" }) : send(502, { why: "mail", status: out.status || 422 });
+    }
+    if (out.sent === 0 && out.failed >= WIDE) { await back(); return send(502, { why: "mail", status: 422 }); }
     await db.prepare("UPDATE news SET sent = sent + ?, failed = failed + ?, u = ? WHERE id = ?").bind(out.sent, out.failed, Date.now(), s.id).run();
   }
   return send(200, { id: s.id, sent: row.sent + out.sent, failed: row.failed + out.failed, planned: row.planned, done: finished, batch: raw.length });
@@ -245,14 +263,14 @@ const PAGES = {
     done: ["Done", "This email address gets no more news from loopy. Thank you for playing."],
     bad: ["This link does not work", "Open it again from the email. If it still fails, write to us from the Help page."],
     off: ["Not ready yet", "Please try again later."],
-    home: "Back to loopy"
+    home: "Back to loopy", help: "Open the Help page"
   },
   de: {
     ask: ["Keine News mehr von loopy?", "Tippe auf den Knopf, dann bekommt diese E-Mail-Adresse keine News mehr von loopy.", "Keine News mehr"],
     done: ["Erledigt", "Diese E-Mail-Adresse bekommt keine News mehr von loopy. Danke fürs Spielen."],
     bad: ["Dieser Link geht nicht", "Öffne ihn noch einmal aus der E-Mail. Wenn es wieder nicht geht, schreib uns über die Hilfe-Seite."],
     off: ["Noch nicht bereit", "Bitte versuch es später noch einmal."],
-    home: "Zurück zu loopy"
+    home: "Zurück zu loopy", help: "Zur Hilfe-Seite"
   }
 };
 let styleHash = null;
@@ -267,7 +285,8 @@ const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 async function html(env, head, status, l, kind, action) {
   const w = PAGES[l], [h1, p, b] = w[kind];
   const home = String(env.HOMES || "").split(",").map(x => x.trim()).filter(Boolean)[0];
-  const body = action ? '<form method="post" action="' + esc(action) + '"><button type="submit">' + esc(b) + "</button></form>"
+  const helpHref = home && kind === "bad" ? home.replace(/\/?$/, "/") + "help/" : "";
+  const body = helpHref ? '<a class="b" href="' + esc(helpHref) + '">' + esc(w.help) + "</a>" : action ? '<form method="post" action="' + esc(action) + '"><button type="submit">' + esc(b) + "</button></form>"
     : home ? '<a class="b" href="' + esc(home) + '">' + esc(w.home) + "</a>" : "";
   const page = '<!doctype html><html lang="' + l + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     + "<title>" + esc(h1) + " - loopy</title><style>" + STYLE + "</style></head><body><main><h1>" + esc(h1) + "</h1><p>" + esc(p) + "</p>" + body + "</main></body></html>";

@@ -30,6 +30,9 @@ if (/FROM families$/.test(sql) && /COUNT/.test(sql)) {
 } else if (/FROM stats/.test(sql)) {
   const since = /'(\\d{4}-\\d\\d-\\d\\d)'/.exec(sql)[1];
   results = nights.filter(n => n.day >= since).sort((a, b) => b.day < a.day ? -1 : 1).map(n => ({ day: n.day, families: n.families }));
+} else if (/FROM accounts WHERE id IN \\(SELECT a FROM quiet\\)/.test(sql)) {
+  if (process.env.NO_ACCOUNTS_TABLE) { process.stderr.write("no such table: quiet\\n"); process.exit(1); }
+  results = [{ m: "three@example.com" }];
 } else if (/FROM accounts/.test(sql) && /GROUP BY l/.test(sql)) {
   if (process.env.NO_ACCOUNTS_TABLE) { process.stderr.write("no such table: accounts\\n"); process.exit(1); }
   const c = {}; for (const g of accts) c[g.l] = (c[g.l] || 0) + 1;
@@ -101,7 +104,7 @@ r = run("tools/sync-families.mjs", {});
 ok(/Families on the sync server: 3/.test(r), "families script counts 3");
 ok(/^a1b2c3 .*today .*2 KB$/m.test(r) && /^0a0b0c .*40 days .*1 KB$/m.test(r), "one row per family with handle, ago and size");
 ok(/Saved today: 1\nSaved this week: 1\nSaved this month: 0\nLonger ago: 1/.test(r), "buckets");
-ok(/Stay in touch list: 3\. These are personal.*\n  de .*one@example\.com  \(checked: signed in with Google\)\n  en .*three@example\.com  \(checked: signed in with Google\)\n  en .*two@example\.com\n/.test(r), "one line per email: accounts first, marked checked, a typed row with the same email not listed twice");
+ok(/Stay in touch list: 3\. These are personal.*\n  de .*one@example\.com  \(checked: signed in with Google\)\n  en .*three@example\.com  \(checked: signed in with Google\) \(no more news\)\n  en .*two@example\.com\n/.test(r), "one line per email: accounts first, marked checked, a typed row with the same email not listed twice");
 r = run("tools/sync-families.mjs", { NO_ACCOUNTS_TABLE: "1" });
 ok(/Stay in touch list: 2\./.test(r) && !/checked/.test(r), "no accounts table yet: the typed list alone");
 

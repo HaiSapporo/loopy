@@ -708,6 +708,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
     const forced = react(call);
     if (forced) return new Response(JSON.stringify(forced.body || {}), { status: forced.status });
     if (list.some(x => bad.has(x.to[0]))) return new Response(JSON.stringify({ name: "validation_error" }), { status: 422 });
+    call.ok = true;
     return new Response(JSON.stringify({ data: list.map((x, i) => ({ id: "id" + i })) }), { status: 200 });
   };
   const sends = () => calls.flatMap(c => c.list);
@@ -732,7 +733,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   // Shapes
   ok((await nc("/g/send", { ...NOTE, id: "Bad Id" })).n === 400 && (await nc("/g/send", { ...NOTE, id: "a".repeat(41) })).n === 400, "news: a bad id is 400");
   ok((await nc("/g/send", { ...NOTE, en: { subject: "a\r\nBcc: x@y.z", text: "t" } })).n === 400, "news: a CR or LF in a subject is 400");
-  ok((await nc("/g/send", { ...NOTE, de: { subject: "s".repeat(201), text: "t" } })).n === 400 && (await nc("/g/send", { ...NOTE, de: { subject: "s", text: "t".repeat(20001) } })).n === 400, "news: a subject over 200 or a text over 20000 is 400");
+  ok((await nc("/g/send", { ...NOTE, de: { subject: "s".repeat(201), text: "t" } })).n === 400 && (await nc("/g/send", { ...NOTE, de: { subject: "s", text: "t".repeat(5001) } })).n === 400, "news: a subject over 200 or a text over 5000 is 400");
   ok((await nc("/g/send", { ...NOTE, de: undefined })).n === 400 && (await nc("/g/send", { ...NOTE, max: 101 })).n === 400 && (await nc("/g/send", { ...NOTE, max: 0 })).n === 400, "news: a missing part or a max out of 1..100 is 400");
   ok((await nc("/g/send", undefined, full, SEND, "POST", "{not json")).n === 400, "news: a body that is not JSON is 400");
   ok((await nc("/g/send", { ...NOTE, en: { subject: "s", text: "t".repeat(70000) } })).n === 413, "news: a body over 64 KB is 413");
@@ -772,10 +773,10 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(all.map(x => x.to[0]).sort().join() === "a@example.com,b@example.com,both@example.com,c@example.com", "news: everyone got exactly one mail, an email in both tables once, the quiet account none");
   const by = m => all.find(x => x.to[0] === m);
   ok(by("a@example.com").subject === "New games" && by("b@example.com").subject === "Neue Spiele" && by("c@example.com").subject === "Neue Spiele" && by("both@example.com").subject === "New games", "news: each mail is in the person's language");
-  ok(/this email address was left in loopy/.test(by("a@example.com").text) && /^Two new games are here\./.test(by("a@example.com").text) && /Du bekommst das/.test(by("b@example.com").text) && /Hier abmelden/.test(by("c@example.com").text), "news: each footer is in the person's language");
+  ok(/saved this email under Grown-ups in loopy's Settings/.test(by("a@example.com").text) && /^Two new games are here\./.test(by("a@example.com").text) && /unter Für Erwachsene/.test(by("b@example.com").text) && /Hier abmelden/.test(by("c@example.com").text) && /signed in to loopy with Google/.test(by("both@example.com").text) === false && /Du hast|dich bei loopy mit Google angemeldet/.test(by("c@example.com").text), "news: each footer is in the person's language");
   ok(all.every(x => x.from === "loopy <news@mail.example>" && x.headers["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click" && /^<https:\/\/sync\.test\/g\/bye\?m=[^&]+&t=[A-Za-z0-9_-]{43}&l=(en|de)>$/.test(x.headers["List-Unsubscribe"])), "news: every mail has a List-Unsubscribe link and the one-click header");
   ok(all.every(x => x.text.includes(x.headers["List-Unsubscribe"].slice(1, -1))), "news: the same link is in the text");
-  ok(calls.every(c => c.headers["Idempotency-Key"].length <= 256) && new Set(calls.map(c => c.headers["Idempotency-Key"])).size === calls.length && /^loopy-spring-2027-1-0-2$/.test(firstKey), "news: each page has its own idempotency key (" + firstKey + ")");
+  ok(calls.every(c => c.headers["Idempotency-Key"].length <= 256) && new Set(calls.map(c => c.headers["Idempotency-Key"])).size === calls.length && /^loopy-spring-2027-1-0$/.test(firstKey), "news: each page has its own idempotency key (" + firstKey + ")");
   ok(ndb.news.get("spring-2027").sent === 4 && ndb.news.get("spring-2027").done, "news: the log row holds counts and a finish time");
   ok(!/@/.test(JSON.stringify([...ndb.news.values()])), "news: the log row holds no address");
   n = await sendNote({ max: 2 });
@@ -801,6 +802,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   const badT = link.search.replace(/t=[^&]+/, "t=" + "A".repeat(43));
   ok((await bye("POST", badT)).status === 400 && (await bye("GET", badT)).status === 400 && (await bye("POST", link.search.replace("c%40", "x%40"))).status === 400 && (await bye("POST", "?m=c%40example.com&t=short")).status === 400, "news: a bad token or another email is a 400 page");
   ok(ndb.accounts.has("acc2") && !ndb.quiet.has("acc2") && ndb.grownups.size === 3, "news: a bad token changes nothing");
+  ok(/href="https:\/\/amalrajvinoth\.github\.io\/loopy\/help\/"/.test(await (await bye("GET", badT)).text()), "news: the bad link page points to the Help page");
   ok((await bye("POST", link.search, full, { "Content-Length": "5000" })).status === 413, "news: a big unsubscribe body is 413");
   // a good POST (the button, or a mail app's one-click): the account stays, it is remembered as quiet
   page = await bye("POST");
@@ -845,7 +847,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   calls.length = 0; react = () => null;
   n = await sendNote({ max: 3 });
   const key1 = calls[0].headers["Idempotency-Key"];
-  ok(n.n === 200 && n.j.sent === 3 && key1 === "loopy-spring-2027-1-0-3", "news: the same page after a rollback goes out with the same idempotency key");
+  ok(n.n === 200 && n.j.sent === 3 && key1 === "loopy-spring-2027-1-0", "news: the same page after a rollback goes out with the same idempotency key");
 
   // A claim lost to another call
   {
@@ -879,6 +881,29 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   react = () => ({ status: 422, body: { name: "validation_error" } });
   n = await sendNote({ max: 100 });
   ok(n.n === 502 && cur() === "[1,0,0]", "news: a whole page refused is 502 and rolled back, not counted as failed");
+
+  // Permissive batch validation: the good mails go out, the bad ones come back by index and count as failed
+  reset();
+  for (let i = 0; i < 5; i++) person("v" + i + "@example.com", "en");
+  react = () => ({ status: 200, body: { data: [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }], errors: [{ index: 2, message: "invalid to" }] } });
+  n = await sendNote({ max: 100 });
+  ok(n.n === 200 && n.j.sent === 4 && n.j.failed === 1 && calls.length === 1 && calls[0].headers["x-batch-validation"] === "permissive", "news: a permissive answer with errors counts those mails as failed, the rest as sent, in one call");
+
+  // A split page that stops part way keeps what went out: the cursor moves, the counts are added, and the rest follows
+  reset();
+  for (let i = 0; i < 100; i++) person("u" + String(i).padStart(3, "0") + "@example.com", "en");
+  bad.add("u042@example.com");
+  let quota = true;
+  react = c => (quota && c.list.length === 50 && c.list.some(x => x.to[0] === "u070@example.com") ? { status: 429, body: { name: "daily_quota_exceeded" } } : null);
+  n = await sendNote({ max: 100 });
+  const part = ndb.news.get("spring-2027");
+  ok(n.n === 429 && n.j.why === "quota" && part.sent + part.failed > 0 && part.sent + part.failed < 100 && part.failed >= 1, "news: a quota stop after part of a split page keeps that part (" + part.sent + " sent, " + part.failed + " failed)");
+  quota = false;
+  for (let i = 0; i < 5 && !(ndb.news.get("spring-2027").done); i++) n = await sendNote({ max: 100 });
+  const fin = ndb.news.get("spring-2027");
+  ok(fin.done && fin.sent + fin.failed === 100 && fin.sent >= 87, "news: the next run carries on from there and finishes (" + fin.sent + " sent, " + fin.failed + " failed)");
+  const got = calls.filter(c => c.ok).flatMap(c => c.list.map(x => x.to[0]));
+  ok(new Set(got).size === got.length && got.length === fin.sent, "news: no address is mailed twice across the stop and the next run (" + got.length + " accepted)");
 
   // Budget: one send call stays within a few D1 queries (the free plan allows 50 subrequests a call)
   reset();

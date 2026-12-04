@@ -7,7 +7,7 @@ The Stay in touch list gets the note in each person's own language. So every not
 ```
 === en ===
 Subject: The subject line
-The text of the mail. Plain text only, up to 20000 characters.
+The text of the mail. Plain text only, up to 5000 characters.
 
 Short sentences. No picture, no attachment.
 === de ===
@@ -26,7 +26,7 @@ Actions tab, **Send news**, **Run workflow**. Pick the file, then:
 
 1. `dry` (the default): counts who would get it. Nothing is sent.
 2. `test`: sends one English and one German mail to the owner's own address only. Check both, and tap the unsubscribe link in one (it only asks; it deletes nothing until you tap the button).
-3. `send`: the real send. `max` is the most mails one run sends. The free mail plan allows 100 a day, so a longer list needs a run each day. Run it again and it carries on where it stopped. When it says it is finished, that id is closed.
+3. `send`: the real send. `max` is the most mails one run sends. The free mail plan allows 100 a day. The test above used 2 of them. So on the day of a test send, use `max` 98. A longer list needs a run each day. Run it again and it carries on where it stopped. When it says it is finished, that id is closed.
 
 The log shows counts only: how many were sent and how many failed.
 The setup (Worker secrets and the GitHub secret) is in `sync/README.md`.

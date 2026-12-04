@@ -8,9 +8,9 @@
 --        service refused is counted as failed and skipped, never tried again).
 --        p: the list being worked on, 1 = the typed list (grownups), 2 = signed-in accounts that are not on the typed list.
 --        r: the last row number (rowid) done in that list. A page is claimed (r moves) before it goes out and moved back
---        when the mail service says no, so a call that fails sends nothing twice. done: when the last page went out, else NULL.
+--        (or to the last mail handled, when only part of a split page went out) when the mail service says no, so a call that fails sends nothing twice. done: when the last page went out, else NULL.
 -- quiet  a signed-in account that asked to get no more notes. a: the account id (never the email), t: when.
 --        An unsubscribe deletes the typed row but never the account, so the account is remembered here instead.
 --        Deleted with the account ("Delete my account", and the nightly job for an account that is gone).
 CREATE TABLE IF NOT EXISTS news (id TEXT PRIMARY KEY, h TEXT NOT NULL, t INTEGER NOT NULL, u INTEGER NOT NULL, planned INTEGER NOT NULL, sent INTEGER NOT NULL DEFAULT 0, failed INTEGER NOT NULL DEFAULT 0, p INTEGER NOT NULL DEFAULT 1, r INTEGER NOT NULL DEFAULT 0, done INTEGER);
-CREATE TABLE IF NOT EXISTS quiet (a TEXT PRIMARY KEY, t INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS quiet (a TEXT NOT NULL PRIMARY KEY, t INTEGER NOT NULL);

@@ -3,7 +3,7 @@
 #   dry  count who would get it, send nothing (the default)
 #   test send one English and one German mail to the owner's own address
 #   send the real thing (at most "max" mails a run; the free mail plan allows 100 a day, so a long list takes several days)
-# The log and the Summary are public: they hold counts only, no emails and no text.
+# It runs only from the main branch. The log and the Summary are public: they hold counts only, no emails and no text.
 # One-time setup by the owner (sync/README.md): the Worker secrets, and the repository secret NEWS_SEND_KEY, the same
 # value as the Worker's SEND_KEY. Until then the Worker answers "not ready" and nothing is sent.
 name: Send news
@@ -39,6 +39,7 @@ concurrency:
 
 jobs:
   news:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

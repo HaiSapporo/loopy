@@ -10,7 +10,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 
 ## 4. Dezember 2026
 
-- **loopy kann jetzt Neuigkeiten an Erwachsene schicken, die das möchten.** Hast du unter **Für Erwachsene** in ⚙ Einstellungen deine E-Mail hinterlassen oder dich mit Google angemeldet, bekommst du ein paar Mal im Jahr eine kurze Nachricht, in deiner Sprache. Jede Nachricht hat unten einen Abmelde-Link. Öffne ihn, tippe auf den Knopf, und du bekommst keine Nachrichten mehr. Deine E-Mail geht nur an den Mail-Dienst, der die Nachricht zustellt. Siehe die [Datenschutzerklärung](/loopy/privacy/).
+- **loopy kann jetzt Neuigkeiten an Erwachsene schicken, die das möchten.** Hast du unter **Für Erwachsene** in ⚙ Einstellungen deine E-Mail hinterlassen oder dich mit Google angemeldet? Dann bekommst du ein paar Mal im Jahr eine kurze Nachricht, in deiner Sprache. Jede Nachricht hat unten einen Abmelde-Link. Öffne ihn, tippe auf den Knopf, und du bekommst keine Nachrichten mehr. Deine E-Mail geht nur an den Mail-Dienst, der die Nachricht zustellt. Siehe die [Datenschutzerklärung](/loopy/privacy/).
 
 ## 3. Dezember 2026
 
