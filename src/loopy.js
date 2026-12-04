@@ -38,7 +38,15 @@ document.documentElement.classList.add("loopy-building");
     if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] !== undefined ? vars[k] : m; });
     return s;
   };
-  Loopy.num = function (n) { return n.toLocaleString(lang === "de" ? "de-DE" : "en-US"); };
+  // Whole numbers are grouped by hand ("1,000" in English, "1.000" in German, the same as Intl gives): Intl's first
+  // use costs about 15 ms on a phone (4x that on a cheap one) and the home page's star badges (10 to 5000) hit it.
+  // Other numbers use one formatter per language.
+  var numFmt = {};
+  Loopy.num = function (n) {
+    if (typeof n === "number" && n >= 0 && n < 1e15 && n % 1 === 0) return String(n).replace(/\B(?=(\d{3})+$)/g, lang === "de" ? "." : ",");
+    var key = lang === "de" ? "de-DE" : "en-US";
+    return (numFmt[key] || (numFmt[key] = new Intl.NumberFormat(key))).format(n);
+  };
   // The signs of a sum the way the child's school writes them: + − × ÷ in English, + − · : in German.
   // Loopy.sign("mul") is the sign to show for this language. A saved sum (a mistake in the log) always keeps
   // × and ÷, whatever the language it was played in; Loopy.signs(text) shows it in this language's signs on
