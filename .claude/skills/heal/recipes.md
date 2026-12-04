@@ -119,7 +119,7 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 
 ## Cloudflare Pages step is red in the Pages run
 - Looks like: CI "Pages" run, job "Cloudflare Pages" red (the "build" job stays green, its step of the same name is marked failed): wrangler says "Authentication error" or "Project not found", or "still serves an older sw.js".
-- Cause: the `CLOUDFLARE_API_TOKEN` secret has no **Cloudflare Pages: Edit** permission, the `CF_PAGES_PROJECT` variable names a project that could not be made, or the new deployment's address (wrangler prints it, e.g. loopy-6au.pages.dev) took longer than two minutes.
+- Cause: the `CLOUDFLARE_API_TOKEN` secret has no **Cloudflare Pages: Edit** permission, the `CF_PAGES_PROJECT` variable names a project that could not be made, or the project's public address (read from Cloudflare, e.g. loopy-6au.pages.dev) took longer than two minutes, or its production branch is not `main` (the deploy is then only a preview).
 - Fix: the step only runs when the secrets and the variable are set, and a failure never stops the GitHub Pages deploy. For a token error ask the owner to add the permission (sync/README.md, step 3). For a slow copy run the workflow again (Actions → Pages → Run workflow). (2 Nov 2026)
 
 ## A Dependabot pull request did not merge by itself

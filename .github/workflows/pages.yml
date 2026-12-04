@@ -96,15 +96,20 @@ jobs:
           w() { npx --yes "$WRANGLER" "$@"; }
           # The project is made the first time. "already exists" is fine; any real problem shows at the deploy.
           w pages project create "$CF_PAGES_PROJECT" --production-branch main || true
-          w pages deploy "$RUNNER_TEMP/site" --project-name "$CF_PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true | tee "$RUNNER_TEMP/cf-deploy.txt"
+          w pages deploy "$RUNNER_TEMP/site" --project-name "$CF_PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
           # The project's pages.dev name is not always its own name (Cloudflare may add letters: loopy-6au.pages.dev),
-          # so check the address wrangler printed for this very deployment. sw.js changes with every release, so when
-          # it matches, the whole site there is this version.
-          url=$(grep -oE 'https://[a-z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/cf-deploy.txt" | head -1 || true)
-          if [ -z "$url" ]; then
-            echo "::error::wrangler did not print the address of the new deployment."
+          # so ask Cloudflare for the project's real public host, and for its production branch: a deploy to
+          # another branch is only a preview, and the public site would keep the old version.
+          meta=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$CF_PAGES_PROJECT")
+          branch=$(printf '%s' "$meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["production_branch"])')
+          host=$(printf '%s' "$meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["subdomain"])')
+          if [ "$branch" != "main" ] || [ -z "$host" ]; then
+            echo "::error::Cloudflare Pages project $CF_PAGES_PROJECT has production branch '$branch' (host '$host'). It must be main, so this deploy would only be a preview."
             exit 1
           fi
+          url="https://$host"
+          # sw.js changes with every release, so when it matches, the whole site there is this version.
           for _ in $(seq 1 12); do
             if curl -fsS "$url/sw.js?v=$GITHUB_SHA" -o "$RUNNER_TEMP/cf-sw.js" && cmp -s "$RUNNER_TEMP/cf-sw.js" sw.js; then
               echo "Cloudflare Pages has this version."
