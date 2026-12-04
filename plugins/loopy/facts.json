@@ -77,6 +77,7 @@
     "pages.yml: The same safety checks as on every pull request",
     "pages.yml: Put the site together",
     "pages.yml: Nothing a visitor loads was left out",
+    "pages.yml: The same site on Cloudflare Pages, the site's own address",
     "pages.yml: github-pages",
     "pages.yml: github-pages",
     "pages.yml: Live site check",
