@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5DRXIfQLaeyEeSxh5OCaaL6j+Vn+PwLPPbg1ZXpfFro='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-F6+67cZKj7+Ag9MamzoVH/cUl7twKK+F4HoBgiZ5RRM=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-/jsUJSc1Sah9gRTA8ZdwqeIyrWu0m1GVUF/VsCSr3qI='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nMbaRbondjvJRIn4qU0Ajxbp/eV0M34g4LTLLkSLrh8='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-F6+67cZKj7+Ag9MamzoVH/cUl7twKK+F4HoBgiZ5RRM=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-/jsUJSc1Sah9gRTA8ZdwqeIyrWu0m1GVUF/VsCSr3qI='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -320,7 +320,7 @@ Loopy.addStrings({
     gdMostDay: "Welcher Tag hatte am meisten?", gdLeastDay: "Welcher Tag hatte am wenigsten?",
     gdMonths: "Januar|Februar|März|April|Mai|Juni", gdMonthsS: "Jan|Feb|Mär|Apr|Mai|Jun", gdAtMonth: "im {c}", gdHdrMonth: "Monat",
     gdMostMonth: "Welcher Monat hatte am meisten?", gdLeastMonth: "Welcher Monat hatte am wenigsten?",
-    gdPets: "Hunde|Katzen|Fische|Vögel|Hasen", gdPetsS: "Hunde|Katzen|Fische|Vögel|Hasen", gdAtPet: "{c}", gdHdrPet: "Tier",
+    gdPets: "Hunde|Katzen|Fische|Vögel|Kaninchen", gdPetsS: "Hunde|Katzen|Fische|Vögel|Kaninchen", gdAtPet: "{c}", gdHdrPet: "Tier",
     gdMostPet: "Welches Haustier gibt es am meisten?", gdLeastPet: "Welches Haustier gibt es am wenigsten?",
     gdNames: "Mia|Ben|Lea|Tom|Ana", gdNames2: "Noah|Emma|Finn|Lina|Paul", gdAtName: "bei {c}", gdHdrName: "Name",
     gdMostName: "Wer hat am meisten?", gdLeastName: "Wer hat am wenigsten?",
@@ -407,7 +407,7 @@ function makeProblem(level, want, fixed) {
   const cats = idx.map(i => W.long[i]), short = idx.map(i => (W.short || W.long)[i]);
   const emoji = topic.set === "Pet" ? idx.map(i => PET_EMOJI[i]) : idx.map(() => topic.emoji);
   // The pictogram key: one picture stands for 1, 2 or 5 (always 5 for minutes).
-  const per = fx("per", () => type === "pict" ? (topic.id === "Play" ? 5 : pick([1, 2, 5])) : 1);
+  const per = fx("per", () => type === "pict" ? (topic.id === "Play" ? 5 : topic.id === "Rain" ? pick([1, 2]) : pick([1, 2, 5])) : 1);
   const step = topic.id === "Play" ? 5 : per, hi = type === "pict" ? 8 * per : level === 1 ? (topic.id === "Play" ? 40 : 9) : (topic.id === "Play" ? 60 : 20);
   const vals = fx("vals", () => values(n, step, hi, step, kind === "mean" || kind === "meanOf" || kind === "cmpMean"));
   const vals2 = two ? fx("vals2", () => values(n, step, hi, step, kind === "meanOf" || kind === "cmpMean")) : null;
@@ -492,8 +492,8 @@ function makeProblem(level, want, fixed) {
   }
   const text = (parent, x, y, s, attrs) => { const n = svgEl("text", Object.assign({ x, y, fill: "currentColor", "text-anchor": "middle", "font-size": 13 }, attrs), parent); n.textContent = s; return n; };
   // Bars in the box from x0 to x0 + w, with value labels above and names below. top: room above for a title.
-  function drawBars(svg, p, v, x0, w, top, paper, cls) {
-    const n = v.length, max = Math.max(...v), H = 150 - top - 22, slot = (w - 12) / n, bw = Math.min(slot * 0.62, 56);
+  function drawBars(svg, p, v, x0, w, top, paper, cls, max = Math.max(...v)) {
+    const n = v.length, H = 150 - top - 22, slot = (w - 12) / n, bw = Math.min(slot * 0.62, 56);
     svgEl("line", { x1: x0 + 4, y1: 128, x2: x0 + w - 4, y2: 128, class: "base", stroke: paper ? "#000" : "" }, svg);
     v.forEach((val, i) => {
       const h = Math.max(2, val / max * H), x = x0 + 6 + slot * i + (slot - bw) / 2;
@@ -548,7 +548,8 @@ function makeProblem(level, want, fixed) {
       // Two charts side by side, A in the first accent and B in the second, with a faint line between them.
       text(svg, 75, 13, "A", { "font-size": 14, class: "ta" }); text(svg, 225, 13, "B", { "font-size": 14, class: "tb" });
       svgEl("line", { x1: 150, y1: 4, x2: 150, y2: 146, class: "grid", stroke: paper ? "#aaa" : "" }, svg);
-      drawBars(svg, p, p.vals, 0, 150, 36, paper, ""); drawBars(svg, p, p.vals2, 150, 150, 36, paper, "b");
+      const top2 = Math.max(...p.vals, ...p.vals2); // one scale for both, so a bar is as tall as its number says
+      drawBars(svg, p, p.vals, 0, 150, 36, paper, "", top2); drawBars(svg, p, p.vals2, 150, 150, 36, paper, "b", top2);
     }
     return svg;
   }

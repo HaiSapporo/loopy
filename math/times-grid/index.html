@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aX5iqPnzCfexRUu/jbRYpolZMnqdiWiu8kLKyY6P4EA='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-Jfmu/sEKSDzlv54XgQIWt8eYZJPKJ80H0P0E8nW/8vE='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WeauMzwrBG8dmcy/pnICqfDKpg1cKLC/FF1jW9F1rCk='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-Jfmu/sEKSDzlv54XgQIWt8eYZJPKJ80H0P0E8nW/8vE='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -286,7 +286,7 @@ Loopy.addStrings({
     tgEasy: "Easy ones first.", tgTogether: "Now put them together.",
     tgWhere: "Box {n} of {of}", tgGridAria: "Times table grid", tgSplitAria: "Split the sum",
     tgAnswerIs: "The missing number is {a}.",
-    tgWhyProduct: "{a} × {b} = {p}.", tgWhyCount: "{a} × {b} = {p}. Count in {a}s: {list}.",
+    tgWhyProduct: "{a} × {b} = {p}.", tgWhyCount: "{a} × {b} = {p}. Count in {b}s: {list}.",
     tgWhyFactor: "{b} × {a} = {p}, so the missing number is {b}.",
     tgWhyPart: "{h} × {b} = {hp}. That one is easy.",
     tgWhySum: "{h} × {b} = {hp} and {l} × {b} = {lp}. Together: {hp} + {lp} = {p}. So {a} × {b} = {p}.",
@@ -299,7 +299,7 @@ Loopy.addStrings({
     tgEasy: "Löse erst die leichten Aufgaben.", tgTogether: "Jetzt beides zusammen.",
     tgWhere: "Kästchen {n} von {of}", tgGridAria: "Einmaleins-Tabelle", tgSplitAria: "Die Aufgabe zerlegen",
     tgAnswerIs: "Die fehlende Zahl ist {a}.",
-    tgWhyProduct: "{a} · {b} = {p}.", tgWhyCount: "{a} · {b} = {p}. Zähle in {a}er-Schritten: {list}.",
+    tgWhyProduct: "{a} · {b} = {p}.", tgWhyCount: "{a} · {b} = {p}. Zähle in {b}er-Schritten: {list}.",
     tgWhyFactor: "{b} · {a} = {p}, also ist die fehlende Zahl {b}.",
     tgWhyPart: "{h} · {b} = {hp}. Die ist leicht.",
     tgWhySum: "{h} · {b} = {hp} und {l} · {b} = {lp}. Zusammen: {hp} + {lp} = {p}. Also {a} · {b} = {p}.",
@@ -352,7 +352,8 @@ Loopy.addStrings({
       why(id) {
         if (id[0] === "p") {
           const j = +id[1], i = +id[2], a = cols[i], b = rows[j], p = a * b;
-          if (b <= 5) { const list = []; for (let k = 1; k <= b; k++) list.push(fmt(a * k)); return t("tgWhyCount", { a: fmt(a), b: fmt(b), p: fmt(p), list: list.join(", ") }); }
+          // a × b is a groups of b (7 · 3 is seven 3s), the same reading as Times and Share.
+          if (a <= 5) { const list = []; for (let k = 1; k <= a; k++) list.push(fmt(b * k)); return t("tgWhyCount", { a: fmt(a), b: fmt(b), p: fmt(p), list: list.join(", ") }); }
           return t("tgWhyProduct", { a: fmt(a), b: fmt(b), p: fmt(p) });
         }
         const f = anchor(this, id);
@@ -408,7 +409,7 @@ Loopy.addStrings({
     return grid(cols, rows, blanksFor(cols, rows, bf));
   }
   // Level 4: split a hard sum into two easy ones.
-  function make4() { return split(3 + randInt(7), 2 + randInt(8), ["s0", "s1", "s2"]); }
+  function make4() { return split(6 + randInt(4), 2 + randInt(8), ["s0", "s1", "s2"]); }
   // Level 5: tables to 12 in a 3 × 3 grid with two factors missing, or a split with a number over 10.
   function make5() {
     if (randInt(3) === 0) return split(11 + randInt(9), 2 + randInt(8), ["s0", "s1", "s2"]);

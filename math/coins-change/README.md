@@ -65,5 +65,5 @@ The game shows a simple way to get the answer. For example:
 
 - "50 + 20 + 5 = 75c."
 - "Big money first: €5 + €1 = €6. Then the cents: 50 + 2 = 52c. Together that is €6.52."
-- "Count up from €4.60. 40c makes €5. €5 makes €10. The change is 40c + €5 = €5.40."
-- "Count up from €6.37. 3c makes €6.40. 60c makes €7. €3 makes €10. The change is 3c + 60c + €3 = €3.63."
+- "Count up from €4.60. 40c more makes €5. €5 more makes €10. The change is 40c + €5 = €5.40."
+- "Count up from €6.37. 3c more makes €6.40. 60c more makes €7. €3 more makes €10. The change is 3c + 60c + €3 = €3.63."

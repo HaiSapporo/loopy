@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QQJEcdjQ3TS0xbAl1KrNmYSYUObgzVnt5qyCBJvJscg='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-qIwtPO8HqhGydguqq+3KyrNvMLXboouW6NRHUNmwzWk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oD6/LIKM6EIrgJcjVPZZrD6tHcQLH8vwvjEbvp6jrxw='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-qIwtPO8HqhGydguqq+3KyrNvMLXboouW6NRHUNmwzWk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -341,7 +341,7 @@ Loopy.addStrings({
     toWhyDraw: "{n} is {tens} and {ones}: {lines} and {dots}.", toDrew: "You drew {lines} and {dots}. That is {m}.",
     toAskSub: "What is {a} minus {b}?", toAskAdd: "What is {a} plus {b}?",
     toDwarfSub: "The dwarf takes away {ones}.", toGiantSub: "The giant takes away {tens}.",
-    toDwarfAdd: "The dwarf brings {ones}.", toGiantAdd: "The giant brings {tens}.", toWhich: "Which digit changes?",
+    toDwarfAdd: "The dwarf brings {ones}.", toGiantAdd: "The giant brings {tens}.",
     toWhyDwarf: "{a} {s} {b} = {r}. Only the ones change: {x} {s} {b} = {y}.",
     toWhyGiant: "{a} {s} {b0} = {r}. Only the tens change: {xt} {s} {bt} = {yt}.",
     toAnswerIs: "The answer is {a}.",
@@ -367,7 +367,7 @@ Loopy.addStrings({
     toWhyDraw: "{n} sind {tens} und {ones}: {lines} und {dots}.", toDrew: "Du hast {lines} und {dots} gemalt. Das ist {m}.",
     toAskSub: "Was ist {a} minus {b}?", toAskAdd: "Was ist {a} plus {b}?",
     toDwarfSub: "Der Zwerg nimmt {ones} weg.", toGiantSub: "Der Riese nimmt {tens} weg.",
-    toDwarfAdd: "Der Zwerg bringt {ones}.", toGiantAdd: "Der Riese bringt {tens}.", toWhich: "Welche Ziffer ändert sich?",
+    toDwarfAdd: "Der Zwerg bringt {ones}.", toGiantAdd: "Der Riese bringt {tens}.",
     toWhyDwarf: "{a} {s} {b} = {r}. Nur die Einer ändern sich: {x} {s} {b} = {y}.",
     toWhyGiant: "{a} {s} {b0} = {r}. Nur die Zehner ändern sich: {xt} {s} {bt} = {yt}.",
     toAnswerIs: "Die Antwort ist {a}.",
@@ -438,7 +438,7 @@ Loopy.addStrings({
       key: level + ":g:" + a + ":" + b + ":" + op + ":" + blanks[0],
       sumOf,
       ask: (id) => t(op === "s" ? "toAskSub" : "toAskAdd", { a: fmt(a), b: fmt(id === "o" ? b : 10 * b) }),
-      sub: (id) => t(id === "o" ? (op === "s" ? "toDwarfSub" : "toDwarfAdd") : (op === "s" ? "toGiantSub" : "toGiantAdd"), words(0, b, b)) + " " + t("toWhich"),
+      sub: (id) => t(id === "o" ? (op === "s" ? "toDwarfSub" : "toDwarfAdd") : (op === "s" ? "toGiantSub" : "toGiantAdd"), words(0, b, b)),
       why: (id) => id === "o"
         ? t("toWhyDwarf", { a: fmt(a), s: sign, b: fmt(b), r: fmt(cells.o), x: fmt(d.o), y: fmt(d.o + f * b) })
         : t("toWhyGiant", { a: fmt(a), s: sign, b0: fmt(10 * b), r: fmt(cells.t), xt: unit(d.t, "toNTen", "toNTens"), bt: unit(b, "toNTen", "toNTens"), yt: unit(d.t + f * b, "toNTen", "toNTens") }) };

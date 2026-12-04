@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-j+On+5nEm4tBxg9RqqiHyK0eeu7pxJUpTcnIXf/wyHU='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-N/MwXhhglkywixZaUF23yZjPYG4mbWqY/SlPFT0cvlI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-q57IDN+yyRZS3HU4gPG9JSnuwvNr7r8JCJCxQjP/eA0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-53hVYORJMT4Pd5hDexWIrlK+VI9rSdJCmWw0heU6SGE='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-N/MwXhhglkywixZaUF23yZjPYG4mbWqY/SlPFT0cvlI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-q57IDN+yyRZS3HU4gPG9JSnuwvNr7r8JCJCxQjP/eA0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -399,7 +399,8 @@ const WAY_NAME = { mix: "stWayMix", tens: "stWayTens", place: "stWayPlace", roun
 // need sums up to 100. Mix picks one of the others for each sum.
 const waysAt = (lv) => lv === 0 ? ["ten"] : lv <= 2 ? WAYS : ["mix", "tens", "round"];
 const wayAt = (lv, way) => waysAt(lv).includes(way) ? way : waysAt(lv)[1] || waysAt(lv)[0];
-const realWays = (lv) => waysAt(lv).filter(w => w !== "mix");
+// Mix on a level "without carrying" only picks ways whose sums never carry (To the ten, Help with 10 and Nearly round always do).
+const realWays = (lv) => waysAt(lv).filter(w => w !== "mix" && (LEVELS[lv].rg !== "no" || ["tens", "place", "giants"].includes(w)));
 
 const digitSum = (n) => String(n).split("").reduce((t, d) => t + +d, 0);
 const needsRegroup = (op, a, b) => op === "add" ? digitSum(a) + digitSum(b) !== digitSum(a + b) : digitSum(a - b) + digitSum(b) !== digitSum(a);

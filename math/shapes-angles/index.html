@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Z21ydfx9uyQzwYdrudjimi5FtyMqKIQokKm1WKV0fV8='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-bjMELR2ilEwC0lfsSyC8yLHpsS+6Tj7sD9+j2Dtz7RA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-3g1AoLMs4khCIB009XwQJD/FZCUuAi12GF/3h0uEX7w='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UloYseaCqC3g4OUO1bzl/TkTxc748zTD4ckVd/YsI3c='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-bjMELR2ilEwC0lfsSyC8yLHpsS+6Tj7sD9+j2Dtz7RA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-3g1AoLMs4khCIB009XwQJD/FZCUuAi12GF/3h0uEX7w='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -442,6 +442,8 @@ const P = {
 // The shapes a child names, and the ones with corners to count, by level.
 const NAMED = { 1: ["triangle", "square", "rectangle", "circle", "oval", "pentagon", "hexagon"],
   2: ["triangle", "square", "rectangle", "circle", "oval", "pentagon", "hexagon", "octagon", "rhombus", "trapezium", "parallelogram", "kite"] };
+// A square is also a rectangle, a rhombus, a parallelogram and a kite, so those are never the wrong choices next to a square.
+const ALSO = { square: ["rectangle", "rhombus", "parallelogram", "kite"], rectangle: ["parallelogram"], rhombus: ["parallelogram", "kite"] };
 const WITH_RA = ["square", "rectangle", "rtri", "rtrap", "triangle", "pentagon", "rhombus", "parallelogram", "hexagon"];
 const WITH_SYM = ["square", "rectangle", "triangle", "itri", "pentagon", "hexagon", "rhombus", "parallelogram", "kite", "trapezium", "oval"];
 const LINES = ["par", "perp", "cross"];
@@ -545,7 +547,7 @@ function build(spec, t, nOpts) {
     case "nm": {
       if (!sh || !NAMED[2].includes(shape)) return null;
       // A level 1 shape gets level 1 shapes as the other choices, so a 7-year-old never sees "parallelogram".
-      const others = shuffle(NAMED[NAMED[1].includes(shape) ? 1 : 2].filter(s => s !== shape)).slice(0, nOpts - 1);
+      const others = shuffle(NAMED[NAMED[1].includes(shape) ? 1 : 2].filter(s => s !== shape && !(ALSO[shape] || []).includes(s))).slice(0, nOpts - 1);
       out.options = shuffle(names([shape, ...others])); out.answer = t("sh_" + shape); out.why = t("shW_" + shape);
       out.draw = (svg) => drawShape(svg, shape); break;
     }
@@ -613,7 +615,9 @@ function build(spec, t, nOpts) {
     }
     case "tk": {
       if (!TRI_KINDS.includes(shape)) return null;
-      out.options = shuffle(names(TRI_KINDS)); out.answer = t("sh_" + shape); out.why = t("shW_" + shape);
+      // A right-angled triangle with unequal sides is scalene too, so these two are never offered together.
+      const kinds = TRI_KINDS.filter(k => k === shape || !(shape === "rtri" && k === "scal" || shape === "scal" && k === "rtri"));
+      out.options = shuffle(names(kinds)); out.answer = t("sh_" + shape); out.why = t("shW_" + shape);
       out.draw = (svg) => drawTriKind(svg, shape); break;
     }
     case "ta": {

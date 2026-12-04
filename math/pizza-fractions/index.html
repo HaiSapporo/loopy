@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Brp1iICHz4oTJTfAG43I9j6t9s/4QeST7DyHEy5TzpQ='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-ROuEr5xhrUCdirh52nAPV9XVMnCITJlBsWF6rzjNxU4=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-fyr2iyHYOS2QvKIX/s4YdxoRp/35gbARW8SI6SEnQW0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-s4sp96bkfPA6Qnxf1zONhLGp61Z5m6mJYw/m45FA1p0='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-ROuEr5xhrUCdirh52nAPV9XVMnCITJlBsWF6rzjNxU4=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-fyr2iyHYOS2QvKIX/s4YdxoRp/35gbARW8SI6SEnQW0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -302,7 +302,7 @@ Loopy.addStrings({
    
     pzHowName: "Write the fraction that is shaded.", pzHowCmp: "Write <, > or = in each circle.", pzHowAdd: "Add the fractions.",
     pzHowMix: "Write the fraction that is shaded, write <, > or = in the circles, and add.",
-    pzW2: "half", pzW2s: "halves", pzW3: "third", pzW3s: "thirds", pzW4: "quarter", pzW4s: "quarters",
+    pzW2: "half", pzW2one: "1 half", pzW2s: "halves", pzW3: "third", pzW3s: "thirds", pzW4: "quarter", pzW4s: "quarters",
     pzW5: "fifth", pzW5s: "fifths", pzW6: "sixth", pzW6s: "sixths", pzW7: "seventh", pzW7s: "sevenths",
     pzW8: "eighth", pzW8s: "eighths", pzW9: "ninth", pzW9s: "ninths", pzW10: "tenth", pzW10s: "tenths",
     pzW11: "eleventh", pzW11s: "elevenths", pzW12: "twelfth", pzW12s: "twelfths"
@@ -337,7 +337,7 @@ Loopy.addStrings({
    
     pzHowName: "Schreibe den Bruch, der markiert ist.", pzHowCmp: "Schreibe <, > oder = in jeden Kreis.", pzHowAdd: "Rechne die Brüche zusammen.",
     pzHowMix: "Schreibe den markierten Bruch, setze <, > oder = in die Kreise und rechne zusammen.",
-    pzW2: "halb", pzW2s: "Halbe", pzW3: "Drittel", pzW3s: "Drittel", pzW4: "Viertel", pzW4s: "Viertel",
+    pzW2: "halb", pzW2one: "eine Hälfte", pzW2s: "Halbe", pzW3: "Drittel", pzW3s: "Drittel", pzW4: "Viertel", pzW4s: "Viertel",
     pzW5: "Fünftel", pzW5s: "Fünftel", pzW6: "Sechstel", pzW6s: "Sechstel", pzW7: "Siebtel", pzW7s: "Siebtel",
     pzW8: "Achtel", pzW8s: "Achtel", pzW9: "Neuntel", pzW9s: "Neuntel", pzW10: "Zehntel", pzW10s: "Zehntel",
     pzW11: "Elftel", pzW11s: "Elftel", pzW12: "Zwölftel", pzW12s: "Zwölftel"
@@ -402,7 +402,7 @@ Loopy.addStrings({
   const val = (x) => x.n / x.d;
   const txt = (x) => Loopy.num(x.n) + "/" + Loopy.num(x.d);
   // In words, for sentences and Read aloud: "3 quarters", "1 half".
-  const words = (x) => Loopy.num(x.n) + " " + t("pzW" + x.d + (x.n === 1 ? "" : "s"));
+  const words = (x) => x.n === 1 && x.d === 2 ? t("pzW2one") : Loopy.num(x.n) + " " + t("pzW" + x.d + (x.n === 1 ? "" : "s"));
   const same = (x, y) => x.n * y.d === y.n * x.d;
   const signOf = (a, b) => val(a) < val(b) - 1e-9 ? "<" : val(a) > val(b) + 1e-9 ? ">" : "=";
 

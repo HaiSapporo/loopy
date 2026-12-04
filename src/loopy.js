@@ -38,7 +38,15 @@ document.documentElement.classList.add("loopy-building");
     if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] !== undefined ? vars[k] : m; });
     return s;
   };
-  Loopy.num = function (n) { return n.toLocaleString(lang === "de" ? "de-DE" : "en-US"); };
+  // Whole numbers are grouped by hand ("1,000" in English, "1.000" in German, the same as Intl gives): Intl's first
+  // use costs about 15 ms on a phone (4x that on a cheap one) and the home page's star badges (10 to 5000) hit it.
+  // Other numbers use one formatter per language.
+  var numFmt = {};
+  Loopy.num = function (n) {
+    if (typeof n === "number" && n >= 0 && n < 1e15 && n % 1 === 0) return String(n).replace(/\B(?=(\d{3})+$)/g, lang === "de" ? "." : ",");
+    var key = lang === "de" ? "de-DE" : "en-US";
+    return (numFmt[key] || (numFmt[key] = new Intl.NumberFormat(key))).format(n);
+  };
   // The signs of a sum the way the child's school writes them: + − × ÷ in English, + − · : in German.
   // Loopy.sign("mul") is the sign to show for this language. A saved sum (a mistake in the log) always keeps
   // × and ÷, whatever the language it was played in; Loopy.signs(text) shows it in this language's signs on
@@ -2187,6 +2195,7 @@ Loopy.nextButton = function (btn, answered) {
 //   make(n)   n problems, from the game's own problem maker
 //   cell(p)   a node that shows problem p with room to write
 //   answer(p) the answer for the key, as text, e.g. "47 + 25 = 72"
+//   total()   the score box total when the sheet has points (Class Test: 20 or 25), else the number of problems
 //   quiet     true: no Print worksheet button in Settings (the grown-ups' page prints its own sheet)
 (function () {
   var PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';

@@ -29,7 +29,8 @@
       fields.appendChild(field(Loopy.t("sheetName"), "wide"));
       fields.appendChild(field(Loopy.t("sheetDate"), ""));
       var score = field(Loopy.t("score"), "score");
-      score.appendChild(el("b", "", "/ " + n));
+      // The score box is out of the points when a sheet has points (Class Test: 20 or 25), else out of the number of items.
+      score.appendChild(el("b", "", "/ " + (state.opts.total ? state.opts.total() : n)));
       fields.appendChild(score);
       h.appendChild(fields);
       h.appendChild(el("p", "sheet-how", state.opts.how()));
