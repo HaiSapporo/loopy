@@ -41,7 +41,8 @@ await new Promise(r => server.listen(0, "127.0.0.1", r));
 const BASE = `http://127.0.0.1:${server.address().port}/loopy/`;
 
 const browser = await launch();
-const median = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+// The median of the samples that exist; "n/a" when there is none.
+const median = a => { const v = a.filter(x => x !== null).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : "n/a"; };
 console.log("page".padEnd(28), "first visit: paint / FCP / load / KB".padEnd(40), "repeat visit: paint / FCP / load");
 
 for (const p of PAGES) {
@@ -64,18 +65,24 @@ for (const p of PAGES) {
     await page.goto(BASE + p, { waitUntil: "load" });
     await page.waitForTimeout(700);
     return page.evaluate(() => {
-      const paint = n => Math.round((performance.getEntriesByType("paint").find(e => e.name === n) || { startTime: 0 }).startTime);
+      // null when the browser gave no paint entry: that is "unavailable", not 0 ms.
+      const paint = n => { const e = performance.getEntriesByType("paint").find(x => x.name === n); return e ? Math.round(e.startTime) : null; };
       return [paint("first-paint"), paint("first-contentful-paint"), Math.round(performance.getEntriesByType("navigation")[0].loadEventEnd)];
     });
   };
-  const first = await visit();
+  let first;
+  try { first = await visit(); } catch (e) { console.log((p || "(home)").padEnd(28), "the page did not load (is the path right?)"); await ctx.close(); continue; }
   const kb = (bytes / 1024).toFixed(1);
-  await page.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready).catch(() => {});
-  await page.waitForTimeout(4000); // the offline copy saves every page
-  const again = [];
-  for (let i = 0; i < 3; i++) again.push(await visit());
-  const rep = [0, 1, 2].map(k => median(again.map(r => r[k])));
-  console.log((p || "(home)").padEnd(28), `${first.join(" / ")} / ${kb}`.padEnd(40), rep.join(" / "));
+  // serviceWorker.ready never settles on a page that registers no worker (a mistyped page), so give it 10 seconds.
+  const ready = await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 10000))])).catch(() => false);
+  let rep = ["n/a", "n/a", "n/a"];
+  if (ready) {
+    await page.waitForTimeout(4000); // the offline copy saves every page
+    const again = [];
+    for (let i = 0; i < 3; i++) again.push(await visit());
+    rep = [0, 1, 2].map(k => median(again.map(r => r[k])));
+  }
+  console.log((p || "(home)").padEnd(28), `${first.map(x => x === null ? "n/a" : x).join(" / ")} / ${kb}`.padEnd(40), rep.join(" / "));
   await ctx.close();
 }
 await browser.close();
