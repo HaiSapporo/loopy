@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kz8Ew5vtTvSpvt/Xy3xQKAh4DNfXvQDs/yi+OQeZ1bA='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-irfFxHS8qWDzHe2BhK1PhX+h8NXrBfkWSa75vaWWvUU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-pP8JpoJEBBd4JHDclTsHXtqQXDW6BogHY6py9HUMioo='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kiLYkSefHoh6o1znXKRZ6hwMcI+yOgPo0TXt1j5F6Jg='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-irfFxHS8qWDzHe2BhK1PhX+h8NXrBfkWSa75vaWWvUU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-pP8JpoJEBBd4JHDclTsHXtqQXDW6BogHY6py9HUMioo='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -442,7 +442,7 @@ function explain(p) {
     const eqEl = document.getElementById("eq"), cardBox = card.getBoundingClientRect(), padTop = document.getElementById("pad").getBoundingClientRect().top;
     const left = padTop >= cardBox.bottom - 1 ? dotsEl.offsetHeight + (padTop - cardBox.bottom) - 14 - feedbackEl.scrollHeight
       : card.clientHeight - (eqEl ? eqEl.offsetHeight : 0) - feedbackEl.scrollHeight - 44;
-    const size = Math.max(6, Math.min(24, Math.floor(w / (cols * 1.45 + 0.6)), Math.floor(h / (rows * 1.6)), left > 0 ? Math.floor(left / (rows * 1.75)) : 24));
+    const size = Math.max(5, Math.min(24, Math.floor(w / (cols * 1.45 + 0.6)), Math.floor(h / (rows * 1.6)), left > 0 ? Math.floor(left / (rows * 1.75)) : 24));
     dotsEl.style.setProperty("--dot", size + "px");
     dotsEl.classList.toggle("groups", p.op === "div");
     dotsEl.innerHTML = "";
