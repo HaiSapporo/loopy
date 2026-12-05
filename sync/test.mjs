@@ -988,6 +988,9 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   react = () => ({ status: 429, body: { name: "daily_quota_exceeded" } });
   ok(await t({ mode: "send" }) === 0 && /Carry on tomorrow/.test(out.join()), "tool: a quota stops with carry on tomorrow");
   ok(await t({ key: "wrong".repeat(10) }) === 1 && /not accepted/.test(out.join()), "tool: a wrong key");
+  out.length = 0;
+  ok(await runTool({ file: "docs/news/missing.md", key: SEND, read: f => { if (!(f in files)) throw Object.assign(new Error("ENOENT: no such file, open '" + f + "'"), { code: "ENOENT" }); return files[f]; }, say, fetchFn: async () => new Response("{}", { status: 200 }) }) === 1
+    && /There is no note file docs\/news\/missing\.md on main/.test(out.join()) && !/ENOENT/.test(out.join()), "tool: a note file that is not there says so in plain words, not ENOENT");
   ok(await t({ file: "docs/other.md" }) === 1 && await t({ key: "" }) === 1 && await t({ max: 0 }) === 1, "tool: a bad file, no key or a bad max stops at once");
   ok(await runTool({ file: "docs/news/tool-note.md", key: SEND, read: f => files[f], say, fetchFn: async () => new Response("{}", { status: 503 }) }) === 1, "tool: a 503 stops");
   for (const mode of ["dry", "send"]) {

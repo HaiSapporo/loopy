@@ -57,7 +57,12 @@ export async function run({ file, mode = "dry", max = 100, key, host, read = f =
   if (!Number.isInteger(max) || max < 1 || max > 100) { say("--max must be a whole number from 1 to 100."); return 1; }
   mode = mode === "send" || mode === "test" ? mode : "dry";
   let note;
-  try { note = parseNote(read(file)); } catch (e) { say(e.message); return 1; }
+  let text;
+  try { text = read(file); } catch (e) {
+    say(e && e.code === "ENOENT" ? "There is no note file " + file + " on main. Type the name of a file that is in docs/news/, like docs/news/chess-puzzles.md." : e.message);
+    return 1;
+  }
+  try { note = parseNote(text); } catch (e) { say(e.message); return 1; }
   // News goes out only for a new game: the note must name a game folder that is really there.
   if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(note.game || "") || !exists(note.game + "/index.html")) {
     say("News goes out only for a new game. Add a first line to the note, like \"game: math/plus-minus\", that names the game's folder (<subject>/<game>) as it is in the repo." + (note.game ? " \"" + note.game.slice(0, 60) + "\" is not a game folder." : ""));
