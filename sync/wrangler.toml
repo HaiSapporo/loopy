@@ -28,7 +28,8 @@ HOMES = "https://amalrajvinoth.github.io/loopy/,https://loopykids.de/"
 # and MAIL_TEST (the owner's own address, for the test send only). A dry run needs only SEND_KEY, a test send needs all five,
 # a real send needs all but MAIL_TEST. With one that a mode needs missing, /g/send answers 503 and nothing else changes.
 MAIL_FROM = "loopy <news@loopykids.de>"
-# Where the unsubscribe page sends people back to (its "Back to loopy" and Help buttons). Empty means the first address in HOMES.
+# Where the unsubscribe page sends people back to (its "Back to loopy" and Help buttons), and the address of the unsubscribe link in every
+# mail (needs the Worker route loopykids.de/g/bye*; see sync/README.md). Empty: the buttons use the first address in HOMES and the link the Worker's own address.
 NEWS_HOME = "https://loopykids.de/"
 
 [[d1_databases]]
