@@ -52,6 +52,10 @@ To keep a backup, tap **Save backup**. loopy makes a small file (`loopy-stars-20
 
 The code carries stars, badges, best scores, the day streak, the answers on the grown-ups' page, the Last 5 dots, the age, the game levels and settings, and the last game played (so "Carry on" works on the other device). Loading a code only adds. It never takes stars or answers away, and loading the same code twice counts nothing twice. Codes from before still work: they move stars and best scores.
 
+## loopy has a new address. Are my child's stars safe?
+
+Yes. loopy now also lives at loopykids.de. Stars are saved per address, so the new address starts empty. On the old address, tap **Take my stars along** on the card at the top of the home page. It opens loopykids.de and asks "Load Mia's stars here?". Tap **Load**. Nothing is taken away from the old address, and doing it twice adds nothing twice. Tap **Later** to hide the card for a week. The old address keeps working for now. If Family sync is on, you can also type your family code on the new address.
+
 ## Can the stars stay the same on all our devices?
 
 Yes, with Family sync. As long as no family code is set, the home page shows a row under **My stars**: tap **Turn on** there. The very first visit offers it too, as **Make a family code**. (It is also in ⚙ Settings under **For grown-ups**.) loopy shows a family code and a QR code. On the other device, scan the QR code, open the link from **Share the link**, or tap **Join with a code** and type it. From then on, new stars go to every family device by themselves. Nothing is taken away: for each child the bigger number wins.

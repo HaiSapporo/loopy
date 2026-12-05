@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 4 December 2026
+
+- **loopy has its own address: loopykids.de.** On the old address, a card at the top of the home page says **Take my stars along**. Tap it, and loopykids.de opens and asks "Load Mia's stars here?". Tap **Load** and your stars, badges and levels come along. The old address keeps working for now.
+
 ## 3 December 2026
 
 - **A page left open keeps up with the family's stars.** Signing in with Google opens ⚙ Settings by itself, and an open Settings used to stop the page from ever getting the family's new stars. Now a page you have not touched for 5 minutes catches up, even with Settings open. It waits while you tap, or while an email is half typed. Signing in on a device that syncs also gets the family's stars at once. See [Family sync](/loopy/guide/stars/family-sync/).

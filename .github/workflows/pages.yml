@@ -1,5 +1,6 @@
 # Put loopy live on GitHub Pages: the games exactly as they are in the repo, and the guide,
-# built from guide-src/, at /loopy/guide/.
+# built from guide-src/, at /loopy/guide/. The same files also go to Cloudflare Pages, the site's
+# own address, once the repo has the Cloudflare secrets and a CF_PAGES_PROJECT variable (README, "Two addresses").
 #
 # One-time setup by the repo owner: Settings → Pages → Build and deployment → Source: GitHub Actions.
 # Until then Pages keeps serving the main branch as before, and this workflow's deploy step fails.
@@ -23,6 +24,15 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      cloudflare: ${{ steps.cf.outcome }}
+    env:
+      # For the Cloudflare Pages step only. Empty until the owner sets them (sync/README.md); the step then skips.
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT }}
+      # The same exact version as the Family sync deploy (sync.yml).
+      WRANGLER: wrangler@4.149.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,12 +86,56 @@ jobs:
               sys.exit(1)
           PY
           du -sh "$RUNNER_TEMP/site" | cut -f1 | xargs -I{} echo "The site is {} on disk."
+      - name: The same site on Cloudflare Pages, the site's own address
+        id: cf
+        # A Cloudflare problem must never keep the GitHub Pages deploy from going out. It is reported by the
+        # "Cloudflare Pages" job below, which goes red.
+        continue-on-error: true
+        if: env.CF_PAGES_PROJECT != '' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: |
+          w() { npx --yes "$WRANGLER" "$@"; }
+          # The project is made the first time. "already exists" is fine; any real problem shows at the deploy.
+          w pages project create "$CF_PAGES_PROJECT" --production-branch main || true
+          w pages deploy "$RUNNER_TEMP/site" --project-name "$CF_PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
+          # The project's pages.dev name is not always its own name (Cloudflare may add letters: loopy-6au.pages.dev),
+          # so ask Cloudflare for the project's real public host, and for its production branch: a deploy to
+          # another branch is only a preview, and the public site would keep the old version.
+          meta=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$CF_PAGES_PROJECT")
+          branch=$(printf '%s' "$meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["production_branch"])')
+          host=$(printf '%s' "$meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["subdomain"])')
+          if [ "$branch" != "main" ] || [ -z "$host" ]; then
+            echo "::error::Cloudflare Pages project $CF_PAGES_PROJECT has production branch '$branch' (host '$host'). It must be main, so this deploy would only be a preview."
+            exit 1
+          fi
+          url="https://$host"
+          # sw.js changes with every release, so when it matches, the whole site there is this version.
+          for _ in $(seq 1 12); do
+            if curl -fsS "$url/sw.js?v=$GITHUB_SHA" -o "$RUNNER_TEMP/cf-sw.js" && cmp -s "$RUNNER_TEMP/cf-sw.js" sw.js; then
+              echo "Cloudflare Pages has this version."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Two minutes after the deploy, $url still serves an older sw.js."
+          exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: github-pages
           path: ${{ runner.temp }}/artifact.tar
           retention-days: 1
           if-no-files-found: error
+
+  cloudflare:
+    name: Cloudflare Pages
+    needs: build
+    if: needs.build.outputs.cloudflare == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: The Cloudflare Pages copy failed
+        run: |
+          echo "::error::The site's own address (Cloudflare Pages) did not get this version. GitHub Pages is not affected. Open the build job's Cloudflare step for the reason, and see the heal recipe."
+          exit 1
 
   deploy:
     needs: build
