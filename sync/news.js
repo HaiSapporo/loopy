@@ -27,8 +27,11 @@
 // never work on the same page. If the Worker dies in between, the lease runs out and the next call sends the same
 // page again with the same Idempotency-Key (the mail service ignores a repeat for 24 hours), so no page is skipped
 // and none is mailed twice.
-// A bad address makes the mail service refuse the whole page (422): the page is split in halves, at most 3 times,
-// and what still fails is counted as failed. That keeps one call under the Worker's 50 subrequests.
+// A bad address makes the mail service refuse the whole page (422): the page is split in halves until the bad
+// address stands alone, and only it is counted as failed. One page may use at most MAX_CALLS calls to the mail
+// service, which keeps one call under the Worker's 50 subrequests. A page of 100 with one bad address needs 15.
+// When several bad addresses use up that budget, the call stops (502) with what was settled kept, and the next call
+// carries on from there, so no good address is ever counted as failed.
 // Workers logs stay off (wrangler.toml): the unsubscribe link carries the email.
 
 const ID = /^[0-9a-z-]{1,40}$/;
@@ -38,7 +41,7 @@ const MAX_BODY = 64 * 1024;
 const MAX_SUBJECT = 200;
 const MAX_TEXT = 5000;
 const MAX_MAIL = 254;
-const MAX_SPLIT = 3;            // a refused page is split in halves at most this many times
+const MAX_CALLS = 30;           // calls to the mail service for one page, the splits included
 const LEASE_MS = 60 * 1000;     // one call works on a page for at most this long
 const WIDE = 10;                // a page of this many or more where every email failed is a mail problem, not bad addresses
 const RESEND = "https://api.resend.com/emails/batch";
@@ -118,16 +121,18 @@ async function resend(env, list, key) {
 // A page of emails: sent, or split in halves while the mail service refuses it for a bad address. Returns
 // { sent, failed, handled } or { stop: "quota" | "mail", status, sent, failed, handled }. handled is how many mails
 // from the start of the list are settled (sent or failed): the halves go in order, so a later stop keeps them.
-// The key of a half is the page's key plus where it sits.
-async function deliver(env, list, key, depth = 0, at = "") {
+// The key of a half is the page's key plus where it sits. used counts the calls made for this page.
+async function deliver(env, list, key, at = "", used = { n: 0 }) {
+  if (used.n >= MAX_CALLS) return { stop: "mail", status: 422, sent: 0, failed: 0, handled: 0 };
+  used.n++;
   const r = await resend(env, list, key + at);
   if (r.s === "ok") return { sent: list.length - r.bad, failed: r.bad, handled: list.length };
   if (r.s !== "split") return { stop: r.s, status: r.status, sent: 0, failed: 0, handled: 0 };
-  if (list.length === 1 || depth >= MAX_SPLIT) return { sent: 0, failed: list.length, handled: list.length };
+  if (list.length === 1) return { sent: 0, failed: 1, handled: 1 };
   const h = Math.ceil(list.length / 2);
-  const a = await deliver(env, list.slice(0, h), key, depth + 1, at + "a");
+  const a = await deliver(env, list.slice(0, h), key, at + "a", used);
   if (a.stop) return a;
-  const b = await deliver(env, list.slice(h), key, depth + 1, at + "b");
+  const b = await deliver(env, list.slice(h), key, at + "b", used);
   const sum = { sent: a.sent + b.sent, failed: a.failed + b.failed, handled: a.handled + b.handled };
   return b.stop ? { ...sum, stop: b.stop, status: b.status } : sum;
 }

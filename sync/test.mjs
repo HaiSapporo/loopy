@@ -886,10 +886,21 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   for (let i = 0; i < 100; i++) person("u" + String(i).padStart(3, "0") + "@example.com", "en");
   bad.add("u042@example.com");
   n = await sendNote({ max: 100 });
-  ok(n.n === 200 && n.j.failed >= 1 && n.j.failed <= 13 && n.j.sent + n.j.failed === 100, "news: a 422 splits the page and counts what still fails as failed, the rest goes out (" + JSON.stringify(n.j) + ")");
-  ok(calls.length <= 15 && new Set(calls.map(c => c.headers["Idempotency-Key"])).size === calls.length, "news: the split uses at most 15 calls, each with its own key (" + calls.length + ")");
+  ok(n.n === 200 && n.j.failed === 1 && n.j.sent === 99, "news: a 422 splits the page until the bad address stands alone: 99 sent and 1 failed (" + JSON.stringify(n.j) + ")");
+  ok(calls.length === 15 && new Set(calls.map(c => c.headers["Idempotency-Key"])).size === calls.length, "news: one bad address in a page of 100 takes 15 calls, each with its own key (" + calls.length + ")");
   const taken = calls.filter(c => !c.list.some(x => x.to[0] === "u042@example.com")).flatMap(c => c.list);
   ok(taken.length === n.j.sent && !taken.some(x => x.to[0] === "u042@example.com"), "news: the sent count is the mails the service took, and the bad address is not among them");
+  // Many bad addresses use up the call budget: the call stops at 30 calls with what is settled kept, and the next calls
+  // finish the page, so only the bad addresses are failed
+  reset();
+  for (let i = 0; i < 100; i++) person("m" + String(i).padStart(3, "0") + "@example.com", "en");
+  for (const i of [3, 17, 29, 41, 55, 62, 77, 88, 94, 99]) bad.add("m" + String(i).padStart(3, "0") + "@example.com");
+  n = await sendNote({ max: 100 });
+  ok(n.n === 502 && n.j.why === "mail" && calls.length <= 30 && ndb.news.get("spring-2027").sent + ndb.news.get("spring-2027").failed > 0, "news: ten bad addresses use up the 30 calls: the call stops with what is settled kept (" + calls.length + " calls)");
+  let more = 0;
+  while (n.n === 502 && more++ < 10) n = await sendNote({ max: 100 });
+  const row = ndb.news.get("spring-2027");
+  ok(n.n === 200 && row.sent === 90 && row.failed === 10, "news: the next calls finish the page: 90 sent, only the 10 bad addresses failed (" + JSON.stringify(n.j) + ", " + more + " more calls)");
   // Every address bad on a page of 10 or more is a mail problem, not bad addresses
   reset();
   for (let i = 0; i < 12; i++) person("w" + i + "@example.com", "en");
