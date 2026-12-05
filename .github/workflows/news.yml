@@ -1,0 +1,62 @@
+# Send a note to the Stay in touch list. Only the repo owner runs it: Actions tab, "Send news", "Run workflow".
+# Pick the note file (docs/news/<id>.md, docs/news/README.md says how to write one), and a mode:
+#   dry  count who would get it, send nothing (the default)
+#   test send one English and one German mail to the owner's own address
+#   send the real thing (at most "max" mails a run; the free mail plan allows 100 a day, so a long list takes several days)
+# It runs only from the main branch. The log and the Summary are public: they hold counts only, no emails and no text.
+# One-time setup by the owner (sync/README.md): the Worker secrets, and the repository secret NEWS_SEND_KEY, the same
+# value as the Worker's SEND_KEY. Until then the Worker answers "not ready" and nothing is sent.
+name: Send news
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: "The note file on main, like docs/news/chess-puzzles.md (not just the name: the whole path)"
+        required: true
+        type: string
+      mode:
+        description: "dry counts only, test mails the owner only, send mails the list"
+        required: true
+        default: dry
+        type: choice
+        options:
+          - dry
+          - test
+          - send
+      max:
+        description: "The most mails this run sends (1 to 100)"
+        required: true
+        default: "100"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: news-send
+  cancel-in-progress: false
+
+jobs:
+  news:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: The news tool works
+        run: node sync/test.mjs
+      - name: Send
+        env:
+          NEWS_SEND_KEY: ${{ secrets.NEWS_SEND_KEY }}
+          NOTE_FILE: ${{ inputs.file }}
+          NOTE_MODE: ${{ inputs.mode }}
+          NOTE_MAX: ${{ inputs.max }}
+        run: |
+          set -o pipefail
+          node tools/sync-news.mjs "$NOTE_FILE" --mode "$NOTE_MODE" --max "$NOTE_MAX" | tee -a "$GITHUB_STEP_SUMMARY"

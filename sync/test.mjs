@@ -2,6 +2,7 @@
 import worker from "./worker.js";
 import { fakeD1 } from "./fake-d1.mjs";
 import { sha } from "./auth.js";
+import { readFileSync } from "node:fs";
 
 const db = fakeD1();
 const env = { DB: db, GROWNUPS: db, ORIGINS: "https://amalrajvinoth.github.io,https://loopykids.de" };
@@ -684,6 +685,336 @@ const post429 = await worker.fetch(new Request("https://sync.test/auth/me", { me
 ok(cb.status === 302 && cb.headers.get("Location") === HOME + "#signin=wait" && /Max-Age=0/.test(cb.headers.get("Set-Cookie")) && post429.status === 429,
   "a callback over the limit goes home with a wait note and a cleared cookie; other /auth requests over the limit get 429");
 ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_AUTH.seen.get("9.9.9.9") === 2 && authLimited.LIMIT.seen.size === 0 && authLimited.LIMIT_MAIL.seen.size === 0, "the sign-in start is counted apart from the rest of /auth, the copies and the emails");
+
+// ---- Sending news to the Stay in touch list (sync/news.js) ----
+{
+  const { parseNote, run: runTool } = await import("../tools/sync-news.mjs");
+  const SEND = "s".repeat(40), MKEY = "m".repeat(40), HOST = "https://sync.test";
+  const ndb = fakeD1();
+  const base = { DB: ndb, GROWNUPS: ndb, ORIGINS: ORIGIN, HOMES: "https://amalrajvinoth.github.io/loopy/", NEWS_HOME: "https://loopykids.de/", MAIL_RETRY_MS: 1 };
+  const full = { ...base, SEND_KEY: SEND, MAIL_KEY: MKEY, RESEND_API_KEY: "re_test", MAIL_FROM: "loopy <news@mail.example>", MAIL_TEST: "owner@example.com" };
+  const NOTE = { id: "spring-2027", game: "math/plus-minus", mode: "dry", en: { subject: "New games", text: "Two new games are here." }, de: { subject: "Neue Spiele", text: "Zwei neue Spiele sind da." }, max: 100 };
+  const nc = async (path, body, e = full, key = SEND, method = "POST", raw) => {
+    const res = await worker.fetch(new Request(HOST + path, { method, body: raw !== undefined ? raw : body === undefined ? undefined : JSON.stringify(body),
+      headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : {}) } }), e);
+    const text = await res.text();
+    let j = null; try { j = JSON.parse(text); } catch (x) { /* a page */ }
+    return { n: res.status, j, text, h: res.headers };
+  };
+  // A fake mail service that records every call. react(call) may answer for one call; the default is 200.
+  const calls = []; let react = () => null; const bad = new Set();
+  const realF = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const list = JSON.parse(init.body);
+    const call = { url: String(url), headers: init.headers, list };
+    calls.push(call);
+    const forced = react(call);
+    if (forced) return new Response(JSON.stringify(forced.body || {}), { status: forced.status });
+    if (list.some(x => bad.has(x.to[0]))) return new Response(JSON.stringify({ name: "validation_error" }), { status: 422 });
+    call.ok = true;
+    return new Response(JSON.stringify({ data: list.map((x, i) => ({ id: "id" + i })) }), { status: 200 });
+  };
+  const sends = () => calls.flatMap(c => c.list);
+  const reset = () => { calls.length = 0; react = () => null; bad.clear(); ndb.news.clear(); ndb.quiet.clear(); ndb.grownups.clear(); ndb.accounts.clear(); ndb.sessions.clear(); ndb.identities.clear(); };
+  const person = (m, l) => ndb.grownups.set(m, { k: "k", l, t: Date.now(), f: null });
+  const account = (id, m, l) => ndb.accounts.set(id, { m, l, f: null, c: 1, t: Date.now() });
+  const sendNote = (extra = {}, e = full) => nc("/g/send", { ...NOTE, mode: "send", ...extra }, e);
+
+  // Nothing set: 503 with the name, and nothing else is touched
+  let n = await nc("/g/send", NOTE, base, "");
+  ok(n.n === 503 && n.j.ready === false && n.j.missing.join() === "SEND_KEY", "news: no secrets: 503 and the missing name");
+  ok((await nc("/g/send", NOTE, { ...base, SEND_KEY: "short" }, "short")).n === 503, "news: a SEND_KEY under 32 characters counts as missing");
+  n = await nc("/g/bye?m=a%40b.com&t=" + "A".repeat(43), undefined, base, "", "GET");
+  ok(n.n === 503 && /text\/html/.test(n.h.get("Content-Type")), "news: /g/bye without MAIL_KEY: a 503 page");
+  ok((await nc("/g/send", undefined, full, SEND, "GET")).n === 405, "news: GET /g/send is 405");
+  ok((await nc("/g/send", NOTE, full, "x".repeat(40))).n === 401 && (await nc("/g/send", NOTE, full, "")).n === 401, "news: a wrong or missing key is 401");
+  n = await nc("/g/send", { ...NOTE, mode: "send" }, { ...base, SEND_KEY: SEND });
+  ok(n.n === 503 && n.j.missing.join() === "MAIL_KEY,RESEND_API_KEY,MAIL_FROM", "news: send names every secret still missing (" + (n.j && n.j.missing) + ")");
+  n = await nc("/g/send", { ...NOTE, mode: "test" }, { ...base, SEND_KEY: SEND });
+  ok(n.n === 503 && n.j.missing.includes("MAIL_TEST"), "news: a test also needs MAIL_TEST");
+  ok((await nc("/g/send", { ...NOTE, mode: "send" }, { ...full, MAIL_FROM: " " })).n === 503, "news: an empty MAIL_FROM is not ready");
+  // Shapes
+  ok((await nc("/g/send", { ...NOTE, id: "Bad Id" })).n === 400 && (await nc("/g/send", { ...NOTE, id: "a".repeat(41) })).n === 400, "news: a bad id is 400");
+  ok((await nc("/g/send", { ...NOTE, en: { subject: "a\r\nBcc: x@y.z", text: "t" } })).n === 400, "news: a CR or LF in a subject is 400");
+  ok((await nc("/g/send", { ...NOTE, de: { subject: "s".repeat(201), text: "t" } })).n === 400 && (await nc("/g/send", { ...NOTE, de: { subject: "s", text: "t".repeat(5001) } })).n === 400, "news: a subject over 200 or a text over 5000 is 400");
+  ok((await nc("/g/send", { ...NOTE, de: undefined })).n === 400 && (await nc("/g/send", { ...NOTE, max: 101 })).n === 400 && (await nc("/g/send", { ...NOTE, max: 0 })).n === 400, "news: a missing part or a max out of 1..100 is 400");
+  ok((await nc("/g/send", undefined, full, SEND, "POST", "{not json")).n === 400, "news: a body that is not JSON is 400");
+  ok((await nc("/g/send", { ...NOTE, en: { subject: "s", text: "t".repeat(70000) } })).n === 413, "news: a body over 64 KB is 413");
+  ok(calls.length === 0, "news: nothing above reached the mail service");
+  // The game link
+  ok((await nc("/g/send", { ...NOTE, game: undefined })).n === 400 && (await nc("/g/send", { ...NOTE, game: "../x" })).n === 400 && (await nc("/g/send", { ...NOTE, game: "math" })).n === 400
+    && (await nc("/g/send", { ...NOTE, game: "Math/Plus Minus" })).n === 400, "news: a note without a game folder, or with a bad one, is 400");
+  n = await nc("/g/send", NOTE);
+  ok(n.n === 200 && /\n\nPlay it here: https:\/\/loopykids\.de\/math\/plus-minus\/\n\n--\n/.test(n.j.preview.en.text) && /\n\nHier spielen: https:\/\/loopykids\.de\/math\/plus-minus\/\n\n--\n/.test(n.j.preview.de.text),
+    "news: every mail links the new game on the site, above the footer, in both languages");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "https://loopykids.de" });
+  ok(/Play it here: https:\/\/loopykids\.de\/math\/plus-minus\/\n/.test(n.j.preview.en.text), "news: the link has one slash whether NEWS_HOME ends with one or not");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "" });
+  ok(/Play it here: https:\/\/amalrajvinoth\.github\.io\/loopy\/math\/plus-minus\/\n/.test(n.j.preview.en.text), "news: without NEWS_HOME the link uses the first address in HOMES");
+
+  // Dry run
+  reset();
+  person("a@example.com", "en"); person("b@example.com", "de"); person("both@example.com", "en");
+  account("acc1", "both@example.com", "de"); account("acc2", "c@example.com", "de"); account("acc3", "d@example.com", "en");
+  ndb.quiet.set("acc3", { t: 1 });
+  n = await nc("/g/send", { ...NOTE, mode: "whatever" }, { ...base, SEND_KEY: SEND, GROWNUPS: ndb });
+  ok(n.n === 200 && n.j.en === 1 + 1 && n.j.de === 1 + 1 && n.j.total === 4, "news: dry run counts both tables, an email in both once, a quiet account never (" + JSON.stringify(n.j && [n.j.en, n.j.de, n.j.total]) + ")");
+  ok(calls.length === 0 && ndb.news.size === 0, "news: a dry run (any mode but send and test) calls no mail service and writes no log row");
+  ok(/\/g\/bye\?m=name%40example\.org&t=x{43}&l=de/.test(n.j.preview.de.text) && /Unsubscribe|Abmelden/.test(n.j.preview.en.text + n.j.preview.de.text), "news: the preview shows the footer with a placeholder address");
+  ok(![...ndb.grownups.keys(), ...[...ndb.accounts.values()].map(a => a.m)].some(m => n.text.includes(m)), "news: the dry answer lists no address");
+
+  // Test send
+  n = await nc("/g/send", { ...NOTE, mode: "test" });
+  ok(n.n === 200 && n.j.sent === 2 && calls.length === 1 && calls[0].list.length === 2 && calls[0].list.every(x => x.to.join() === "owner@example.com") && ndb.news.size === 0, "news: a test sends one English and one German mail to MAIL_TEST only, and writes no log row");
+  ok(calls[0].list[0].subject === "[test] New games" && calls[0].list[1].subject === "[test] Neue Spiele", "news: the test mails are marked");
+  ok(calls[0].url === "https://api.resend.com/emails/batch" && calls[0].headers.Authorization === "Bearer re_test" && /^loopy-test-/.test(calls[0].headers["Idempotency-Key"]), "news: the mail service is called with the key and an idempotency key");
+  reset();
+
+  // A real send: 3 typed (2 en, 1 de), 3 accounts (one also typed, one quiet)
+  person("a@example.com", "en"); person("b@example.com", "de"); person("both@example.com", "en");
+  account("acc1", "both@example.com", "de"); account("acc2", "c@example.com", "de"); account("acc3", "d@example.com", "en");
+  ndb.quiet.set("acc3", { t: 1 });
+  n = await sendNote({ max: 2 });
+  ok(n.n === 200 && n.j.sent === 2 && n.j.planned === 4 && n.j.done === false && n.j.failed === 0, "news: the first page of 2 (" + JSON.stringify(n.j) + ")");
+  ok(JSON.stringify(Object.keys(n.j).sort()) === JSON.stringify(["batch", "done", "failed", "id", "planned", "sent"]), "news: a send answer holds counts and the id only");
+  const firstKey = calls[0].headers["Idempotency-Key"];
+  n = await sendNote({ max: 2 });
+  ok(n.n === 200 && n.j.sent === 3 && n.j.done === false, "news: the page after: phase 1 is drained, the list moves on (" + JSON.stringify(n.j) + ")");
+  n = await sendNote({ max: 2 });
+  ok(n.n === 200 && n.j.sent === 4 && n.j.done === true && n.j.planned === 4, "news: phase 2 sends the signed-in account that is not typed and not quiet, then it is done (" + JSON.stringify(n.j) + ")");
+  const all = sends();
+  ok(all.map(x => x.to[0]).sort().join() === "a@example.com,b@example.com,both@example.com,c@example.com", "news: everyone got exactly one mail, an email in both tables once, the quiet account none");
+  const by = m => all.find(x => x.to[0] === m);
+  ok(by("a@example.com").subject === "New games" && by("b@example.com").subject === "Neue Spiele" && by("c@example.com").subject === "Neue Spiele" && by("both@example.com").subject === "New games", "news: each mail is in the person's language");
+  ok(/saved this email under Grown-ups in loopy's Settings/.test(by("a@example.com").text) && /^Two new games are here\./.test(by("a@example.com").text) && /unter Für Erwachsene/.test(by("b@example.com").text) && /Hier abmelden/.test(by("c@example.com").text) && /signed in to loopy with Google/.test(by("both@example.com").text) === false && /Du hast|dich bei loopy mit Google angemeldet/.test(by("c@example.com").text), "news: each footer is in the person's language");
+  ok(all.every(x => x.from === "loopy <news@mail.example>" && x.headers["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click" && /^<https:\/\/loopykids\.de\/g\/bye\?m=[^&]+&t=[A-Za-z0-9_-]{43}&l=(en|de)>$/.test(x.headers["List-Unsubscribe"])), "news: every mail has a List-Unsubscribe link on the site's own address (NEWS_HOME) and the one-click header");
+  ok(all.every(x => x.text.includes(x.headers["List-Unsubscribe"].slice(1, -1))), "news: the same link is in the text");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "" });
+  ok(n.j.preview.en.text.includes("https://sync.test/g/bye?m="), "news: without NEWS_HOME the unsubscribe link stays on the Worker's own address");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "http://loopykids.de/" });
+  ok(n.j.preview.en.text.includes("https://sync.test/g/bye?m="), "news: a NEWS_HOME that is not https never sets the unsubscribe link address");
+  ok(calls.every(c => c.headers["Idempotency-Key"].length <= 256) && new Set(calls.map(c => c.headers["Idempotency-Key"])).size === calls.length && /^loopy-spring-2027-1-0$/.test(firstKey), "news: each page has its own idempotency key (" + firstKey + ")");
+  ok(ndb.news.get("spring-2027").sent === 4 && ndb.news.get("spring-2027").done, "news: the log row holds counts and a finish time");
+  ok(!/@/.test(JSON.stringify([...ndb.news.values()])), "news: the log row holds no address");
+  n = await sendNote({ max: 2 });
+  ok(n.n === 409 && n.j.why === "done" && calls.length === 3, "news: a finished id is 409 done, nothing sent");
+  n = await sendNote({ en: { subject: "Other", text: "other" } });
+  ok(n.n === 409 && n.j.why === "text", "news: the same id with other text is 409 text");
+
+  // The unsubscribe link of a mail
+  const link = new URL(by("c@example.com").headers["List-Unsubscribe"].slice(1, -1));
+  const bye = (method, search = link.search, e = full, extra = {}) => worker.fetch(new Request(HOST + "/g/bye" + search, { method, headers: extra }), e);
+  let page = await bye("GET");
+  let html = await page.text();
+  ok(page.status === 200 && /<form method="post"/.test(html), "news: GET /g/bye shows a button");
+  ok(!/example\.com/.test(html.replace(/action="[^"]*"/, "")) && ndb.accounts.has("acc2") && !ndb.quiet.has("acc2"), "news: GET /g/bye shows no email and deletes nothing");
+  const csp = page.headers.get("Content-Security-Policy");
+  const styleText = /<style>([^<]*)<\/style>/.exec(html)[1];
+  const want = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(styleText)))));
+  ok(csp.includes("default-src 'none'") && csp.includes("style-src 'sha256-" + want + "'") && csp.includes("form-action 'self'") && csp.includes("frame-ancestors 'none'") && csp.includes("base-uri 'none'") && !/style="/.test(html), "news: the page's policy allows only its own style (hash matches)");
+  ok(page.headers.get("Cache-Control") === "no-store" && page.headers.get("X-Content-Type-Options") === "nosniff" && page.headers.get("Referrer-Policy") === "no-referrer", "news: the page is never stored, sniffed or leaks a referrer");
+  ok(/lang="de"/.test(html) && /Keine News mehr/.test(html), "news: the page is German for l=de");
+  const srcLogo = /var LOGO = '(<svg class="back-logo".*?<\/svg>)';/s.exec(readFileSync(new URL("../src/loopy.js", import.meta.url), "utf8"))[1];
+  const { LOGO: syncLogo } = await import("./logo.js");
+  ok(syncLogo === srcLogo, "news: sync/logo.js is the same picture as LOGO in src/loopy.js");
+  ok(/<main><svg class="logo" viewBox="[^"]+" role="img" aria-label="loopy">/.test(html) && !/back-logo|lbk/.test(html) && !/<script|<img|<link|http/.test(html.replace(/href="[^"]*"|action="[^"]*"/g, "")), "news: the page shows the loopy logo inline (own ids, no outside file, no script)");
+  ok((await (await bye("GET", link.search.replace(/t=[^&]+/, "t=" + "A".repeat(43)))).text()).includes('class="logo"'), "news: the error page has the logo too");
+  ok((await (await bye("GET", link.search.replace("l=de", "l=en"))).text()).includes("Stop the news"), "news: the page is English for l=en");
+  // a bad token, a changed email: 400, nothing changes
+  const badT = link.search.replace(/t=[^&]+/, "t=" + "A".repeat(43));
+  ok((await bye("POST", badT)).status === 400 && (await bye("GET", badT)).status === 400 && (await bye("POST", link.search.replace("c%40", "x%40"))).status === 400 && (await bye("POST", "?m=c%40example.com&t=short")).status === 400, "news: a bad token or another email is a 400 page");
+  ok(ndb.accounts.has("acc2") && !ndb.quiet.has("acc2") && ndb.grownups.size === 3, "news: a bad token changes nothing");
+  ok(/href="https:\/\/loopykids\.de\/help\/"/.test(await (await bye("GET", badT)).text()), "news: the bad link page points to the Help page on the site's own address");
+  ok(/href="https:\/\/amalrajvinoth\.github\.io\/loopy\/help\/"/.test(await (await bye("GET", badT, { ...full, NEWS_HOME: "" })).text()), "news: without NEWS_HOME the Help page is the first address in HOMES");
+  ok((await bye("POST", link.search, full, { "Content-Length": "5000" })).status === 413, "news: a big unsubscribe body is 413");
+  // a good POST (the button, or a mail app's one-click): the account stays, it is remembered as quiet
+  page = await bye("POST");
+  ok(page.status === 200 && /Erledigt/.test(await page.text()) && ndb.accounts.has("acc2") && ndb.quiet.has("acc2"), "news: POST with a good token: the account stays and is marked quiet");
+  const typed = new URL(by("b@example.com").headers["List-Unsubscribe"].slice(1, -1));
+  ok((await bye("POST", typed.search)).status === 200 && !ndb.grownups.has("b@example.com"), "news: POST deletes the typed row");
+  // an address that was mailed once and then asks twice: the same 200 page both times
+  ndb.grownups.set("ghost@example.com", { k: "k", l: "en", t: 1, f: null });
+  const gt = (await nc("/g/send", { ...NOTE, id: "ghost-note", mode: "send", max: 100 })).j && sends().find(x => x.to[0] === "ghost@example.com");
+  const gl = new URL(gt.headers["List-Unsubscribe"].slice(1, -1));
+  const r1 = await bye("POST", gl.search), t1 = await r1.text();
+  const r2 = await bye("POST", gl.search), t2 = await r2.text();
+  ok(r1.status === 200 && r2.status === 200 && t1 === t2 && !ndb.grownups.has("ghost@example.com"), "news: an email already off the list gets the same 200 page");
+  ok((await bye("PUT")).status === 405, "news: PUT /g/bye is 405");
+
+  // Delete my account and the nightly job clear quiet
+  ndb.quiet.set("gone", { t: 1 });
+  await worker.scheduled({}, { ...full });
+  ok(!ndb.quiet.has("gone") && ndb.quiet.has("acc2"), "news: the nightly job clears quiet rows of accounts that are gone, and keeps the others");
+  await ndb.sessions.set(await sha("loopy-session:" + "S".repeat(43)), { a: "acc2", e: Date.now() + 1e6 });
+  r = await worker.fetch(new Request(HOST + "/auth/delete", { method: "POST", body: JSON.stringify({ s: "S".repeat(43) }) }), { ...full });
+  ok(r.status === 200 && !ndb.accounts.has("acc2") && !ndb.quiet.has("acc2"), "news: Delete my account clears its quiet row");
+
+  // Rate limit once, a quota, a mail error: the cursor never moves for a page that did not go
+  reset();
+  for (let i = 0; i < 5; i++) person("p" + i + "@example.com", i % 2 ? "de" : "en");
+  let hits = 0;
+  react = () => (hits++ === 0 ? { status: 429, body: { name: "rate_limit_exceeded" } } : null);
+  n = await sendNote({ max: 100 });
+  ok(n.n === 200 && n.j.sent === 5 && calls.length === 2 && calls[0].headers["Idempotency-Key"] === calls[1].headers["Idempotency-Key"], "news: a rate limit is retried once with the same idempotency key");
+  reset();
+  for (let i = 0; i < 5; i++) person("p" + i + "@example.com", "en");
+  react = () => ({ status: 429, body: { name: "daily_quota_exceeded" } });
+  n = await sendNote({ max: 3 });
+  const cur = () => JSON.stringify([ndb.news.get("spring-2027").p, ndb.news.get("spring-2027").r, ndb.news.get("spring-2027").sent]);
+  ok(n.n === 429 && n.j.why === "quota" && cur() === "[1,0,0]" && calls.length === 1, "news: a quota answer rolls the cursor back, answers 429 quota, and is not retried (" + cur() + ")");
+  react = () => ({ status: 429, body: { name: "monthly_quota_exceeded" } });
+  ok((await sendNote({ max: 3 })).n === 429, "news: the monthly quota is a 429 too");
+  react = () => ({ status: 500, body: {} });
+  n = await sendNote({ max: 3 });
+  ok(n.n === 502 && n.j.why === "mail" && n.j.status === 500 && cur() === "[1,0,0]", "news: another mail error: 502, the cursor rolled back");
+  calls.length = 0; react = () => null;
+  n = await sendNote({ max: 3 });
+  const key1 = calls[0].headers["Idempotency-Key"];
+  ok(n.n === 200 && n.j.sent === 3 && key1 === "loopy-spring-2027-1-0", "news: the same page after a rollback goes out with the same idempotency key");
+
+  // The lease: a call that dies leaves it, a call inside it is busy, a call after it sends the same page again
+  reset();
+  for (let i = 0; i < 4; i++) person("l" + i + "@example.com", "en");
+  const SETTLE = /^UPDATE news SET p = \?, r = \?, done = \?, sent = sent/;
+  const dying = { ...full, GROWNUPS: { prepare: q => { const x = ndb.prepare(q); if (SETTLE.test(q)) x.run = async () => { throw new Error("the Worker died"); }; return x; }, batch: l => ndb.batch(l) } };
+  n = await sendNote({ max: 100 }, dying);
+  const k1 = calls[0] && calls[0].headers["Idempotency-Key"];
+  ok(n.n === 503 && calls.length === 1 && ndb.news.get("spring-2027").r === 0 && ndb.news.get("spring-2027").x > Date.now(), "news: a call that dies after sending leaves the cursor and a lease");
+  n = await sendNote({ max: 100 });
+  ok(n.n === 409 && n.j.why === "busy" && calls.length === 1, "news: a call inside the lease is 409 busy and sends nothing");
+  ndb.news.get("spring-2027").x = Date.now() - 1;
+  n = await sendNote({ max: 100 });
+  ok(n.n === 200 && calls.length === 2 && calls[1].headers["Idempotency-Key"] === k1 && calls[1].list.length === 4 && n.j.sent === 4, "news: after the lease the same page goes out again with the same idempotency key, nothing skipped");
+  ok(ndb.news.get("spring-2027").x === 0, "news: the lease is cleared when a call settles");
+  // a call that lost its lease and was overtaken changes nothing
+  reset();
+  for (let i = 0; i < 3; i++) person("o" + i + "@example.com", "en");
+  const overtaken = { ...full, GROWNUPS: { prepare: q => { const x = ndb.prepare(q); if (SETTLE.test(q)) { const run = x.run; x.run = async () => { ndb.news.get("spring-2027").r = 99; return run(); }; } return x; }, batch: l => ndb.batch(l) } };
+  n = await sendNote({ max: 100 }, overtaken);
+  ok(n.n === 409 && n.j.why === "busy" && ndb.news.get("spring-2027").sent === 0 && ndb.news.get("spring-2027").r === 99, "news: a call overtaken before it settles is 409 busy and adds nothing");
+  // two calls at once: one works, the other is busy, the cursor moves once
+  reset();
+  for (let i = 0; i < 3; i++) person("t" + i + "@example.com", "en");
+  const both = await Promise.all([sendNote({ max: 2 }), sendNote({ max: 2 })]);
+  ok(both.map(x => x.n).sort().join() === "200,409" && ndb.news.get("spring-2027").sent === 2 && sends().length === 2, "news: two calls at once: one sends, one is busy, the cursor moves once");
+
+  // A page of 100 works, and a bad address is split out
+  reset();
+  for (let i = 0; i < 100; i++) person("u" + String(i).padStart(3, "0") + "@example.com", i % 2 ? "de" : "en");
+  n = await sendNote({ max: 100 });
+  ok(n.n === 200 && n.j.sent === 100 && calls.length === 1 && calls[0].list.length === 100, "news: a page of 100 goes out in one mail-service call");
+  reset();
+  for (let i = 0; i < 100; i++) person("u" + String(i).padStart(3, "0") + "@example.com", "en");
+  bad.add("u042@example.com");
+  n = await sendNote({ max: 100 });
+  ok(n.n === 200 && n.j.failed === 1 && n.j.sent === 99, "news: a 422 splits the page until the bad address stands alone: 99 sent and 1 failed (" + JSON.stringify(n.j) + ")");
+  ok(calls.length === 15 && new Set(calls.map(c => c.headers["Idempotency-Key"])).size === calls.length, "news: one bad address in a page of 100 takes 15 calls, each with its own key (" + calls.length + ")");
+  const taken = calls.filter(c => !c.list.some(x => x.to[0] === "u042@example.com")).flatMap(c => c.list);
+  ok(taken.length === n.j.sent && !taken.some(x => x.to[0] === "u042@example.com"), "news: the sent count is the mails the service took, and the bad address is not among them");
+  // Many bad addresses use up the call budget: the call stops at 30 calls with what is settled kept, and the next calls
+  // finish the page, so only the bad addresses are failed
+  reset();
+  for (let i = 0; i < 100; i++) person("m" + String(i).padStart(3, "0") + "@example.com", "en");
+  for (const i of [3, 17, 29, 41, 55, 62, 77, 88, 94, 99]) bad.add("m" + String(i).padStart(3, "0") + "@example.com");
+  n = await sendNote({ max: 100 });
+  ok(n.n === 502 && n.j.why === "mail" && calls.length <= 30 && ndb.news.get("spring-2027").sent + ndb.news.get("spring-2027").failed > 0, "news: ten bad addresses use up the 30 calls: the call stops with what is settled kept (" + calls.length + " calls)");
+  let more = 0;
+  while (n.n === 502 && more++ < 10) n = await sendNote({ max: 100 });
+  const row = ndb.news.get("spring-2027");
+  ok(n.n === 200 && row.sent === 90 && row.failed === 10, "news: the next calls finish the page: 90 sent, only the 10 bad addresses failed (" + JSON.stringify(n.j) + ", " + more + " more calls)");
+  // Every address bad on a page of 10 or more is a mail problem, not bad addresses
+  reset();
+  for (let i = 0; i < 12; i++) person("w" + i + "@example.com", "en");
+  react = () => ({ status: 422, body: { name: "invalid_from_address" } });
+  n = await sendNote({ max: 100 });
+  ok(n.n === 502 && n.j.why === "mail" && calls.length === 1 && cur() === "[1,0,0]", "news: a refused sender is 502 at once and nothing is skipped");
+  react = () => ({ status: 422, body: { name: "validation_error" } });
+  n = await sendNote({ max: 100 });
+  ok(n.n === 502 && cur() === "[1,0,0]", "news: a whole page refused is 502 and rolled back, not counted as failed");
+
+  // Permissive batch validation: the good mails go out, the bad ones come back by index and count as failed
+  reset();
+  for (let i = 0; i < 5; i++) person("v" + i + "@example.com", "en");
+  react = () => ({ status: 200, body: { data: [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }], errors: [{ index: 2, message: "invalid to" }] } });
+  n = await sendNote({ max: 100 });
+  ok(n.n === 200 && n.j.sent === 4 && n.j.failed === 1 && calls.length === 1 && calls[0].headers["x-batch-validation"] === "permissive", "news: a permissive answer with errors counts those mails as failed, the rest as sent, in one call");
+
+  // A split page that stops part way keeps what went out: the cursor moves, the counts are added, and the rest follows
+  reset();
+  for (let i = 0; i < 100; i++) person("u" + String(i).padStart(3, "0") + "@example.com", "en");
+  bad.add("u042@example.com");
+  let quota = true;
+  react = c => (quota && c.list.length === 50 && c.list.some(x => x.to[0] === "u070@example.com") ? { status: 429, body: { name: "daily_quota_exceeded" } } : null);
+  n = await sendNote({ max: 100 });
+  const part = ndb.news.get("spring-2027");
+  ok(n.n === 429 && n.j.why === "quota" && part.sent + part.failed > 0 && part.sent + part.failed < 100 && part.failed >= 1, "news: a quota stop after part of a split page keeps that part (" + part.sent + " sent, " + part.failed + " failed)");
+  quota = false;
+  for (let i = 0; i < 5 && !(ndb.news.get("spring-2027").done); i++) n = await sendNote({ max: 100 });
+  const fin = ndb.news.get("spring-2027");
+  ok(fin.done && fin.sent + fin.failed === 100 && fin.sent >= 87, "news: the next run carries on from there and finishes (" + fin.sent + " sent, " + fin.failed + " failed)");
+  const got = calls.filter(c => c.ok).flatMap(c => c.list.map(x => x.to[0]));
+  ok(new Set(got).size === got.length && got.length === fin.sent, "news: no address is mailed twice across the stop and the next run (" + got.length + " accepted)");
+
+  // Budget: one send call stays within a few D1 queries (the free plan allows 50 subrequests a call)
+  reset();
+  for (let i = 0; i < 5; i++) person("z" + i + "@example.com", "en");
+  let queries = 0;
+  const counted = { prepare: q => { queries++; return ndb.prepare(q); }, batch: l => ndb.batch(l) };
+  n = await sendNote({ max: 100 }, { ...full, GROWNUPS: counted });
+  ok(n.n === 200 && queries <= 8 && calls.length === 1, "news: a first send call makes " + queries + " D1 queries (at most 8) and 1 mail-service call");
+
+  // No answer holds an address
+  ok(!/@/.test(JSON.stringify(n.j)), "news: no /g/send answer holds an @");
+
+  // The tool
+  reset();
+  person("t1@example.com", "en"); person("t2@example.com", "de"); account("t3", "t3@example.com", "en");
+  const note = "game: math/plus-minus\n=== en ===\nSubject: Hello\nFirst line.\n\nSecond line.\n=== de ===\nSubject: Hallo\nErste Zeile.\n";
+  const parsed = parseNote(note);
+  ok(parsed.game === "math/plus-minus" && parsed.en.subject === "Hello" && parsed.en.text === "First line.\n\nSecond line." && parsed.de.subject === "Hallo", "tool: reads both parts of a note");
+  ok([ "=== en ===\nSubject: x\ny", "=== en ===\nno subject\n=== de ===\nSubject: a\nb", "=== en ===\nSubject: x\ny\n=== en ===\nSubject: x\ny\n=== de ===\nSubject: a\nb" ].every(t => { try { parseNote(t); return false; } catch (e) { return true; } }), "tool: a note missing a part, a subject or with a part twice is refused");
+  const toWorker = (url, init) => worker.fetch(new Request(url, init), full);
+  const out = [], say = l => out.push(l);
+  const files = { "docs/news/tool-note.md": note, "src/loopy.js": 'Loopy.syncHost = "sync.test";' };
+  const t = (o) => { out.length = 0; return runTool({ file: "docs/news/tool-note.md", key: SEND, read: f => files[f], say, ...o, fetchFn: (u, i) => realToWorker(u, i) }); };
+  const realToWorker = (u, i) => (new URL(String(u)).hostname === "sync.test" ? toWorker(u, i) : realF(u, i));
+  globalThis.fetch = ((orig) => async (u, i) => (new URL(String(u)).hostname === "api.resend.com" ? orig(u, i) : toWorker(u, i)))(globalThis.fetch);
+  // News goes out only for a new game: the note must name a game folder that exists
+  files["docs/news/no-game.md"] = note.replace("game: math/plus-minus\n", ""); files["docs/news/bad-game.md"] = note.replace("math/plus-minus", "math/not-a-game"); files["docs/news/up.md"] = note.replace("math/plus-minus", "../etc/passwd");
+  const before = calls.length;
+  ok(await t({ file: "docs/news/no-game.md" }) === 1 && /News goes out only for a new game/.test(out.join()), "tool: a note with no game line is refused in plain words");
+  ok(await t({ file: "docs/news/bad-game.md" }) === 1 && /not a game folder/.test(out.join()) && await t({ file: "docs/news/up.md" }) === 1 && /News goes out only for a new game/.test(out.join()), "tool: a game folder that does not exist, or a path out of the repo, is refused");
+  ok(await t({ file: "docs/news/no-game.md", mode: "send" }) === 1 && calls.length === before && ndb.news.size === 0, "tool: a refused note calls no server");
+  ok(await t({}) === 0 && /Dry run for the game math\/plus-minus: 2 English, 1 German, 3 in all/.test(out.join()) && sends().length === 0, "tool: a dry run prints counts and sends nothing (" + out.join(" | ") + ")");
+  ok(await t({ mode: "test" }) === 0 && /Test sent for the game math\/plus-minus: 2/.test(out.join()) && sends().length === 2, "tool: a test send");
+  ok(sends().every(x => /Play it here: https:\/\/loopykids\.de\/math\/plus-minus\/|Hier spielen: https:\/\/loopykids\.de\/math\/plus-minus\//.test(x.text)), "tool: the mails it sends carry the game link from the note's game line");
+  calls.length = 0;
+  ok(await t({ mode: "send", max: 2 }) === 0 && sends().length === 2 && /Stopped after 2/.test(out.join()) && !ndb.news.get("tool-note").done, "tool: a send stops at max");
+  ok(await t({ mode: "send", max: 100 }) === 0 && /Finished\. 3 sent, 0 failed, of 3 planned/.test(out.join()) && sends().length === 3 && ndb.news.get("tool-note").done, "tool: the next run carries on and finishes, every address mailed once (" + out.join(" | ") + ")");
+  ok(await t({ mode: "send" }) === 0 && /already sent/.test(out.join()), "tool: a finished note says so");
+  ok(!/@/.test(out.join("\n")), "tool: the log has no address");
+  reset();
+  person("q1@example.com", "en"); person("q2@example.com", "en");
+  react = () => ({ status: 429, body: { name: "daily_quota_exceeded" } });
+  ok(await t({ mode: "send" }) === 0 && /Carry on tomorrow/.test(out.join()), "tool: a quota stops with carry on tomorrow");
+  ok(await t({ key: "wrong".repeat(10) }) === 1 && /not accepted/.test(out.join()), "tool: a wrong key");
+  out.length = 0;
+  ok(await runTool({ file: "docs/news/missing.md", key: SEND, read: f => { if (!(f in files)) throw Object.assign(new Error("ENOENT: no such file, open '" + f + "'"), { code: "ENOENT" }); return files[f]; }, say, fetchFn: async () => new Response("{}", { status: 200 }) }) === 1
+    && /There is no note file docs\/news\/missing\.md\./.test(out.join()) && !/ENOENT/.test(out.join()), "tool: a note file that is not there says so in plain words, not ENOENT");
+  ok(await t({ file: "docs/other.md" }) === 1 && await t({ key: "" }) === 1 && await t({ max: 0 }) === 1, "tool: a bad file, no key or a bad max stops at once");
+  ok(await runTool({ file: "docs/news/tool-note.md", key: SEND, read: f => files[f], say, fetchFn: async () => new Response("{}", { status: 503 }) }) === 1, "tool: a 503 stops");
+  for (const mode of ["dry", "send"]) {
+    out.length = 0;
+    const code = await runTool({ file: "docs/news/tool-note.md", mode, key: SEND, read: f => files[f], say, fetchFn: async () => new Response(JSON.stringify({ why: "db" }), { status: 503 }) });
+    ok(code === 1 && /database did not answer.*again in a minute/.test(out.join()) && !/Still missing/.test(out.join()), "tool: a 503 from the database says so, with no empty missing list (" + mode + ")");
+  }
+  out.length = 0;
+  await runTool({ file: "docs/news/tool-note.md", key: SEND, read: f => files[f], say, fetchFn: async () => new Response(JSON.stringify({ ready: false, missing: ["MAIL_KEY"] }), { status: 503 }) });
+  ok(/Not ready\. Still missing: MAIL_KEY/.test(out.join()), "tool: a 503 with names still lists them");
+  globalThis.fetch = realF;
+  reset();
+}
+
 globalThis.fetch = realFetch;
 
 console.log(fails ? `${fails} failed` : "All sync server tests pass.");

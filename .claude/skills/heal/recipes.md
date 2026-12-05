@@ -144,6 +144,11 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Cause: a missing or expired Cloudflare secret, the `loopy-sync` database renamed, or wrangler's `--json` output changed shape. For the issue steps: the workflow lost `issues: write`, or the open issue titled "Family sync and grown-ups" lost its `usage` label (the job finds it by label and title; a closed one is fine, the job makes a new one).
 - Fix: ask the owner to check `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (sync/README.md). For a shape change, run `npm ci --prefix sync --ignore-scripts` then `sync/node_modules/.bin/wrangler d1 execute loopy-sync --remote --json --command "SELECT 1"` and fit `query()` in `tools/sync-d1.mjs` to it, then `node tools/sync-usage.test.mjs`. It must keep printing counts only: the issue and the log are public. (1 Nov 2026, Monday issue 18 Nov 2026)
 
+## Send news job is red
+- What it is: not a check. Owner only, by hand (`.github/workflows/news.yml`): dry, test or send one note from `docs/news/<id>.md` to the Stay in touch list through `tools/sync-news.mjs` and `POST /g/send` (`sync/news.js`). Counts only in the log: it is public.
+- Looks like: "Not ready. Still missing: ..." (a Worker secret or `MAIL_FROM` is not set), "The key was not accepted" (`NEWS_SEND_KEY` differs from the Worker's `SEND_KEY`), "The mail service said no (status N)", or "Mail quota reached ... Carry on tomorrow".
+- Fix: the secrets are the owner's (sync/README.md): tell them the names. The quota stop is normal: run it again tomorrow, it carries on. Status 422 or 403 from the mail service: the sender domain is not checked in Resend. Never print an address in the log. `node sync/test.mjs` covers the whole route.
+
 ## Forks and stars job is red
 - What it is: not a check. Mondays and by hand (`.github/workflows/forks.yml`), it lists new forks and counts new stars in its Summary, keeps the counts in the "Forks and stars" issue and comments there when they go up, so the owner gets an email.
 - Looks like: the Monday "Forks and stars" run fails in "New forks and stars since the last run": `gh api` or `gh issue` says "Resource not accessible by integration" (HTTP 403).

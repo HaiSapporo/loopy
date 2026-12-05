@@ -48,6 +48,16 @@ out.push("A family is a random id. The copy is locked on the family's devices, s
 let acc = [];
 try { acc = query("loopy-grownups", "SELECT m, l, t, substr(f, 1, 6) AS f FROM accounts ORDER BY t DESC", root); }
 catch (e) { acc = []; }   // no accounts table yet: nobody has signed in
+let quiet = new Set();   // accounts that asked for no more news (sync/news.sql). null: the query failed, so nobody can be told apart
+try {
+  // An old database has no quiet table yet: nobody asked, so there is nothing to mark. Any other failure must not look like an empty list.
+  if (query("loopy-grownups", "SELECT name FROM sqlite_master WHERE type='table' AND name='quiet'", root).length) {
+    quiet = new Set(query("loopy-grownups", "SELECT m FROM accounts WHERE id IN (SELECT a FROM quiet)", root).map(r => r.m));
+  }
+} catch (e) {
+  quiet = null;
+  out.push("Warning: could not read who wants no more news (" + String(e.message || e).split("\n")[0] + "). Every signed-in grown-up is marked unknown below.", "");
+}
 let gr = [];
 try { gr = query("loopy-grownups", "SELECT m, l, t, substr(f, 1, 6) AS f FROM grownups ORDER BY t DESC", root); }
 catch (e) { out.push("Stay in touch list: could not read loopy-grownups (" + (e.message || e).split("\n")[0] + ")", ""); gr = null; }
@@ -56,7 +66,7 @@ if (gr) {
   const typed = gr.filter(g => !checked.has(g.m));
   const all = acc.length + typed.length;
   out.push("Stay in touch list: " + all + (all ? ". These are personal: keep them on this screen." : ""));
-  for (const a of acc) out.push("  " + pad(a.l, 4) + pad(when(Number(a.t)), 22) + pad(a.f || "-", 8) + a.m + "  (checked: signed in with Google)");
+  for (const a of acc) out.push("  " + pad(a.l, 4) + pad(when(Number(a.t)), 22) + pad(a.f || "-", 8) + a.m + "  (checked: signed in with Google)" + (quiet === null ? " (news state unknown)" : quiet.has(a.m) ? " (no more news)" : ""));
   for (const g of typed) out.push("  " + pad(g.l, 4) + pad(when(Number(g.t)), 22) + pad(g.f || "-", 8) + g.m);
   if (all) out.push("  The third column is the family handle from the list above, when the grown-up linked the email; - when not.");
   out.push("");
