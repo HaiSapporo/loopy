@@ -17,3 +17,5 @@
 # Keep search engines on the real address.
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
+https://:deploy.:project.pages.dev/*
+  X-Robots-Tag: noindex

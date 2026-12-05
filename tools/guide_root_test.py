@@ -62,6 +62,15 @@ class GuideRoot(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("broken link /missing.svg", out)
 
+    def test_a_missing_font_in_a_style_sheet_is_found(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            site(root)
+            (root / "fonts/f.woff2").unlink()
+            code, out = run(root)
+            self.assertEqual(code, 1)
+            self.assertIn("a.css: broken link /fonts/f.woff2", out)
+
 
 if __name__ == "__main__":
     unittest.main()

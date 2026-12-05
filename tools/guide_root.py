@@ -23,6 +23,7 @@ GUIDE = re.compile(r"(?<![A-Za-z0-9._-])/loopy/guide(?=[/\"'`)\s?#]|$)")
 SITE = re.compile(r"(?<![A-Za-z0-9._-])/loopy/")
 LEFT = re.compile(r"(?<![A-Za-z0-9._-])/loopy(?![A-Za-z0-9._-])")
 LINK = re.compile(r'\s(?:href|src)="([^"]+)"')
+CSS_URL = re.compile(r"""url\(\s*['"]?(/[^)'"\s]+)['"]?\s*\)""")
 
 
 def rewrite(text):
@@ -57,6 +58,9 @@ def main(argv):
     for f in sorted(guide.rglob("*")):
         if f.is_file() and f.suffix in TEXT and LEFT.search(f.read_text(encoding="utf-8")):
             bad.append(f"{f.relative_to(site)}: still has a /loopy path")
+    def exists(url):
+        target = site / url.split("#")[0].split("?")[0].lstrip("/")
+        return target.is_file() or (target / "index.html").is_file()
     for page in pages:
         html = page.read_text(encoding="utf-8")
         for m in LINK.finditer(html):
@@ -65,10 +69,13 @@ def main(argv):
                 continue
             if not url.startswith("/"):
                 bad.append(f"{page.relative_to(site)}: relative link {url}")
-                continue
-            target = site / url.split("#")[0].split("?")[0].lstrip("/")
-            if not (target.is_file() or (target / "index.html").is_file()):
+            elif not exists(url):
                 bad.append(f"{page.relative_to(site)}: broken link {url}")
+    # Fonts and pictures that the style sheets load.
+    for css in sorted(guide.rglob("*.css")):
+        for m in CSS_URL.finditer(css.read_text(encoding="utf-8")):
+            if not exists(m.group(1)):
+                bad.append(f"{css.relative_to(site)}: broken link {m.group(1)}")
     for line in bad[:30]:
         print(line)
     print(f"{changed} files moved to the root, {len(pages)} pages checked, {len(bad)} problems.")

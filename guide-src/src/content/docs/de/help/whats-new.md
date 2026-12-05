@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 5. Dezember 2026
+
+- **Die Anleitung öffnet sich jetzt auch auf loopykids.de.** Links, Bilder und die Suche funktionieren auf Deutsch und Englisch. loopykids.de sorgt außerdem dafür, dass andere Webseiten loopy nicht in ihren eigenen Seiten anzeigen können.
+
 ## 4. Dezember 2026
 
 - **loopy hat eine eigene Adresse: loopykids.de.** Auf der alten Adresse steht oben auf der Startseite eine Karte **Meine Sterne mitnehmen**. Tippe darauf, dann öffnet sich loopykids.de und fragt „Die Sterne von Mia hier laden?“. Tippe auf **Laden**, dann kommen deine Sterne, Abzeichen und Stufen mit. Die alte Adresse geht erst mal weiter.

@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 5 December 2026
+
+- **The guide now opens on loopykids.de too.** Links, pictures and search work in English and German. loopykids.de also keeps other websites from showing loopy inside their own pages.
+
 ## 4 December 2026
 
 - **loopy has its own address: loopykids.de.** On the old address, a card at the top of the home page says **Take my stars along**. Tap it, and loopykids.de opens and asks "Load Mia's stars here?". Tap **Load** and your stars, badges and levels come along. The old address keeps working for now.
