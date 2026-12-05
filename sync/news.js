@@ -33,6 +33,7 @@
 // When several bad addresses use up that budget, the call stops (502) with what was settled kept, and the next call
 // carries on from there, so no good address is ever counted as failed.
 // Workers logs stay off (wrangler.toml): the unsubscribe link carries the email.
+import { LOGO } from "./logo.js";
 
 const ID = /^[0-9a-z-]{1,40}$/;
 const GAME = /^[a-z0-9-]{1,40}\/[a-z0-9-]{1,40}$/;   // the new game's folder, <subject>/<game>
@@ -85,6 +86,8 @@ const WORDS = {
 const PLAY = { en: "Play it here:", de: "Hier spielen:" };
 const play = (l, home, game) => (home ? "\n\n" + PLAY[l] + " " + home.replace(/\/?$/, "/") + game + "/" : "");
 const footer = (l, link, kind) => "\n\n--\n" + WORDS[l][kind === "acc" ? "acc" : "typed"] + "\n" + WORDS[l].out + " " + link + "\n";
+// The unsubscribe link is on the site's own address when NEWS_HOME is set (a Worker route on its /g/bye), else on the Worker's.
+const byeBase = (env, url) => { try { const u = new URL(env.NEWS_HOME); if (u.protocol === "https:") return u.origin; } catch (e) {} return url.origin; };
 const byeLink = (origin, m, t, l) => origin + "/g/bye?m=" + encodeURIComponent(m) + "&t=" + t + "&l=" + l;
 
 function mail(env, note, m, l, link, prefix, kind) {
@@ -204,7 +207,7 @@ export async function news(req, url, env, head, send) {
 async function dry(url, env, send, s) {
   const n = await counts(env.GROWNUPS);
   const preview = {};
-  for (const l of ["en", "de"]) preview[l] = { subject: s.note[l].subject, text: s.note[l].text + footer(l, byeLink(url.origin, "name@example.org", "x".repeat(43), l)) };
+  for (const l of ["en", "de"]) preview[l] = { subject: s.note[l].subject, text: s.note[l].text + footer(l, byeLink(byeBase(env, url), "name@example.org", "x".repeat(43), l)) };
   return send(200, { en: n.en, de: n.de, total: n.en + n.de, preview });
 }
 
@@ -212,7 +215,7 @@ async function test(url, env, send, s) {
   const key = await hmacKey(env);
   const m = String(env.MAIL_TEST).trim().toLowerCase();
   const list = [];
-  for (const l of ["en", "de"]) list.push(mail(env, s.note, m, l, byeLink(url.origin, m, await token(key, m), l), "[test] ", "typed"));
+  for (const l of ["en", "de"]) list.push(mail(env, s.note, m, l, byeLink(byeBase(env, url), m, await token(key, m), l), "[test] ", "typed"));
   const r = await deliver(env, list, "loopy-test-" + s.id + "-" + Date.now());
   if (r.stop === "quota") return send(429, { why: "quota" });
   if (r.stop || r.failed) return send(502, { why: "mail", status: r.status || 422 });
@@ -257,7 +260,7 @@ async function live(url, env, send, s) {
   if (list.length) {
     const key = await hmacKey(env);
     const mails = [];
-    for (const x of list) { const l = lang(x.l); mails.push(mail(env, s.note, x.m, l, byeLink(url.origin, x.m, await token(key, x.m), l), "", row.p === 2 ? "acc" : "typed")); }
+    for (const x of list) { const l = lang(x.l); mails.push(mail(env, s.note, x.m, l, byeLink(byeBase(env, url), x.m, await token(key, x.m), l), "", row.p === 2 ? "acc" : "typed")); }
     out = await deliver(env, mails, "loopy-" + s.id + "-" + row.p + "-" + row.r);
     if (out.stop) {
       // A stop after part of a split page: that part is settled, the cursor moves to the last mail handled and the
@@ -277,7 +280,7 @@ async function sha256hex(text) { return [...await digest(text)].map(b => b.toStr
 // ---- unsubscribe ----
 
 const STYLE = "body{font:18px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#fff}"
-  + "main{max-width:26rem;padding:1.5rem;text-align:center}h1{font-size:1.5rem;margin:0 0 .75rem}p{margin:0 0 1.25rem}"
+  + "main{max-width:26rem;padding:1.5rem;text-align:center}.logo{display:block;width:9rem;height:auto;margin:0 auto 1.25rem}h1{font-size:1.5rem;margin:0 0 .75rem}p{margin:0 0 1.25rem}"
   + "button,a.b{display:inline-block;box-sizing:border-box;font:inherit;font-weight:700;min-height:44px;padding:.6rem 1.5rem;border:0;border-radius:.75rem;background:#fff;color:#000;cursor:pointer;text-decoration:none}"
   + "@media (prefers-color-scheme:light){body{background:#fff;color:#000}button,a.b{background:#000;color:#fff}}";
 const PAGES = {
@@ -306,6 +309,7 @@ async function pageHeaders(head) {
 }
 // The site's own address (NEWS_HOME, wrangler.toml); without it the first address in HOMES.
 const siteHome = env => String(env.NEWS_HOME || "").trim() || String(env.HOMES || "").split(",").map(x => x.trim()).filter(Boolean)[0];
+const PAGE_LOGO = LOGO.replace('class="back-logo"', 'class="logo"').replace('aria-hidden="true"', 'role="img" aria-label="loopy"').replace(/lbk/g, "ub");
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 async function html(env, head, status, l, kind, action) {
   const w = PAGES[l], [h1, p, b] = w[kind];
@@ -314,7 +318,7 @@ async function html(env, head, status, l, kind, action) {
   const body = helpHref ? '<a class="b" href="' + esc(helpHref) + '">' + esc(w.help) + "</a>" : action ? '<form method="post" action="' + esc(action) + '"><button type="submit">' + esc(b) + "</button></form>"
     : home ? '<a class="b" href="' + esc(home) + '">' + esc(w.home) + "</a>" : "";
   const page = '<!doctype html><html lang="' + l + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-    + "<title>" + esc(h1) + " - loopy</title><style>" + STYLE + "</style></head><body><main><h1>" + esc(h1) + "</h1><p>" + esc(p) + "</p>" + body + "</main></body></html>";
+    + "<title>" + esc(h1) + " - loopy</title><style>" + STYLE + "</style></head><body><main>" + PAGE_LOGO + "<h1>" + esc(h1) + "</h1><p>" + esc(p) + "</p>" + body + "</main></body></html>";
   return new Response(page, { status, headers: await pageHeaders(head) });
 }
 

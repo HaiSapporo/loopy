@@ -2,6 +2,7 @@
 import worker from "./worker.js";
 import { fakeD1 } from "./fake-d1.mjs";
 import { sha } from "./auth.js";
+import { readFileSync } from "node:fs";
 
 const db = fakeD1();
 const env = { DB: db, GROWNUPS: db, ORIGINS: "https://amalrajvinoth.github.io,https://loopykids.de" };
@@ -786,8 +787,12 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   const by = m => all.find(x => x.to[0] === m);
   ok(by("a@example.com").subject === "New games" && by("b@example.com").subject === "Neue Spiele" && by("c@example.com").subject === "Neue Spiele" && by("both@example.com").subject === "New games", "news: each mail is in the person's language");
   ok(/saved this email under Grown-ups in loopy's Settings/.test(by("a@example.com").text) && /^Two new games are here\./.test(by("a@example.com").text) && /unter Für Erwachsene/.test(by("b@example.com").text) && /Hier abmelden/.test(by("c@example.com").text) && /signed in to loopy with Google/.test(by("both@example.com").text) === false && /Du hast|dich bei loopy mit Google angemeldet/.test(by("c@example.com").text), "news: each footer is in the person's language");
-  ok(all.every(x => x.from === "loopy <news@mail.example>" && x.headers["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click" && /^<https:\/\/sync\.test\/g\/bye\?m=[^&]+&t=[A-Za-z0-9_-]{43}&l=(en|de)>$/.test(x.headers["List-Unsubscribe"])), "news: every mail has a List-Unsubscribe link and the one-click header");
+  ok(all.every(x => x.from === "loopy <news@mail.example>" && x.headers["List-Unsubscribe-Post"] === "List-Unsubscribe=One-Click" && /^<https:\/\/loopykids\.de\/g\/bye\?m=[^&]+&t=[A-Za-z0-9_-]{43}&l=(en|de)>$/.test(x.headers["List-Unsubscribe"])), "news: every mail has a List-Unsubscribe link on the site's own address (NEWS_HOME) and the one-click header");
   ok(all.every(x => x.text.includes(x.headers["List-Unsubscribe"].slice(1, -1))), "news: the same link is in the text");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "" });
+  ok(n.j.preview.en.text.includes("https://sync.test/g/bye?m="), "news: without NEWS_HOME the unsubscribe link stays on the Worker's own address");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "http://loopykids.de/" });
+  ok(n.j.preview.en.text.includes("https://sync.test/g/bye?m="), "news: a NEWS_HOME that is not https never sets the unsubscribe link address");
   ok(calls.every(c => c.headers["Idempotency-Key"].length <= 256) && new Set(calls.map(c => c.headers["Idempotency-Key"])).size === calls.length && /^loopy-spring-2027-1-0$/.test(firstKey), "news: each page has its own idempotency key (" + firstKey + ")");
   ok(ndb.news.get("spring-2027").sent === 4 && ndb.news.get("spring-2027").done, "news: the log row holds counts and a finish time");
   ok(!/@/.test(JSON.stringify([...ndb.news.values()])), "news: the log row holds no address");
@@ -809,6 +814,11 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(csp.includes("default-src 'none'") && csp.includes("style-src 'sha256-" + want + "'") && csp.includes("form-action 'self'") && csp.includes("frame-ancestors 'none'") && csp.includes("base-uri 'none'") && !/style="/.test(html), "news: the page's policy allows only its own style (hash matches)");
   ok(page.headers.get("Cache-Control") === "no-store" && page.headers.get("X-Content-Type-Options") === "nosniff" && page.headers.get("Referrer-Policy") === "no-referrer", "news: the page is never stored, sniffed or leaks a referrer");
   ok(/lang="de"/.test(html) && /Keine News mehr/.test(html), "news: the page is German for l=de");
+  const srcLogo = /var LOGO = '(<svg class="back-logo".*?<\/svg>)';/s.exec(readFileSync(new URL("../src/loopy.js", import.meta.url), "utf8"))[1];
+  const { LOGO: syncLogo } = await import("./logo.js");
+  ok(syncLogo === srcLogo, "news: sync/logo.js is the same picture as LOGO in src/loopy.js");
+  ok(/<main><svg class="logo" viewBox="[^"]+" role="img" aria-label="loopy">/.test(html) && !/back-logo|lbk/.test(html) && !/<script|<img|<link|http/.test(html.replace(/href="[^"]*"|action="[^"]*"/g, "")), "news: the page shows the loopy logo inline (own ids, no outside file, no script)");
+  ok((await (await bye("GET", link.search.replace(/t=[^&]+/, "t=" + "A".repeat(43)))).text()).includes('class="logo"'), "news: the error page has the logo too");
   ok((await (await bye("GET", link.search.replace("l=de", "l=en"))).text()).includes("Stop the news"), "news: the page is English for l=en");
   // a bad token, a changed email: 400, nothing changes
   const badT = link.search.replace(/t=[^&]+/, "t=" + "A".repeat(43));

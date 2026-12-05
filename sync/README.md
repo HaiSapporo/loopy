@@ -74,12 +74,12 @@ The owner can send one note to the Stay in touch list, in each person's language
 **Set it up (the repo owner, once).**
 
 1. Make a Resend account, add and check the sending domain, and make an API key.
-2. In `wrangler.toml` set `MAIL_FROM` to the sender, such as `loopy <news@your-domain>`. It is a var because a var set only in the dashboard is overwritten by the next deploy. `NEWS_HOME` (also a var) is the site address the unsubscribe page's buttons go back to, now `https://loopykids.de/`; empty means the first address in `HOMES`.
+2. In `wrangler.toml` set `MAIL_FROM` to the sender, such as `loopy <news@your-domain>`. It is a var because a var set only in the dashboard is overwritten by the next deploy. `NEWS_HOME` (also a var) is the site address the unsubscribe page's buttons go back to, now `https://loopykids.de/`; empty means the first address in `HOMES`. It is also where the unsubscribe link in every mail points, so the link shows the site's address and not the Worker's. That needs a Worker route `loopykids.de/g/bye*` on the Worker `loopy-sync` (Cloudflare dashboard, Workers & Routes). Without the route the link does not work. With `NEWS_HOME` empty the link stays on the Worker's own address.
 3. In the Cloudflare dashboard add these Worker secrets (never in the repo or a chat): `RESEND_API_KEY`, `MAIL_KEY` (signs the unsubscribe links, 32 characters or more, `openssl rand -base64 32`), `SEND_KEY` (your key for `/g/send`, 32 characters or more) and `MAIL_TEST` (your own address, for the test send).
 4. In GitHub add the repository secret `NEWS_SEND_KEY`, the same value as `SEND_KEY`.
 5. Merge. The deploy job runs `news.sql` (tables `news` and `quiet`) before it deploys.
 
-Changing `MAIL_KEY` makes every old unsubscribe link fail, so keep it. `MAIL_FROM` must be a mailbox you read: the mails carry no Reply-To, so a reply goes to the sender address.
+Changing `MAIL_KEY` makes every old unsubscribe link fail, so keep it. So does removing the route `loopykids.de/g/bye*`, or moving loopykids.de off Cloudflare: keep the route as long as old mails may be opened. `MAIL_FROM` must be a mailbox you read: the mails carry no Reply-To, so a reply goes to the sender address.
 
 **Send a note.** Notes go out only for a new game, not for every change: the note starts with a `game:` line (a game folder that exists), and the tool refuses it otherwise. The note text is up to 5000 characters. On the day of a test send, use `max` 98: the test mails count toward the day's 100. Write `docs/news/<id>.md` (`docs/news/README.md` says how). Actions tab, **Send news**, **Run workflow**: first `dry` (counts), then `test` (one English and one German mail to you), then `send`. A run sends at most `max` mails (up to 100); on the free plan run it once a day until it says it is finished. The job log holds counts only.
 
