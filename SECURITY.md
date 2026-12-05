@@ -38,7 +38,7 @@ We aim to reply within 7 days. We will tell you when it is fixed, and thank you 
 
 ## Known limits
 
-- GitHub Pages cannot send HTTP headers, so the policy lives in a `<meta>` tag. That covers everything except `frame-ancestors`, so another site could show Loopy inside a frame. Google's sign-in page cannot be framed, and a framed loopy page gets its own storage, so a frame cannot read the sign-in or the saved email.
+- GitHub Pages cannot send HTTP headers, so the policy lives in a `<meta>` tag. That covers everything except `frame-ancestors`, so another site could show Loopy inside a frame on the GitHub address. On loopykids.de (Cloudflare Pages) `tools/cloudflare/_headers` sends `frame-ancestors 'self'`, `X-Content-Type-Options`, a Referrer-Policy, a Permissions-Policy and HSTS. Google's sign-in page cannot be framed, and a framed loopy page gets its own storage, so a frame cannot read the sign-in or the saved email.
 - Each game's code sits inside its own page. That is why the policy allows it by fingerprint rather than by file.
 
 ## Supported versions

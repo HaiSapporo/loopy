@@ -20,6 +20,7 @@ accessibility problem in dark or light colors.
 
 The GitHub check builds the guide on every pull request. The Pages workflow builds it again on `main`
 and puts it at `/loopy/guide/`, with the games as they are. Nothing in this folder changes the games.
+On loopykids.de (Cloudflare Pages) the same build is served at `/guide/`: the Pages workflow rewrites a copy with `tools/guide_root.py`. So always write guide links and picture paths as `/loopy/...`; never type `/guide/...` yourself.
 
 ## Where things are
 
