@@ -791,6 +791,8 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(all.every(x => x.text.includes(x.headers["List-Unsubscribe"].slice(1, -1))), "news: the same link is in the text");
   n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "" });
   ok(n.j.preview.en.text.includes("https://sync.test/g/bye?m="), "news: without NEWS_HOME the unsubscribe link stays on the Worker's own address");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "http://loopykids.de/" });
+  ok(n.j.preview.en.text.includes("https://sync.test/g/bye?m="), "news: a NEWS_HOME that is not https never sets the unsubscribe link address");
   ok(calls.every(c => c.headers["Idempotency-Key"].length <= 256) && new Set(calls.map(c => c.headers["Idempotency-Key"])).size === calls.length && /^loopy-spring-2027-1-0$/.test(firstKey), "news: each page has its own idempotency key (" + firstKey + ")");
   ok(ndb.news.get("spring-2027").sent === 4 && ndb.news.get("spring-2027").done, "news: the log row holds counts and a finish time");
   ok(!/@/.test(JSON.stringify([...ndb.news.values()])), "news: the log row holds no address");

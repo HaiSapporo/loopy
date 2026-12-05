@@ -87,7 +87,7 @@ const PLAY = { en: "Play it here:", de: "Hier spielen:" };
 const play = (l, home, game) => (home ? "\n\n" + PLAY[l] + " " + home.replace(/\/?$/, "/") + game + "/" : "");
 const footer = (l, link, kind) => "\n\n--\n" + WORDS[l][kind === "acc" ? "acc" : "typed"] + "\n" + WORDS[l].out + " " + link + "\n";
 // The unsubscribe link is on the site's own address when NEWS_HOME is set (a Worker route on its /g/bye), else on the Worker's.
-const byeBase = (env, url) => { try { return new URL(env.NEWS_HOME).origin; } catch (e) { return url.origin; } };
+const byeBase = (env, url) => { try { const u = new URL(env.NEWS_HOME); if (u.protocol === "https:") return u.origin; } catch (e) {} return url.origin; };
 const byeLink = (origin, m, t, l) => origin + "/g/bye?m=" + encodeURIComponent(m) + "&t=" + t + "&l=" + l;
 
 function mail(env, note, m, l, link, prefix, kind) {

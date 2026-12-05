@@ -20,7 +20,7 @@ Der Text der Mail, auf Deutsch.
 
 - The first line of each part is `Subject:`. One line, up to 200 characters.
 - Write plain text. Mail apps show the web address of a link as it is.
-- Do not write the link to the game, and do not write the unsubscribe link. Every mail gets "Play it here:" ("Hier spielen:") with the game's page on loopykids.de, built from the `game:` line, and its own unsubscribe link at the bottom (also on loopykids.de, with the loopy logo on its page), in the person's language. So the text can just say what is new.
+- Do not write the link to the game, and do not write the unsubscribe link. Every mail gets "Play it here:" ("Hier spielen:") with the game's page on loopykids.de, built from the `game:` line, and its own unsubscribe link at the bottom, in the person's language. That link is also on loopykids.de, and its page shows the loopy logo. So the text can just say what is new.
 - This folder is public. Never put an email address here.
 
 ## Send it
