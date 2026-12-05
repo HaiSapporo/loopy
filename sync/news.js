@@ -35,6 +35,7 @@
 // Workers logs stay off (wrangler.toml): the unsubscribe link carries the email.
 
 const ID = /^[0-9a-z-]{1,40}$/;
+const GAME = /^[a-z0-9-]{1,40}\/[a-z0-9-]{1,40}$/;   // the new game's folder, <subject>/<game>
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const MAX_BODY = 64 * 1024;
@@ -80,6 +81,9 @@ const WORDS = {
   en: { typed: "You get this because you saved this email under Grown-ups in loopy's Settings.", acc: "You get this because you signed in to loopy with Google.", out: "Not you, or no more news? Unsubscribe here:" },
   de: { typed: "Du bekommst das, weil du diese E-Mail unter Für Erwachsene in den Einstellungen von loopy gespeichert hast.", acc: "Du bekommst das, weil du dich bei loopy mit Google angemeldet hast.", out: "Nicht du, oder keine News mehr? Hier abmelden:" }
 };
+// The line that links the new game, above the footer: the site's own address plus the game's folder.
+const PLAY = { en: "Play it here:", de: "Hier spielen:" };
+const play = (l, home, game) => (home ? "\n\n" + PLAY[l] + " " + home.replace(/\/?$/, "/") + game + "/" : "");
 const footer = (l, link, kind) => "\n\n--\n" + WORDS[l][kind === "acc" ? "acc" : "typed"] + "\n" + WORDS[l].out + " " + link + "\n";
 const byeLink = (origin, m, t, l) => origin + "/g/bye?m=" + encodeURIComponent(m) + "&t=" + t + "&l=" + l;
 
@@ -141,6 +145,8 @@ function shape(body) {
   if (!body || typeof body !== "object") return null;
   const mode = body.mode === "send" || body.mode === "test" ? body.mode : "dry";
   if (typeof body.id !== "string" || !ID.test(body.id)) return null;
+  // News is for a new game only: the note names its folder, and every mail links it.
+  if (typeof body.game !== "string" || !GAME.test(body.game)) return null;
   const note = {};
   for (const l of ["en", "de"]) {
     const n = body[l];
@@ -154,7 +160,7 @@ function shape(body) {
     if (!Number.isInteger(body.max) || body.max < 1 || body.max > 100) return null;
     max = body.max;
   }
-  return { id: body.id, mode, note, max };
+  return { id: body.id, game: body.game, mode, note, max };
 }
 
 const NEED = { dry: ["SEND_KEY"], test: ["MAIL_KEY", "MAIL_TEST", "RESEND_API_KEY", "MAIL_FROM", "SEND_KEY"], send: ["MAIL_KEY", "RESEND_API_KEY", "MAIL_FROM", "SEND_KEY"] };
@@ -182,6 +188,9 @@ export async function news(req, url, env, head, send) {
   try { body = JSON.parse(raw); } catch (e) { return send(400); }
   const s = shape(body);
   if (!s) return send(400);
+  // The link joins the text here, so the preview, the test and the real mail, and the "same text" check, all see it.
+  const home = siteHome(env);
+  for (const l of ["en", "de"]) s.note[l].text += play(l, home, s.game);
   const missing = NEED[s.mode].filter(n => !have(env, n));
   if (!env.GROWNUPS) missing.push("GROWNUPS");
   if (missing.length) return send(503, { ready: false, missing });
@@ -295,11 +304,12 @@ async function pageHeaders(head) {
     "Content-Security-Policy": "default-src 'none'; style-src 'sha256-" + styleHash + "'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"
   };
 }
+// The site's own address (NEWS_HOME, wrangler.toml); without it the first address in HOMES.
+const siteHome = env => String(env.NEWS_HOME || "").trim() || String(env.HOMES || "").split(",").map(x => x.trim()).filter(Boolean)[0];
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 async function html(env, head, status, l, kind, action) {
   const w = PAGES[l], [h1, p, b] = w[kind];
-  // The site's own address (NEWS_HOME, wrangler.toml); without it the first address in HOMES.
-  const home = String(env.NEWS_HOME || "").trim() || String(env.HOMES || "").split(",").map(x => x.trim()).filter(Boolean)[0];
+  const home = siteHome(env);
   const helpHref = home && kind === "bad" ? home.replace(/\/?$/, "/") + "help/" : "";
   const body = helpHref ? '<a class="b" href="' + esc(helpHref) + '">' + esc(w.help) + "</a>" : action ? '<form method="post" action="' + esc(action) + '"><button type="submit">' + esc(b) + "</button></form>"
     : home ? '<a class="b" href="' + esc(home) + '">' + esc(w.home) + "</a>" : "";

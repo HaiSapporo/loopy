@@ -692,7 +692,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   const ndb = fakeD1();
   const base = { DB: ndb, GROWNUPS: ndb, ORIGINS: ORIGIN, HOMES: "https://amalrajvinoth.github.io/loopy/", NEWS_HOME: "https://loopykids.de/", MAIL_RETRY_MS: 1 };
   const full = { ...base, SEND_KEY: SEND, MAIL_KEY: MKEY, RESEND_API_KEY: "re_test", MAIL_FROM: "loopy <news@mail.example>", MAIL_TEST: "owner@example.com" };
-  const NOTE = { id: "spring-2027", mode: "dry", en: { subject: "New games", text: "Two new games are here." }, de: { subject: "Neue Spiele", text: "Zwei neue Spiele sind da." }, max: 100 };
+  const NOTE = { id: "spring-2027", game: "math/plus-minus", mode: "dry", en: { subject: "New games", text: "Two new games are here." }, de: { subject: "Neue Spiele", text: "Zwei neue Spiele sind da." }, max: 100 };
   const nc = async (path, body, e = full, key = SEND, method = "POST", raw) => {
     const res = await worker.fetch(new Request(HOST + path, { method, body: raw !== undefined ? raw : body === undefined ? undefined : JSON.stringify(body),
       headers: { "Content-Type": "application/json", ...(key ? { Authorization: "Bearer " + key } : {}) } }), e);
@@ -740,6 +740,16 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok((await nc("/g/send", undefined, full, SEND, "POST", "{not json")).n === 400, "news: a body that is not JSON is 400");
   ok((await nc("/g/send", { ...NOTE, en: { subject: "s", text: "t".repeat(70000) } })).n === 413, "news: a body over 64 KB is 413");
   ok(calls.length === 0, "news: nothing above reached the mail service");
+  // The game link
+  ok((await nc("/g/send", { ...NOTE, game: undefined })).n === 400 && (await nc("/g/send", { ...NOTE, game: "../x" })).n === 400 && (await nc("/g/send", { ...NOTE, game: "math" })).n === 400
+    && (await nc("/g/send", { ...NOTE, game: "Math/Plus Minus" })).n === 400, "news: a note without a game folder, or with a bad one, is 400");
+  n = await nc("/g/send", NOTE);
+  ok(n.n === 200 && /\n\nPlay it here: https:\/\/loopykids\.de\/math\/plus-minus\/\n\n--\n/.test(n.j.preview.en.text) && /\n\nHier spielen: https:\/\/loopykids\.de\/math\/plus-minus\/\n\n--\n/.test(n.j.preview.de.text),
+    "news: every mail links the new game on the site, above the footer, in both languages");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "https://loopykids.de" });
+  ok(/Play it here: https:\/\/loopykids\.de\/math\/plus-minus\/\n/.test(n.j.preview.en.text), "news: the link has one slash whether NEWS_HOME ends with one or not");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "" });
+  ok(/Play it here: https:\/\/amalrajvinoth\.github\.io\/loopy\/math\/plus-minus\/\n/.test(n.j.preview.en.text), "news: without NEWS_HOME the link uses the first address in HOMES");
 
   // Dry run
   reset();
@@ -967,6 +977,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(await t({ file: "docs/news/no-game.md", mode: "send" }) === 1 && calls.length === before && ndb.news.size === 0, "tool: a refused note calls no server");
   ok(await t({}) === 0 && /Dry run for the game math\/plus-minus: 2 English, 1 German, 3 in all/.test(out.join()) && sends().length === 0, "tool: a dry run prints counts and sends nothing (" + out.join(" | ") + ")");
   ok(await t({ mode: "test" }) === 0 && /Test sent for the game math\/plus-minus: 2/.test(out.join()) && sends().length === 2, "tool: a test send");
+  ok(sends().every(x => /Play it here: https:\/\/loopykids\.de\/math\/plus-minus\/|Hier spielen: https:\/\/loopykids\.de\/math\/plus-minus\//.test(x.text)), "tool: the mails it sends carry the game link from the note's game line");
   calls.length = 0;
   ok(await t({ mode: "send", max: 2 }) === 0 && sends().length === 2 && /Stopped after 2/.test(out.join()) && !ndb.news.get("tool-note").done, "tool: a send stops at max");
   ok(await t({ mode: "send", max: 100 }) === 0 && /Finished\. 3 sent, 0 failed, of 3 planned/.test(out.join()) && sends().length === 3 && ndb.news.get("tool-note").done, "tool: the next run carries on and finishes, every address mailed once (" + out.join(" | ") + ")");

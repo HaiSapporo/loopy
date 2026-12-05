@@ -66,7 +66,7 @@ export async function run({ file, mode = "dry", max = 100, key, host, read = f =
   const base = "https://" + (host || syncHost(read("src/loopy.js")));
   const call = async left => {
     const res = await fetchFn(base + "/g/send", { method: "POST", headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ id: f[1], mode, en: note.en, de: note.de, max: left }) });
+      body: JSON.stringify({ id: f[1], game: note.game, mode, en: note.en, de: note.de, max: left }) });
     let j = null;
     try { j = await res.json(); } catch (e) { /* no body */ }
     return { n: res.status, j: j || {} };
