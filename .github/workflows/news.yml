@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       file:
-        description: "The note, like docs/news/spring-2027.md"
+        description: "The note file on main, like docs/news/chess-puzzles.md (not just the name: the whole path)"
         required: true
         type: string
       mode:

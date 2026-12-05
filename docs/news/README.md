@@ -25,7 +25,7 @@ Der Text der Mail, auf Deutsch.
 
 ## Send it
 
-Actions tab, **Send news**, **Run workflow**. Pick the file, then:
+Actions tab, **Send news**, **Run workflow**. Type the whole path of the file, like `docs/news/chess-puzzles.md` (the form's example is only a hint; a file that is not on main is refused), then:
 
 1. `dry` (the default): counts who would get it. Nothing is sent.
 2. `test`: sends one English and one German mail to the owner's own address only. Check both, and tap the unsubscribe link in one (it only asks; it deletes nothing until you tap **Stop the news**).
