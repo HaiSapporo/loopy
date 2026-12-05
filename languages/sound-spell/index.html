@@ -274,7 +274,7 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
   <main class="play fit">
     <div class="problem-card" id="card">
       <div class="pic" id="pic" aria-hidden="true"></div>
-      <div class="word" id="word" aria-live="polite"></div>
+      <div class="word" id="word" role="group" aria-live="polite"></div>
       <button type="button" class="speak" id="speak"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9H3zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg><span data-t="ssHear">Hear the word</span></button>
       <p class="feedback" id="feedback"><span class="hint" id="prompt"></span></p>
     </div>
