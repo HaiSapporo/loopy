@@ -85,6 +85,9 @@ const WORDS = {
 const PLAY = { en: "Play it here:", de: "Hier spielen:" };
 const play = (l, home, game) => (home ? "\n\n" + PLAY[l] + " " + home.replace(/\/?$/, "/") + game + "/" : "");
 const footer = (l, link, kind) => "\n\n--\n" + WORDS[l][kind === "acc" ? "acc" : "typed"] + "\n" + WORDS[l].out + " " + link + "\n";
+// Where the unsubscribe link points: NEWS_BYE (wrangler.toml: the site's own address, which routes /g/* to this Worker),
+// or else the address this request came in on.
+const byeOrigin = (env, url) => String(env.NEWS_BYE || "").trim().replace(/\/+$/, "") || url.origin;
 const byeLink = (origin, m, t, l) => origin + "/g/bye?m=" + encodeURIComponent(m) + "&t=" + t + "&l=" + l;
 
 function mail(env, note, m, l, link, prefix, kind) {
@@ -204,7 +207,7 @@ export async function news(req, url, env, head, send) {
 async function dry(url, env, send, s) {
   const n = await counts(env.GROWNUPS);
   const preview = {};
-  for (const l of ["en", "de"]) preview[l] = { subject: s.note[l].subject, text: s.note[l].text + footer(l, byeLink(url.origin, "name@example.org", "x".repeat(43), l)) };
+  for (const l of ["en", "de"]) preview[l] = { subject: s.note[l].subject, text: s.note[l].text + footer(l, byeLink(byeOrigin(env, url), "name@example.org", "x".repeat(43), l)) };
   return send(200, { en: n.en, de: n.de, total: n.en + n.de, preview });
 }
 
@@ -212,7 +215,7 @@ async function test(url, env, send, s) {
   const key = await hmacKey(env);
   const m = String(env.MAIL_TEST).trim().toLowerCase();
   const list = [];
-  for (const l of ["en", "de"]) list.push(mail(env, s.note, m, l, byeLink(url.origin, m, await token(key, m), l), "[test] ", "typed"));
+  for (const l of ["en", "de"]) list.push(mail(env, s.note, m, l, byeLink(byeOrigin(env, url), m, await token(key, m), l), "[test] ", "typed"));
   const r = await deliver(env, list, "loopy-test-" + s.id + "-" + Date.now());
   if (r.stop === "quota") return send(429, { why: "quota" });
   if (r.stop || r.failed) return send(502, { why: "mail", status: r.status || 422 });
@@ -257,7 +260,7 @@ async function live(url, env, send, s) {
   if (list.length) {
     const key = await hmacKey(env);
     const mails = [];
-    for (const x of list) { const l = lang(x.l); mails.push(mail(env, s.note, x.m, l, byeLink(url.origin, x.m, await token(key, x.m), l), "", row.p === 2 ? "acc" : "typed")); }
+    for (const x of list) { const l = lang(x.l); mails.push(mail(env, s.note, x.m, l, byeLink(byeOrigin(env, url), x.m, await token(key, x.m), l), "", row.p === 2 ? "acc" : "typed")); }
     out = await deliver(env, mails, "loopy-" + s.id + "-" + row.p + "-" + row.r);
     if (out.stop) {
       // A stop after part of a split page: that part is settled, the cursor moves to the last mail handled and the
@@ -276,9 +279,13 @@ async function sha256hex(text) { return [...await digest(text)].map(b => b.toStr
 
 // ---- unsubscribe ----
 
+// The loopy logo, the same drawing as Loopy.logo() in src/loopy.js (sync/test.mjs fails if the two differ). It takes
+// the page's text colour, so it is white on black and black on white.
+const LOGO = '<svg class="logo" viewBox="-30 -1180 2773 1460" aria-hidden="true"><g><path fill="currentColor" transform="translate(0 0) scale(1 -1)" d="M239 -11Q143 -11 97.5 40.5Q52 92 52 196V624Q52 668 75 691Q98 714 140 714Q183 714 206.5 691Q230 668 230 624V202Q230 165 244.5 148Q259 131 282 131Q289 131 296.5 132.5Q304 134 313 135Q330 135 338.5 122Q347 109 347 69Q347 34 333 16.5Q319 -1 290 -6Q282 -7 267 -9Q252 -11 239 -11Z"/></g><g><ellipse cx="695" cy="-766" rx="110" ry="300" fill="#fff" stroke="currentColor" stroke-width="35" transform="rotate(-12 695 -512)"/><ellipse cx="695" cy="-766" rx="52" ry="220" fill="#3ddc84" transform="rotate(-12 695 -512)"/><ellipse cx="1204" cy="-766" rx="110" ry="300" fill="#fff" stroke="currentColor" stroke-width="35" transform="rotate(12 1204 -512)"/><ellipse cx="1204" cy="-766" rx="52" ry="220" fill="#3ddc84" transform="rotate(12 1204 -512)"/><clipPath id="lbk0"><path d="M460,-97 A240,240 0 1 1 837,-97 Q648,-193 460,-97Z"/></clipPath><path d="M460,-97 A240,240 0 1 1 837,-97 Q648,-193 460,-97Z" fill="#fff"/><g clip-path="url(#lbk0)"><circle cx="648" cy="-275" r="106" fill="#1d2a3f"/><circle cx="685" cy="-313" r="34" fill="#fff"/></g><path d="M460,-97 A240,240 0 1 1 837,-97 Q648,-193 460,-97Z" fill="none" stroke="currentColor" stroke-width="46" stroke-linejoin="round"/><clipPath id="lbk1"><path d="M1062,-97 A240,240 0 1 1 1439,-97 Q1250,-193 1062,-97Z"/></clipPath><path d="M1062,-97 A240,240 0 1 1 1439,-97 Q1250,-193 1062,-97Z" fill="#fff"/><g clip-path="url(#lbk1)"><circle cx="1250" cy="-275" r="106" fill="#1d2a3f"/><circle cx="1287" cy="-313" r="34" fill="#fff"/></g><path d="M1062,-97 A240,240 0 1 1 1439,-97 Q1250,-193 1062,-97Z" fill="none" stroke="currentColor" stroke-width="46" stroke-linejoin="round"/><path d="M811,-45 Q880,41 950,-11 Q1019,41 1088,-45" fill="none" stroke="currentColor" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/><rect x="876" y="-6" width="72" height="116" rx="21" fill="#fff" stroke="currentColor" stroke-width="21"/><rect x="952" y="-6" width="72" height="116" rx="21" fill="#fff" stroke="currentColor" stroke-width="21"/></g><g><path fill="currentColor" transform="translate(1552 0) scale(1 -1)" d="M140 -189Q98 -189 75 -166Q52 -143 52 -99V412Q52 455 74.5 478Q97 501 139 501Q182 501 204.5 478Q227 455 227 412V354L216 403Q230 448 274.5 475.5Q319 503 376 503Q440 503 488.5 472Q537 441 564 384Q591 327 591 246Q591 167 564 109Q537 51 488.5 20Q440 -11 376 -11Q321 -11 277 15Q233 41 218 83H230V-99Q230 -143 206.5 -166Q183 -189 140 -189ZM320 120Q347 120 367.5 133.5Q388 147 400 174.5Q412 202 412 246Q412 313 386 342.5Q360 372 320 372Q293 372 272 359Q251 346 239 318.5Q227 291 227 246Q227 180 253 150Q279 120 320 120Z"/></g><g><path fill="currentColor" transform="translate(2172 0) scale(1 -1)" d="M195 -189Q164 -189 145 -173Q126 -157 121.5 -131Q117 -105 130 -76L197 69V-3L26 388Q13 418 17.5 444Q22 470 44 485.5Q66 501 104 501Q136 501 155.5 486.5Q175 472 191 430L291 170H257L363 431Q379 472 399.5 486.5Q420 501 455 501Q485 501 503 485.5Q521 470 525 444Q529 418 516 388L289 -122Q271 -162 249.5 -175.5Q228 -189 195 -189Z"/></g></svg>';
 const STYLE = "body{font:18px/1.5 system-ui,sans-serif;margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#fff}"
   + "main{max-width:26rem;padding:1.5rem;text-align:center}h1{font-size:1.5rem;margin:0 0 .75rem}p{margin:0 0 1.25rem}"
   + "button,a.b{display:inline-block;box-sizing:border-box;font:inherit;font-weight:700;min-height:44px;padding:.6rem 1.5rem;border:0;border-radius:.75rem;background:#fff;color:#000;cursor:pointer;text-decoration:none}"
+  + ".logo{display:block;width:9rem;max-width:60%;height:auto;margin:0 auto 1.25rem}"
   + "@media (prefers-color-scheme:light){body{background:#fff;color:#000}button,a.b{background:#000;color:#fff}}";
 const PAGES = {
   en: {
@@ -314,7 +321,7 @@ async function html(env, head, status, l, kind, action) {
   const body = helpHref ? '<a class="b" href="' + esc(helpHref) + '">' + esc(w.help) + "</a>" : action ? '<form method="post" action="' + esc(action) + '"><button type="submit">' + esc(b) + "</button></form>"
     : home ? '<a class="b" href="' + esc(home) + '">' + esc(w.home) + "</a>" : "";
   const page = '<!doctype html><html lang="' + l + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-    + "<title>" + esc(h1) + " - loopy</title><style>" + STYLE + "</style></head><body><main><h1>" + esc(h1) + "</h1><p>" + esc(p) + "</p>" + body + "</main></body></html>";
+    + "<title>" + esc(h1) + " - loopy</title><style>" + STYLE + "</style></head><body><main>" + LOGO + "<h1>" + esc(h1) + "</h1><p>" + esc(p) + "</p>" + body + "</main></body></html>";
   return new Response(page, { status, headers: await pageHeaders(head) });
 }
 

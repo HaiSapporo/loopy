@@ -750,6 +750,19 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(/Play it here: https:\/\/loopykids\.de\/math\/plus-minus\/\n/.test(n.j.preview.en.text), "news: the link has one slash whether NEWS_HOME ends with one or not");
   n = await nc("/g/send", NOTE, { ...full, NEWS_HOME: "" });
   ok(/Play it here: https:\/\/amalrajvinoth\.github\.io\/loopy\/math\/plus-minus\/\n/.test(n.j.preview.en.text), "news: without NEWS_HOME the link uses the first address in HOMES");
+  // The unsubscribe link is on the site's own address when NEWS_BYE is set
+  n = await nc("/g/send", NOTE);
+  ok(/Unsubscribe here: https:\/\/sync\.test\/g\/bye\?m=/.test(n.j.preview.en.text), "news: without NEWS_BYE the unsubscribe link uses the address the request came in on");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_BYE: "https://loopykids.de" });
+  ok(/Unsubscribe here: https:\/\/loopykids\.de\/g\/bye\?m=/.test(n.j.preview.en.text) && /https:\/\/loopykids\.de\/g\/bye\?m=[^\s]*&l=de/.test(n.j.preview.de.text), "news: with NEWS_BYE the unsubscribe link is on the site's own address, in both languages");
+  n = await nc("/g/send", NOTE, { ...full, NEWS_BYE: "https://loopykids.de/" });
+  ok(/https:\/\/loopykids\.de\/g\/bye\?m=/.test(n.j.preview.en.text) && !/loopykids\.de\/\/g/.test(n.j.preview.en.text), "news: a trailing slash on NEWS_BYE gives no double slash");
+  {
+    const before = calls.length;
+    n = await nc("/g/send", { ...NOTE, mode: "test" }, { ...full, NEWS_BYE: "https://loopykids.de" });
+    const sent = calls.slice(before).flatMap(c => c.list);
+    ok(n.n === 200 && sent.length === 2 && sent.every(x => x.text.includes("https://loopykids.de/g/bye?m=") && x.headers["List-Unsubscribe"].startsWith("<https://loopykids.de/g/bye?m=")), "news: a test mail and its List-Unsubscribe header carry the site-address link");
+  }
 
   // Dry run
   reset();
@@ -816,6 +829,13 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(ndb.accounts.has("acc2") && !ndb.quiet.has("acc2") && ndb.grownups.size === 3, "news: a bad token changes nothing");
   ok(/href="https:\/\/loopykids\.de\/help\/"/.test(await (await bye("GET", badT)).text()), "news: the bad link page points to the Help page on the site's own address");
   ok(/href="https:\/\/amalrajvinoth\.github\.io\/loopy\/help\/"/.test(await (await bye("GET", badT, { ...full, NEWS_HOME: "" })).text()), "news: without NEWS_HOME the Help page is the first address in HOMES");
+  // The unsubscribe page shows the real logo, the same drawing as the site's
+  {
+    const siteLogo = /var LOGO = '(<svg class="back-logo".*?<\/svg>)';/s.exec((await import("node:fs")).readFileSync(new URL("../src/loopy.js", import.meta.url), "utf8"));
+    const page = await (await bye("GET", badT, full)).text();
+    ok(siteLogo && page.includes(siteLogo[1].replace('class="back-logo"', 'class="logo"')), "news: the unsubscribe page shows the same loopy logo as the site");
+    ok(!/<svg[^>]*\sstyle=|\son[a-z]+=/.test(page), "news: the logo adds no style attribute or handler to the page");
+  }
   ok((await bye("POST", link.search, full, { "Content-Length": "5000" })).status === 413, "news: a big unsubscribe body is 413");
   // a good POST (the button, or a mail app's one-click): the account stays, it is remembered as quiet
   page = await bye("POST");

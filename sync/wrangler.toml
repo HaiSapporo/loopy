@@ -4,6 +4,10 @@ name = "loopy-sync"
 main = "worker.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
+# The site's own address also answers /g/* (the unsubscribe page in the news mails), so a link in a mail is on loopykids.de and
+# not on the Worker's own address. The rest of loopykids.de stays on Cloudflare Pages. Needs the deploy token to have
+# Zone permissions Workers Routes: Edit and Zone: Read, for the zone loopykids.de only (sync/README.md): without it this deploy fails and the old Worker keeps running.
+routes = [{ pattern = "loopykids.de/g/*", zone_name = "loopykids.de" }]
 
 [vars]
 # Pages that may read and write. A comma-separated list of origins: the GitHub Pages address and the site's own
@@ -30,6 +34,9 @@ HOMES = "https://amalrajvinoth.github.io/loopy/,https://loopykids.de/"
 MAIL_FROM = "loopy <news@loopykids.de>"
 # Where the unsubscribe page sends people back to (its "Back to loopy" and Help buttons). Empty means the first address in HOMES.
 NEWS_HOME = "https://loopykids.de/"
+# The address the unsubscribe link in a news mail starts with. It must be the site address that the route above answers on,
+# or the link in the mail does not open. Empty means the address the request came in on (the Worker's own).
+NEWS_BYE = "https://loopykids.de"
 
 [[d1_databases]]
 binding = "DB"
