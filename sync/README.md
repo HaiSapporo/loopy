@@ -67,6 +67,30 @@ And the counts, in **loopy-sync**:
 SELECT * FROM stats ORDER BY day DESC;
 ```
 
+## Send news to the list (issue #346)
+
+The owner can send one note to the Stay in touch list, in each person's language, through [Resend](https://resend.com) (free plan: 100 mails a day, 3,000 a month). It is off until the secrets below are set: every new route then answers `503` and nothing else changes.
+
+**Set it up (the repo owner, once).**
+
+1. Make a Resend account, add and check the sending domain, and make an API key.
+2. In `wrangler.toml` set `MAIL_FROM` to the sender, such as `loopy <news@your-domain>`. It is a var because a var set only in the dashboard is overwritten by the next deploy. `NEWS_HOME` (also a var) is the site address the unsubscribe page's buttons go back to, now `https://loopykids.de/`; empty means the first address in `HOMES`.
+3. In the Cloudflare dashboard add these Worker secrets (never in the repo or a chat): `RESEND_API_KEY`, `MAIL_KEY` (signs the unsubscribe links, 32 characters or more, `openssl rand -base64 32`), `SEND_KEY` (your key for `/g/send`, 32 characters or more) and `MAIL_TEST` (your own address, for the test send).
+4. In GitHub add the repository secret `NEWS_SEND_KEY`, the same value as `SEND_KEY`.
+5. Merge. The deploy job runs `news.sql` (tables `news` and `quiet`) before it deploys.
+
+Changing `MAIL_KEY` makes every old unsubscribe link fail, so keep it. `MAIL_FROM` must be a mailbox you read: the mails carry no Reply-To, so a reply goes to the sender address.
+
+**Send a note.** Notes go out only for a new game, not for every change: the note starts with a `game:` line (a game folder that exists), and the tool refuses it otherwise. The note text is up to 5000 characters. On the day of a test send, use `max` 98: the test mails count toward the day's 100. Write `docs/news/<id>.md` (`docs/news/README.md` says how). Actions tab, **Send news**, **Run workflow**: first `dry` (counts), then `test` (one English and one German mail to you), then `send`. A run sends at most `max` mails (up to 100); on the free plan run it once a day until it says it is finished. The job log holds counts only.
+
+**How it works.** `POST /g/send` (`news.js`) needs `Authorization: Bearer <SEND_KEY>`. A dry run counts both lists (an email in both counts once, an account that unsubscribed is left out). A real send reads the list in pages by row number, keeps its place in the `news` table, and takes a 60-second lease on the cursor before it sends a page, so two calls never work on one page. The cursor moves only after Resend has answered, in the same statement that adds the counts. A page goes to Resend as one batch (up to 100 mails) with an Idempotency-Key. The batch asks Resend for permissive validation (`x-batch-validation: permissive`, from Resend's docs, not yet tried against the live API): good mails go out and bad ones come back by index, counted as `failed`. If the service refuses a whole page anyway (422), the page is split in halves until the bad address stands alone and only it is counted as `failed`. One page uses at most 30 mail-service calls (one bad address takes 15). If several bad addresses use them up, the call answers 502 with what was settled kept, and the next call carries on. A daily or monthly quota answer (429) stops with the cursor where it was (or after the part that went out): carry on tomorrow. The same id with other text is refused, and a finished id cannot be sent again. Each mail is plain text with the person's language, a footer and a `List-Unsubscribe` header with one-click POST (RFC 8058).
+
+**The game link.** `POST /g/send` needs `game` (`<subject>/<game>`, which `tools/sync-news.mjs` takes from the note's first line). The Worker adds one line to the end of each language's text, "Play it here: <NEWS_HOME><subject>/<game>/" (German "Hier spielen: ..."), above the footer. Without `NEWS_HOME` it uses the first address in `HOMES`. The line is added before the preview, the test and the real send, and before the "same text" check, so all three show the same mail.
+
+**Unsubscribe.** The link is `GET /g/bye?m=&t=&l=`; `t` is an HMAC of the email under `MAIL_KEY`. The page shows one button and deletes nothing (mail scanners open links). The button, and a mail app's one-click, send `POST /g/bye`: it deletes the typed row and adds a signed-in account's id to `quiet`, so the account stays but gets no more notes. The page is the same whether or not the email was on the list. `Delete my account` and the nightly job clear `quiet`.
+
+**Limits.** A grown-up who is on both lists (typed and signed in) gets the note once, because the signed-in copy is skipped while the typed email is on the list. If that person removes the typed email in the short time between the two lists of one send (the typed list goes first), the signed-in copy is sent and they get the note twice. Nothing is stored per person to prevent it, on purpose: a log of who got which mail would be one more list of emails. If the Worker stops in the middle of a call, the lease runs out after 60 seconds. The next call then sends the same page again with the same Idempotency-Key, so no page is skipped. Resend keeps a key for 24 hours, so a call that is repeated after more than a day could mail that page twice. The key is made from the note, the list and the place in it, so carry on with the same `max` after a stop, or Resend refuses the page (502) until the day is over. SQLite can reuse the row number of the newest row after it was deleted, so a person who signs up in that moment can miss one send. A person on both lists (typed and signed in) gets the typed list's mail only, once, with the typed list's footer. A stop after part of a split page keeps the part that went out. The Workers logs are off (the link has the email): keep them off.
+
 ## See how many families use it
 
 Four ways, all counts only on GitHub. Nobody can see who: the server has no names, no family codes and no IP addresses.
@@ -103,6 +127,8 @@ Four ways, all counts only on GitHub. Nobody can see who: the server has no name
 | `POST /auth/keep` with `{s, f, w, c}` or `{s, c: ""}` | Keeps the family code `c` (`XXXX-XXXX-XXXX-XXXX`) of family `f` with the account, sealed under `KEEP_KEY`: `200 {k}`. `400` bad shape, `401` bad session, `403` when `w` is not the family's write key or the family is not there, `503` when `KEEP_KEY` is missing or not 32 bytes. One code per account, the last tick wins. `c: ""` deletes it (and works without `KEEP_KEY`) |
 | `POST /auth/code` with `{s}` | `200 {c, f}`: the kept code, only within 10 minutes of that session's sign-in (`403` after that). `401` bad session, `404` nothing kept (also when the family copy is gone or the row does not open: it is deleted then), `503` no `KEEP_KEY`. Never cached, never logged |
 | `POST /auth/delete` with `{s}` | `200`. Deletes the account, its identities, sessions and kept family code, and the `grownups` row with the same email. `401` bad session |
+| `POST /g/send` with the owner's key | One note to the list: dry, test or send. See **Send news to the list** |
+| `GET` and `POST /g/bye?m=&t=&l=` | The unsubscribe page and its button. See **Send news to the list** |
 | `POST /g?del=1` with `{m, k}` | Deletes that email. `200` deleted. `404` no row with this email and this key: unknown, or saved first from another device (the same answer for both, on purpose) |
 
 Requests are plain `GET` and `POST` with `text/plain`, so the browser sends them without an extra check first (no CORS preflight). Only the pages in `ORIGINS` (`wrangler.toml`) may read the answers. A copy is at most 70 KB. The server keeps a hash of the write key, never the key.
@@ -116,12 +142,15 @@ Requests are plain `GET` and `POST` with `text/plain`, so the browser sends them
 | `grownups.sql` | The table `grownups` in `loopy-grownups` (EU) |
 | `accounts.sql` | The tables `accounts`, `identities`, `sessions`, `signin_state` and `kept` in `loopy-grownups` (EU): Sign in with Google and the kept family code. Only `IF NOT EXISTS`, so the deploy job runs it every time |
 | `auth.js` | Sign in with Google: the routes under `/auth/`, the list of providers and the nightly clean-up |
+| `news.sql` | The tables `news` (one row per note sent) and `quiet` (accounts that want no more notes) in `loopy-grownups`. Only `IF NOT EXISTS`, run on every deploy |
+| `news.js` | Sending a note and the unsubscribe page: `/g/send` and `/g/bye` |
 | `grownups-link.sql` | Adds the `f` column (the linked family id) to a `grownups` table made before it existed; the deploy job runs it once when the column is missing |
 | `wrangler.toml` | Cloudflare settings. `DATABASE_ID` and `GROWNUPS_ID` are filled in by the deploy job |
 | `package.json`, `package-lock.json` | wrangler, the deploy tool, pinned to one exact version with every package it needs. The deploy job and the Monday usage job install it with `npm ci --prefix sync --ignore-scripts`; Dependabot proposes updates after a 7-day wait, and a major version waits for a person |
 | `test.mjs`, `fake-d1.mjs` | Tests with a stand-in database: `node sync/test.mjs` (CI runs it on every change) |
 | `../tools/sync-usage.mjs` | The Monday report the **Family sync usage** job posts to the **Family sync and grown-ups** issue (counts only); `../tools/sync-usage.test.mjs` tests it |
 | `../tools/sync-families.mjs` | One row per family and the Stay in touch list (signed-in grown-ups first, marked checked), for the owner's own screen |
+| `../tools/sync-news.mjs` | The owner's side of a send: reads `docs/news/<id>.md` and calls `/g/send` (run by `.github/workflows/news.yml`); tested in `test.mjs` |
 | `../tools/sync-d1.mjs` | The D1 query helper both scripts share |
 
 The browser side is `src/loopy-sync.js` and the Family sync part of ⚙ Settings in `index.html`. `tools/e2e/sync.mjs` tests both with this server and two browser profiles.
@@ -150,6 +179,7 @@ cd sync
 node_modules/.bin/wrangler d1 execute loopy-sync --local --file schema.sql
 node_modules/.bin/wrangler d1 execute loopy-grownups --local --file grownups.sql
 node_modules/.bin/wrangler d1 execute loopy-grownups --local --file accounts.sql
+node_modules/.bin/wrangler d1 execute loopy-grownups --local --file news.sql
 node_modules/.bin/wrangler d1 execute loopy-grownups --local --command "SELECT f FROM grownups LIMIT 0" > /dev/null 2>&1 \
   || node_modules/.bin/wrangler d1 execute loopy-grownups --local --file grownups-link.sql   # a local table from before the f column
 node_modules/.bin/wrangler dev --local

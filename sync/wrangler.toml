@@ -20,6 +20,16 @@ GOOGLE_CLIENT_ID = "628296594169-4ol1q8opmrfvo1jj33fji7ch5hipql19.apps.googleuse
 # Pages a sign-in may return to: a comma-separated list, each exactly as the page's address. The first one is
 # where a refused or too-busy sign-in goes. The site's own address comes second (README, "Two addresses").
 HOMES = "https://amalrajvinoth.github.io/loopy/,https://loopykids.de/"
+# Sending news to the Stay in touch list (sync/news.js). MAIL_FROM is the sender, like "loopy <news@your-domain>"
+# on a domain the mail service (Resend) has checked. It is not secret, but it must be here: a var set only in the
+# dashboard is overwritten by the next deploy. Empty means sending is off. The Worker secrets (Cloudflare dashboard,
+# never in this repo): RESEND_API_KEY (the mail service), MAIL_KEY (signs the unsubscribe links, 32 characters or more),
+# SEND_KEY (the owner's key for POST /g/send, 32 characters or more; the GitHub secret NEWS_SEND_KEY is the same value)
+# and MAIL_TEST (the owner's own address, for the test send only). A dry run needs only SEND_KEY, a test send needs all five,
+# a real send needs all but MAIL_TEST. With one that a mode needs missing, /g/send answers 503 and nothing else changes.
+MAIL_FROM = "loopy <news@loopykids.de>"
+# Where the unsubscribe page sends people back to (its "Back to loopy" and Help buttons). Empty means the first address in HOMES.
+NEWS_HOME = "https://loopykids.de/"
 
 [[d1_databases]]
 binding = "DB"

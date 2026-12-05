@@ -10,6 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 4 December 2026
 
+- **loopy can now send news to grown-ups who asked for it.** Did you leave your email under **Grown-ups** in ⚙ Settings, or sign in with Google? Then you can get a short note when there is a new game, not for every change, in your language. Every note has an unsubscribe link at the bottom. Open it, tap **Stop the news**, and you get no more notes. Your email goes only to the mail service that delivers the note. See the [privacy note](/loopy/privacy/).
 - **loopy has its own address: loopykids.de.** On the old address, a card at the top of the home page says **Take my stars along**. Tap it, and loopykids.de opens and asks "Load Mia's stars here?". Tap **Load** and your stars, badges and levels come along. The old address keeps working for now.
 
 ## 3 December 2026
