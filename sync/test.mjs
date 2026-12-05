@@ -690,7 +690,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   const { parseNote, run: runTool } = await import("../tools/sync-news.mjs");
   const SEND = "s".repeat(40), MKEY = "m".repeat(40), HOST = "https://sync.test";
   const ndb = fakeD1();
-  const base = { DB: ndb, GROWNUPS: ndb, ORIGINS: ORIGIN, HOMES: "https://amalrajvinoth.github.io/loopy/", MAIL_RETRY_MS: 1 };
+  const base = { DB: ndb, GROWNUPS: ndb, ORIGINS: ORIGIN, HOMES: "https://amalrajvinoth.github.io/loopy/", NEWS_HOME: "https://loopykids.de/", MAIL_RETRY_MS: 1 };
   const full = { ...base, SEND_KEY: SEND, MAIL_KEY: MKEY, RESEND_API_KEY: "re_test", MAIL_FROM: "loopy <news@mail.example>", MAIL_TEST: "owner@example.com" };
   const NOTE = { id: "spring-2027", mode: "dry", en: { subject: "New games", text: "Two new games are here." }, de: { subject: "Neue Spiele", text: "Zwei neue Spiele sind da." }, max: 100 };
   const nc = async (path, body, e = full, key = SEND, method = "POST", raw) => {
@@ -804,7 +804,8 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   const badT = link.search.replace(/t=[^&]+/, "t=" + "A".repeat(43));
   ok((await bye("POST", badT)).status === 400 && (await bye("GET", badT)).status === 400 && (await bye("POST", link.search.replace("c%40", "x%40"))).status === 400 && (await bye("POST", "?m=c%40example.com&t=short")).status === 400, "news: a bad token or another email is a 400 page");
   ok(ndb.accounts.has("acc2") && !ndb.quiet.has("acc2") && ndb.grownups.size === 3, "news: a bad token changes nothing");
-  ok(/href="https:\/\/amalrajvinoth\.github\.io\/loopy\/help\/"/.test(await (await bye("GET", badT)).text()), "news: the bad link page points to the Help page");
+  ok(/href="https:\/\/loopykids\.de\/help\/"/.test(await (await bye("GET", badT)).text()), "news: the bad link page points to the Help page on the site's own address");
+  ok(/href="https:\/\/amalrajvinoth\.github\.io\/loopy\/help\/"/.test(await (await bye("GET", badT, { ...full, NEWS_HOME: "" })).text()), "news: without NEWS_HOME the Help page is the first address in HOMES");
   ok((await bye("POST", link.search, full, { "Content-Length": "5000" })).status === 413, "news: a big unsubscribe body is 413");
   // a good POST (the button, or a mail app's one-click): the account stays, it is remembered as quiet
   page = await bye("POST");

@@ -74,7 +74,7 @@ The owner can send one note to the Stay in touch list, in each person's language
 **Set it up (the repo owner, once).**
 
 1. Make a Resend account, add and check the sending domain, and make an API key.
-2. In `wrangler.toml` set `MAIL_FROM` to the sender, such as `loopy <news@your-domain>`. It is a var because a var set only in the dashboard is overwritten by the next deploy.
+2. In `wrangler.toml` set `MAIL_FROM` to the sender, such as `loopy <news@your-domain>`. It is a var because a var set only in the dashboard is overwritten by the next deploy. `NEWS_HOME` (also a var) is the site address the unsubscribe page's buttons go back to, now `https://loopykids.de/`; empty means the first address in `HOMES`.
 3. In the Cloudflare dashboard add these Worker secrets (never in the repo or a chat): `RESEND_API_KEY`, `MAIL_KEY` (signs the unsubscribe links, 32 characters or more, `openssl rand -base64 32`), `SEND_KEY` (your key for `/g/send`, 32 characters or more) and `MAIL_TEST` (your own address, for the test send).
 4. In GitHub add the repository secret `NEWS_SEND_KEY`, the same value as `SEND_KEY`.
 5. Merge. The deploy job runs `news.sql` (tables `news` and `quiet`) before it deploys.

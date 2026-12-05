@@ -298,7 +298,8 @@ async function pageHeaders(head) {
 const esc = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 async function html(env, head, status, l, kind, action) {
   const w = PAGES[l], [h1, p, b] = w[kind];
-  const home = String(env.HOMES || "").split(",").map(x => x.trim()).filter(Boolean)[0];
+  // The site's own address (NEWS_HOME, wrangler.toml); without it the first address in HOMES.
+  const home = String(env.NEWS_HOME || "").trim() || String(env.HOMES || "").split(",").map(x => x.trim()).filter(Boolean)[0];
   const helpHref = home && kind === "bad" ? home.replace(/\/?$/, "/") + "help/" : "";
   const body = helpHref ? '<a class="b" href="' + esc(helpHref) + '">' + esc(w.help) + "</a>" : action ? '<form method="post" action="' + esc(action) + '"><button type="submit">' + esc(b) + "</button></form>"
     : home ? '<a class="b" href="' + esc(home) + '">' + esc(w.home) + "</a>" : "";
