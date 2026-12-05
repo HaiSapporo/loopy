@@ -59,7 +59,7 @@ export async function run({ file, mode = "dry", max = 100, key, host, read = f =
   let note;
   let text;
   try { text = read(file); } catch (e) {
-    say(e && e.code === "ENOENT" ? "There is no note file " + file + " on main. Type the name of a file that is in docs/news/, like docs/news/chess-puzzles.md." : e.message);
+    say(e && e.code === "ENOENT" ? "There is no note file " + file + ". Type the whole path of a note that is in docs/news/, like docs/news/chess-puzzles.md (in Send news it must be on main)." : e.message);
     return 1;
   }
   try { note = parseNote(text); } catch (e) { say(e.message); return 1; }
