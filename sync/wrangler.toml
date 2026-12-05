@@ -6,8 +6,9 @@ compatibility_date = "2026-10-01"
 workers_dev = true
 
 [vars]
-# Pages that may read and write. A comma-separated list of origins.
-ORIGINS = "https://amalrajvinoth.github.io"
+# Pages that may read and write. A comma-separated list of origins: the GitHub Pages address and the site's own
+# address on Cloudflare Pages (README, "Two addresses").
+ORIGINS = "https://amalrajvinoth.github.io,https://loopykids.de"
 # Sign in with Google (sync/auth.js). The client id is not secret, but it must be here: a var set only in the
 # dashboard is overwritten by the next deploy. The client secret is the
 # Worker secret GOOGLE_CLIENT_SECRET (Cloudflare dashboard, never in this repo). With either missing the button
@@ -17,8 +18,8 @@ ORIGINS = "https://amalrajvinoth.github.io"
 # and nothing is kept. Changing it makes kept codes fail to open: they are deleted and the grown-up ticks again.
 GOOGLE_CLIENT_ID = "628296594169-4ol1q8opmrfvo1jj33fji7ch5hipql19.apps.googleusercontent.com"
 # Pages a sign-in may return to: a comma-separated list, each exactly as the page's address. The first one is
-# where a refused or too-busy sign-in goes.
-HOMES = "https://amalrajvinoth.github.io/loopy/"
+# where a refused or too-busy sign-in goes. The site's own address comes second (README, "Two addresses").
+HOMES = "https://amalrajvinoth.github.io/loopy/,https://loopykids.de/"
 # Sending news to the Stay in touch list (sync/news.js). MAIL_FROM is the sender, like "loopy <news@your-domain>"
 # on a domain the mail service (Resend) has checked. It is not secret, but it must be here: a var set only in the
 # dashboard is overwritten by the next deploy. Empty means sending is off. The Worker secrets (Cloudflare dashboard,

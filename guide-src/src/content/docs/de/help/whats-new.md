@@ -11,6 +11,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 ## 4. Dezember 2026
 
 - **loopy kann jetzt Neuigkeiten an Erwachsene schicken, die das möchten.** Hast du unter **Für Erwachsene** in ⚙ Einstellungen deine E-Mail hinterlassen oder dich mit Google angemeldet? Dann bekommst du eine kurze Nachricht, wenn es ein neues Spiel gibt (nicht bei jeder Änderung), in deiner Sprache. Jede Nachricht hat unten einen Abmelde-Link. Öffne ihn, tippe auf **Keine News mehr**, und du bekommst keine Nachrichten mehr. Deine E-Mail geht nur an den Mail-Dienst, der die Nachricht zustellt. Siehe die [Datenschutzerklärung](/loopy/privacy/).
+- **loopy hat eine eigene Adresse: loopykids.de.** Auf der alten Adresse steht oben auf der Startseite eine Karte **Meine Sterne mitnehmen**. Tippe darauf, dann öffnet sich loopykids.de und fragt „Die Sterne von Mia hier laden?“. Tippe auf **Laden**, dann kommen deine Sterne, Abzeichen und Stufen mit. Die alte Adresse geht erst mal weiter.
 
 ## 3. Dezember 2026
 

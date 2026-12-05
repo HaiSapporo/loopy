@@ -36,6 +36,10 @@ In diesem Browser, in zwei Speichern. Gelöschte Browserdaten oder ein privates 
 
 Öffne auf der Startseite **Sterne auf ein anderes Gerät bringen**. Scanne den QR-Code, schick den Link oder kopiere den Code. Mehr unter [Sterne auf ein anderes Gerät bringen](/loopy/guide/de/stars/move-stars/).
 
+## loopy hat eine neue Adresse. Sind die Sterne meines Kindes sicher?
+
+Ja. loopy wohnt jetzt auch unter loopykids.de. Sterne werden pro Adresse gespeichert, darum ist die neue Adresse erst leer. Tippe auf der alten Adresse oben auf der Startseite auf **Meine Sterne mitnehmen**. Dann öffnet sich loopykids.de und fragt „Die Sterne von Mia hier laden?“. Tippe auf **Laden**. Auf der alten Adresse wird nichts weggenommen, und ein zweites Mal fügt nichts doppelt hinzu. Mit **Später** ist die Karte eine Woche weg. Die alte Adresse geht erst mal weiter. Mit Familien-Sync kannst du auch den Familien-Code auf der neuen Adresse eingeben.
+
 ## Können die Sterne auf allen unseren Geräten gleich sein?
 
 Ja, mit dem Familien-Sync. Solange kein Familien-Code gesetzt ist, zeigt die Startseite eine Zeile unter **Meine Sterne**: Tippe dort auf **Einschalten**. Der allererste Besuch bietet es auch an. Es steht auch in den ⚙ **Einstellungen** unter **Für Erwachsene**. Scanne auf dem anderen Gerät den QR-Code, oder öffne den Link aus **Link teilen**. Neue Sterne kommen dann von selbst auf jedes Gerät der Familie: die Sterne, Abzeichen, Antworten, Stufen und Spiel-Einstellungen jedes Kindes. Farben, Ton, Sprache und deine E-Mail bleiben auf jedem Gerät. Alles wird verschlossen, bevor es gesendet wird. Standardmäßig ist kein Konto mit dem Familien-Code verbunden; ein angemeldeter Erwachsener kann sich entscheiden, den Code bei seinem Konto zu speichern, dann kann der Server die Kopie öffnen. Mehr unter [Familien-Sync](/loopy/guide/de/stars/family-sync/).

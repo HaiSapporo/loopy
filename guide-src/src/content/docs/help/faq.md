@@ -36,6 +36,10 @@ In this browser, in two stores. Clearing browser data or a private window can lo
 
 Open **Move my stars to another device** on the home page. Scan the QR code, send the link, or copy the code. See [Move my stars](/loopy/guide/stars/move-stars/).
 
+## loopy has a new address. Are my child's stars safe?
+
+Yes. loopy now also lives at loopykids.de. Stars are saved per address, so the new address starts empty. On the old address, tap **Take my stars along** on the card at the top of the home page. It opens loopykids.de and asks "Load Mia's stars here?". Tap **Load**. Nothing is taken away from the old address, and doing it twice adds nothing twice. Tap **Later** to hide the card for a week. The old address keeps working for now. If Family sync is on, you can also type your family code on the new address.
+
 ## Can the stars stay the same on all our devices?
 
 Yes, with Family sync. As long as no family code is set, the home page shows a row under **My stars**: tap **Turn on** there. The very first visit offers it too. It is also in ⚙ **Settings** under **For grown-ups**. On the other device, scan the QR code, or open the link from **Share the link**. New stars then go to every family device by themselves: every child's stars, badges, answers, levels and game choices. Colors, sound, language and your email stay on each device. Everything is locked before it is sent, and there is no account. See [Family sync](/loopy/guide/stars/family-sync/).
