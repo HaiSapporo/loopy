@@ -142,6 +142,16 @@ def wrangler_origins(path):
     return out
 
 
+def added_by_cloudflare(page):
+    """What Cloudflare put into a page that the build did not (each makes the page differ from its hash in sw.js)."""
+    out = []
+    if "cloudflareinsights.com" in page or "data-cf-beacon" in page:
+        out.append("the Web Analytics beacon")
+    if "cdn-cgi/" in page:
+        out.append("a /cdn-cgi/ script (email hiding or Rocket Loader)")
+    return out
+
+
 def txt_value(answers):
     return ["".join(re.findall(r'"([^"]*)"', a)) if '"' in a else a for a in answers]
 
@@ -219,35 +229,37 @@ def check_site(site, r, repo_sw=None):
     ok = st in (301, 302, 307, 308) and loc.startswith(f"https://{host}")
     r.add(PASS if ok else FAIL, "HTTP goes to HTTPS", f"http://{host}/ answers {st}" + (f" to {loc}" if loc else "") if st else "no answer")
 
-    # www
+    # www: a visitor who types it must land on the site, and on one address only (stars and Family sync are saved per address)
     for scheme in ("https", "http"):
         st, h3, b3 = get(f"{scheme}://www.{host}/")
         loc = h3.get("location", "")
         if st in (301, 302, 307, 308) and urllib.parse.urlparse(loc).hostname == host:
             r.add(PASS, f"www ({scheme})", f"redirects to {loc}")
+        elif scheme == "http" and st in (301, 302, 307, 308) and loc.startswith("https://"):
+            r.add(PASS, "www (http) goes to HTTPS", f"redirects to {loc}")
         elif st == 200:
-            r.add(WARN, f"www ({scheme})", "serves the site itself. Stars and Family sync are saved per address, so www would be a third address that sync refuses (ORIGINS lists only the two). Redirect www to the main address.")
+            r.add(WARN, f"www ({scheme})", "serves the whole site as a third address. A child who opens it gets a separate set of stars and Family sync refuses it (ORIGINS lists two addresses). Owner click: Cloudflare, Rules, Redirect Rules, template 'Redirect from WWW to Root'.")
         else:
-            r.add(FAIL, f"www ({scheme})", f"answers {st}: {b3[:100] if st else b3}")
+            r.add(FAIL, f"www ({scheme})", f"answers {st}" if st else b3[:100])
 
-    # certificate
-    try:
-        ctx = ssl.create_default_context()
-        with socket.create_connection((host, 443), timeout=15) as s, ctx.wrap_socket(s, server_hostname=host) as t:
-            cert, ver = t.getpeercert(), t.version()
-        left = (datetime.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=datetime.timezone.utc) - datetime.datetime.now(datetime.timezone.utc)).days
-        names = [v for k, v in cert.get("subjectAltName", ()) if k == "DNS"]
-        issuer = dict(x[0] for x in cert["issuer"]).get("organizationName", "?")
-        r.add(PASS if left > 14 else FAIL, "Certificate", f"valid for the name, {left} days left, issued by {issuer}, {ver}; names {', '.join(names)}")
-        r.add(PASS if f"www.{host}" in names or f"*.{host}" in names else WARN, "Certificate covers www", ", ".join(names))
-        r.add(PASS if ver in ("TLSv1.3", "TLSv1.2") else FAIL, "TLS version", ver)
-    except Exception as e:
-        r.add(FAIL, "Certificate", f"{type(e).__name__}: {e}")
+    # certificates (the main name and www)
+    for name in (host, "www." + host):
+        try:
+            ctx = ssl.create_default_context()
+            with socket.create_connection((name, 443), timeout=15) as s, ctx.wrap_socket(s, server_hostname=name) as tls:
+                cert, ver = tls.getpeercert(), tls.version()
+            left = (datetime.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=datetime.timezone.utc) - datetime.datetime.now(datetime.timezone.utc)).days
+            names = [v for k, v in cert.get("subjectAltName", ()) if k == "DNS"]
+            issuer = dict(x[0] for x in cert["issuer"]).get("organizationName", "?")
+            r.add(PASS if left > 14 else FAIL, f"Certificate for {name}", f"valid for the name, {left} days left, issued by {issuer}; names {', '.join(names)}")
+            r.add(PASS if ver in ("TLSv1.3", "TLSv1.2") else FAIL, f"TLS version for {name}", ver)
+        except Exception as e:
+            r.add(FAIL if name == host else WARN, f"Certificate for {name}", f"{type(e).__name__}: {e}")
     r.add(INFO, "Owner click: Minimum TLS version", "Cloudflare dashboard, SSL/TLS, Edge Certificates, Minimum TLS Version: 1.2. Also 'Always Use HTTPS' on. This tool cannot read them.")
 
-    # mixed content and outside loads in a few pages
+    # mixed content, outside loads and anything Cloudflare adds to the pages (a changed page no longer matches its hash in sw.js)
     pages = ["/", "/guide/", "/guide/de/", "/math/plus-minus/", "/progress/", "/privacy/"]
-    bad = []
+    bad, added = [], []
     for p in pages:
         st, _, b = get(site + p)
         if st != 200:
@@ -256,9 +268,20 @@ def check_site(site, r, repo_sw=None):
         for m in re.finditer(r"""(?:src|href|action|poster|data-src)\s*=\s*["'](http://[^"']+)""", b):
             bad.append(f"{p} loads {m.group(1)[:80]}")
         for m in re.finditer(r"""<(?:script|img|iframe|link[^>]*rel=["']stylesheet["'])[^>]*(?:src|href)\s*=\s*["'](https://[^"']+)""", b):
-            if urllib.parse.urlparse(m.group(1)).hostname != host:
+            if urllib.parse.urlparse(m.group(1)).hostname != host and "cloudflareinsights.com" not in m.group(1):
                 bad.append(f"{p} loads {m.group(1)[:80]} from another host")
+        for what in added_by_cloudflare(b):
+            if what not in added:
+                added.append(what)
     r.add(PASS if not bad else FAIL, "No mixed content, no outside loads", f"{len(pages)} pages read" if not bad else "; ".join(bad[:6]))
+    r.add(PASS if not added else FAIL, "Cloudflare adds nothing to the pages",
+          "the pages are the files the build made" if not added else
+          "Cloudflare put " + " and ".join(added) + " into the pages. The page policy blocks it, so nothing is sent, but the page no longer matches its hash in sw.js and every visit asks for it twice. "
+          "Owner click: Cloudflare, Workers & Pages, loopy, Metrics, Web Analytics, turn off (and Analytics & Logs, Web Analytics, loopykids.de: delete the site if listed). The repo also sends Cache-Control: no-transform (tools/cloudflare/_headers), which stops the automatic add.")
+    # The newsletter's unsubscribe link points at loopykids.de/g/bye, a Worker route on this name (sync/README.md).
+    st, hb, bb = get(f"{site}/g/bye?m=x&t=x&l=en")
+    ok = st == 400 and "default-src 'none'" in hb.get("content-security-policy", "")
+    r.add(PASS if ok else FAIL, "Unsubscribe link reaches the Worker", "loopykids.de/g/bye answers from the Worker with its own strict policy" if ok else f"answers {st} from the site, not the Worker: add the route loopykids.de/g/bye* to the Worker loopy-sync (Cloudflare, Workers & Routes). Until then every unsubscribe link in a news mail is dead.")
 
     # service worker
     st, hs, bs = get(site + "/sw.js")
@@ -364,23 +387,34 @@ def check_dns(domain, r):
     mx = answers(doh(domain, "MX"), "MX")
     txt = txt_value(answers(doh(domain, "TXT"), "TXT"))
     spf = [t for t in txt if t.lower().startswith("v=spf1")]
-    r.add(INFO, "Main name: mail records", f"MX {mx or 'none'}; TXT {[t[:60] for t in txt] or 'none'}")
+    r.add(INFO, "Main name: mail records", f"MX {mx or 'none'}; TXT {[x[:60] for x in txt] or 'none'}. Mail to the main name goes through the registrar's forwarding if MX names porkbun.com: confirm that is wanted.")
     r.add(PASS if len(spf) <= 1 else FAIL, "At most one SPF record on the main name", f"{len(spf)} found" + ("" if len(spf) <= 1 else ": two SPF records make SPF fail"))
+    # A wildcard answers for any name. Ask for one nobody made up.
+    probe = "zz-loopy-check-7f3a." + domain
+    wild = {}
+    for typ in ("CNAME", "A", "TXT"):
+        vals = answers(doh(probe, typ), typ)
+        if vals:
+            wild[typ] = vals
+    if wild:
+        r.add(WARN, "Wildcard record", f"any name under {domain} answers: " + "; ".join(f"{k} {', '.join(v)}" for k, v in wild.items())
+              + ". Every made-up name (login.loopykids.de) resolves to it. A leftover from Porkbun's defaults? Owner click: Cloudflare, DNS, Records: delete the record named * if nothing needs it. Then the subdomain list below is real, and includeSubDomains for HSTS becomes safe.")
+    else:
+        r.add(PASS, "No wildcard record", "a made-up name does not resolve")
     found = {}
     for n in NAMES:
         fq = f"{n}.{domain}"
-        for t in ("CNAME", "A", "TXT", "MX"):
-            j = doh(fq, t)
-            vals = answers(j, t) if j else []
-            if vals:
-                found.setdefault(n, []).append((t, vals))
+        for typ in ("CNAME", "A", "TXT", "MX"):
+            vals = answers(doh(fq, typ), typ)
+            if vals and set(vals) != set(wild.get(typ, [])):
+                found.setdefault(n, []).append((typ, vals))
     for n, recs in sorted(found.items()):
         fq = f"{n}.{domain}"
-        for t, vals in recs:
-            shown = ", ".join(v[:70] for v in txt_value(vals)) if t == "TXT" else ", ".join(vals)
-            r.add(INFO, f"Record {fq} {t}", shown)
-        for t, vals in recs:
-            if t == "CNAME":
+        for typ, vals in recs:
+            shown = ", ".join(v[:70] for v in txt_value(vals)) if typ == "TXT" else ", ".join(vals)
+            r.add(INFO, f"Record {fq} {typ}", shown)
+        for typ, vals in recs:
+            if typ == "CNAME":
                 target = vals[0].rstrip(".")
                 j = doh(target, "A")
                 if j is not None and j.get("Status") == 3:
@@ -431,6 +465,9 @@ def self_test():
     eq(cors_rows("a", 200, "https://a", "https://a", True)[0], PASS, "cors echo")
     eq(cors_rows("a", 200, "*", "https://a", False)[0], FAIL, "cors star")
     eq(cors_rows("a", 200, None, "https://a", False)[0], PASS, "cors none")
+    eq(added_by_cloudflare("<html><body></body></html>"), [], "clean page")
+    eq(added_by_cloudflare("<script src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{}'></script>"), ["the Web Analytics beacon"], "beacon")
+    eq(len(added_by_cloudflare("<script src='/cdn-cgi/scripts/x/email-decode.min.js'></script>")), 1, "cdn-cgi")
     eq(txt_value(['"v=spf1 " "include:x ~all"']), ["v=spf1 include:x ~all"], "txt joined")
     w = wrangler_origins(ROOT / "sync" / "wrangler.toml")
     eq(sorted(w["ORIGINS"]), ["https://amalrajvinoth.github.io", "https://loopykids.de"], "wrangler origins")

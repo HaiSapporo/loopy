@@ -5,6 +5,10 @@
 # hash for each page's own small scripts. A <meta> tag cannot say frame-ancestors, so it is sent here:
 # only loopy's own pages may frame loopy (the grown-ups' practice sheet opens a game in a hidden frame
 # of its own address). Two policies on one page both have to pass, so this only ever makes it stricter.
+# Cache-Control has no-transform so that Cloudflare may not change the pages. Without it, Cloudflare's Web Analytics adds its own
+# script to every page (the 6 December 2026 scan found it). The page policy blocks that script, but the page then no longer matches its
+# hash in sw.js. max-age=600 is what GitHub Pages sends; Cloudflare Pages alone says four hours, which is long for sw.js and the pages.
+# Comment lines start in the first column: an indented line with a colon in it would be read as a header.
 /*
   Content-Security-Policy: frame-ancestors 'self'
   X-Frame-Options: SAMEORIGIN
@@ -12,6 +16,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
   Strict-Transport-Security: max-age=31536000
+  Cache-Control: public, max-age=600, must-revalidate, no-transform
 
 # The project's own pages.dev address and its preview addresses show the same pages as loopykids.de.
 # Keep search engines on the real address.

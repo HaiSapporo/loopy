@@ -34,7 +34,8 @@ We aim to reply within 7 days. We will tell you when it is fixed, and thank you 
 - **Checked saved data.** Settings and stars read from the browser are checked before use. A stars code is only accepted if it is short, well formed, and unpacks to a small size. Every value in it is checked the same way as saved data: known games, real dates, sane numbers and short texts. Anything else is dropped. Nothing in a code is ever run. Child names are plain text, at most 12 letters, and pictures come from a fixed list.
 - **Automatic checks.** Every push and pull request runs `tools/csp.py --check` and `tools/check_external.py` on GitHub. The action they use is pinned to an exact version, and Dependabot proposes updates to it.
 - **security.txt.** Security researchers can find how to reach us at `/.well-known/security.txt`, the standard place.
-- **HTTPS only.** GitHub Pages serves the site over HTTPS.
+- **HTTPS only.** GitHub Pages and Cloudflare Pages serve the site over HTTPS, and plain HTTP is sent on to HTTPS.
+- **The live site is looked at from outside every week.** The job "Site security" (`.github/workflows/site-security.yml`, `tools/site_security.py`) reads loopykids.de like a stranger: headers, HTTPS and `www`, the certificate, mixed content, that every file `sw.js` saves comes back byte for byte (so nothing is added to the pages), `security.txt`, the Worker's origin rules (only the two addresses get `Access-Control-Allow-Origin`, and a sign-in start from anywhere else is sent home) and the DNS and mail records (dangling CNAMEs, a wildcard, SPF, DKIM, DMARC, DNSSEC). It only reads and prints no personal data. What it cannot read, such as Cloudflare dashboard settings, it lists as "Owner click" lines. (Security review of loopykids.de, 6 December 2026, issue #399.)
 - **Reviewed changes.** Changes to `main` go through a pull request reviewed by the owner.
 
 ## Known limits
