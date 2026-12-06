@@ -307,12 +307,18 @@ def check_site(site, r, repo_sw=None):
         return
     cc = hs.get("cache-control", "")
     age = re.search(r"max-age=(\d+)", cc)
-    short = (not age) or int(age.group(1)) <= 3600 or "no-cache" in cc or "no-store" in cc
+    secs = int(age.group(1)) if age else None
+    nocache = "no-cache" in cc or "no-store" in cc
     # A browser fetches the service worker script past its HTTP cache whatever this says, and loopy's own helper asks for its
-    # files with cache: "reload". So 4 hours (Cloudflare Pages' default) only slows a browser that has no helper. A day or more is too long.
-    long_ = bool(age) and int(age.group(1)) > 86400
-    r.add(FAIL if long_ else PASS if short else WARN, "sw.js is not cached for long",
-          f"Cache-Control: {cc or '(none)'}" + ("" if short else " (Cloudflare Pages' default; harmless for devices with the offline helper)"))
+    # files with cache: "reload". So Cloudflare Pages' default of 4 hours (14400) only slows a browser that has no helper: a warning.
+    # An hour or less, or no-cache or no-store, passes. Any other value, and a day or more always, fails.
+    if nocache or secs is None or secs <= 3600:
+        level, note = PASS, ""
+    elif secs == 14400:
+        level, note = WARN, " (Cloudflare Pages' own default, added to ours; harmless for devices with the offline helper)"
+    else:
+        level, note = FAIL, " (long enough to hold an old sw.js)" if secs >= 86400 else " (not what Cloudflare Pages or loopy sets)"
+    r.add(level, "sw.js is not cached for long", f"Cache-Control: {cc or '(none)'}{note}")
     r.add(PASS if "javascript" in hs.get("content-type", "") else FAIL, "sw.js content type", hs.get("content-type", "missing"))
     r.add(PASS if "service-worker-allowed" not in hs else WARN, "sw.js scope", "no Service-Worker-Allowed header: its scope is its own folder, the site root" if "service-worker-allowed" not in hs else "Service-Worker-Allowed: " + hs["service-worker-allowed"])
     if repo_sw is not None:
