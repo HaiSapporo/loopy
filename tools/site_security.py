@@ -119,7 +119,7 @@ def security_txt(text, url, now=None, repo_text=None):
     else:
         rows.append((INFO, "security.txt Canonical", "none (optional; the same file is also served on the github.io address)"))
     if repo_text is not None:
-        rows.append((PASS if repo_text == text else WARN, "security.txt is the repo's file", "same bytes" if repo_text == text else "differs from .well-known/security.txt in the repo (an older deploy?)"))
+        rows.append((PASS if repo_text == text else INFO, "security.txt is the repo's file", "same bytes" if repo_text == text else "differs from .well-known/security.txt in this checkout (normal while a change is not deployed yet)"))
     return rows
 
 
@@ -157,6 +157,10 @@ def txt_value(answers):
 
 
 # ---------- the network ----------
+
+# The script Cloudflare's Web Analytics adds in front of </body>.
+BEACON = re.compile(rb"<script[^>]*cloudflareinsights[^>]*>\s*</script>")
+
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *a, **k):
@@ -305,12 +309,24 @@ def check_site(site, r, repo_sw=None):
         f, want = item
         st, data = get_bytes(site + "/" + f)
         got = hashlib.sha256(data).hexdigest()[:10] if st == 200 else f"status {st}"
+        if got != want and st == 200:
+            # Is the Web Analytics script the only difference? Take it out and look again.
+            clean = BEACON.sub(b"", data)
+            if clean != data and hashlib.sha256(clean).hexdigest()[:10] == want:
+                return f, want, "beacon"
         return f, want, got
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
-        wrong = [(f, w, g) for f, w, g in ex.map(one, files.items()) if w != g]
-    r.add(PASS if not wrong else FAIL, "Every file sw.js saves is served byte for byte",
-          f"{len(files)} files checked against the hash in sw.js (what Cloudflare sends is what the build made)" if not wrong else
-          f"{len(wrong)} differ, e.g. " + ", ".join(f"{f} (want {w}, got {g})" for f, w, g in wrong[:4]))
+        results = list(ex.map(one, files.items()))
+    wrong = [(f, w, g) for f, w, g in results if w != g]
+    beacon = [f for f, w, g in wrong if g == "beacon"]
+    other = [(f, w, g) for f, w, g in wrong if g != "beacon"]
+    if wrong:
+        why = f"{len(beacon)} pages match once the Cloudflare Web Analytics script is taken out" if beacon else ""
+        if other:
+            why += ("; " if why else "") + f"{len(other)} differ for another reason, e.g. " + ", ".join(f"{f} (want {w}, got {g})" for f, w, g in other[:4])
+        r.add(FAIL, "Every file sw.js saves is served byte for byte", f"{len(wrong)} of {len(files)} differ: {why}")
+    else:
+        r.add(PASS, "Every file sw.js saves is served byte for byte", f"{len(files)} files checked against the hash in sw.js (what Cloudflare sends is what the build made)")
 
 
 def check_security_txt(site, r):
@@ -336,7 +352,7 @@ def check_pages_dev(host, r):
     r.add(INFO, "Owner click: preview addresses", "Previews (<id>.<project>.pages.dev) are public by default. Cloudflare dashboard, Workers & Pages, loopy, Settings, General, 'Enable Cloudflare Access' under Preview access, if you want them private. They get the same _headers and are refused by the sync Worker (CORS), so they are not a way round the checks.")
 
 
-def check_worker(worker, r):
+def check_worker(worker, r, pages_dev=None):
     cfg = wrangler_origins(ROOT / "sync" / "wrangler.toml")
     origins, homes = cfg["ORIGINS"], cfg["HOMES"]
     expected = {"https://amalrajvinoth.github.io", "https://loopykids.de"}
@@ -352,6 +368,8 @@ def check_worker(worker, r):
         r.add(lv, n, d)
     nope = ["https://evil.example", "https://loopykids.de.evil.example", "https://evilloopykids.de", "http://loopykids.de", "https://www.loopykids.de",
             "https://amalrajvinoth.github.io.evil.example", "https://other.github.io", "null"]
+    if pages_dev:   # the project's own pages.dev address shows the same pages but is not one of the two addresses
+        nope += [f"https://{pages_dev}", f"https://preview.{pages_dev}"]
     for o in nope:
         st, h, _ = get(worker + "/stats", headers={"Origin": o})
         lv, n, d = cors_rows(o, st, h.get("access-control-allow-origin"), o, False)
@@ -501,7 +519,7 @@ def main(argv):
         reports.append((f"The pages.dev address: {a.pages_dev}", r))
     if a.worker:
         r = Report()
-        check_worker(a.worker, r)
+        check_worker(a.worker, r, a.pages_dev)
         reports.append((f"Family sync Worker: {a.worker}", r))
     if not a.no_dns:
         r = Report()
