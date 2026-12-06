@@ -87,6 +87,12 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Cause: a new kind of path in the guide that the script does not know (a path not starting with `/loopy/`, a path inside a script built from pieces), or a link to a file the games do not ship.
 - Fix: write guide links as `/loopy/...` (never `/guide/...`). Change the rewrite in `tools/guide_root.py`, add the case to `tools/guide_root_test.py`. To try it by hand: copy the site folder the workflow builds, run `python3 tools/guide_root.py <copy>`, serve the copy at its root. (5 Dec 2026)
 
+## Site security job is red
+- Looks like: the weekly "Site security" job (or the same job on a pull request) fails, or its Summary has a FAIL line.
+- Why: the cloud cannot reach loopykids.de, so `tools/site_security.py` looks at it from a GitHub runner: headers, HTTPS and www, certificate, mixed content, every file `sw.js` saves, `security.txt`, the Worker's origin rules, DNS and mail records. Read the Summary: each line says what was seen. WARN lines and "Owner click" lines are for the owner (Cloudflare dashboard settings the job cannot read).
+- Cause: a header that went missing (`tools/cloudflare/_headers` not copied), a Cloudflare setting changed (Rocket Loader or minify rewriting a file shows as "differs"), a DNS record added by hand, or a rule in the tool that no longer fits the site.
+- Fix: fix the site or the record, not the rule. Change a rule in `tools/site_security.py` only when the site is meant to be different, and add the case to `--self-test`. (6 Dec 2026)
+
 ## All checks fails, or a long check did not run
 - Looks like: CI "All checks" lists a job as failure or cancelled; or a page change passed without the accessibility, play or guide jobs running.
 - How CI runs them: on a pull request `tools/ci_changes.py` picks the tests and the pages. A change to one game runs the browser tests on that game (and on pages that load its files) only, through `PAGES`. A shared file (`src/`, `loopy.js`, `loopy.css`, fonts, `checks.yml`, the test browsers, a file it does not know) runs every test on every page, in two halves at once (`SHARD=1/2`, `SHARD=2/2`), each in Chromium and in WebKit. Docs, `.claude/` and `plugins/` run none.
