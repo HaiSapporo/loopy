@@ -159,7 +159,7 @@ def txt_value(answers):
 # ---------- the network ----------
 
 # The script Cloudflare's Web Analytics adds in front of </body>.
-BEACON = re.compile(rb"<script[^>]*cloudflareinsights[^>]*>\s*</script>")
+BEACON = re.compile(rb"<script[^>]*cloudflareinsights[^>]*></script>\n?")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -222,7 +222,7 @@ def first_difference(site, f):
         return f"{f}: cannot compare"
     mine = local.read_bytes()
     i = next((k for k, (a, b) in enumerate(zip(mine, data)) if a != b), min(len(mine), len(data)))
-    show = lambda b: b[max(0, i - 40):i + 560].decode("utf-8", "replace").replace("\n", " ")
+    show = lambda b: b[max(0, i - 40):i + 200].decode("utf-8", "replace").replace("\n", " ")
     return f"first difference in {f} at byte {i} (this checkout has {len(mine)} bytes, the site {len(data)}): site says [{show(data)}], checkout says [{show(mine)}]"
 
 
@@ -496,6 +496,9 @@ def self_test():
     eq(cors_rows("a", 200, "https://a", "https://a", True)[0], PASS, "cors echo")
     eq(cors_rows("a", 200, "*", "https://a", False)[0], FAIL, "cors star")
     eq(cors_rows("a", 200, None, "https://a", False)[0], PASS, "cors none")
+    page = b"<script>a</script>\n</body>\n"
+    injected = b"<script>a</script>\n<script type=\"module\" src=\"https://static.cloudflareinsights.com/beacon.min.js/v1\" data-cf-beacon='{\"r\":1}' crossorigin=\"anonymous\"></script>\n</body>\n"
+    eq(BEACON.sub(b"", injected), page, "beacon taken out")
     eq(added_by_cloudflare("<html><body></body></html>"), [], "clean page")
     eq(added_by_cloudflare("<script src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{}'></script>"), ["the Web Analytics beacon"], "beacon")
     eq(len(added_by_cloudflare("<script src='/cdn-cgi/scripts/x/email-decode.min.js'></script>")), 1, "cdn-cgi")
