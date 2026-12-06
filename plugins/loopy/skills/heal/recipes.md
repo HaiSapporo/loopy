@@ -87,6 +87,11 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Cause: a new kind of path in the guide that the script does not know (a path not starting with `/loopy/`, a path inside a script built from pieces), or a link to a file the games do not ship.
 - Fix: write guide links as `/loopy/...` (never `/guide/...`). Change the rewrite in `tools/guide_root.py`, add the case to `tools/guide_root_test.py`. To try it by hand: copy the site folder the workflow builds, run `python3 tools/guide_root.py <copy>`, serve the copy at its root. (5 Dec 2026)
 
+## Front door check fails
+- Looks like: `tools/front_door_test.py` is red: "must list the same names", or a file is missing or in the wrong place.
+- Why: `tools/front_door.py` makes the small public repo (frozen site, issue forms, SECURITY.md) for the day the source is private. Its left-out list must equal the tar line in `pages.yml`.
+- Fix: change both lists together. A new folder only for people working on loopy goes in both. (6 Dec 2026)
+
 ## All checks fails, or a long check did not run
 - Looks like: CI "All checks" lists a job as failure or cancelled; or a page change passed without the accessibility, play or guide jobs running.
 - How CI runs them: on a pull request `tools/ci_changes.py` picks the tests and the pages. A change to one game runs the browser tests on that game (and on pages that load its files) only, through `PAGES`. A shared file (`src/`, `loopy.js`, `loopy.css`, fonts, `checks.yml`, the test browsers, a file it does not know) runs every test on every page, in two halves at once (`SHARD=1/2`, `SHARD=2/2`), each in Chromium and in WebKit. Docs, `.claude/` and `plugins/` run none.

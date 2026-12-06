@@ -93,6 +93,8 @@ jobs:
         run: node tools/sync-usage.test.mjs
       - name: The guide moves to the root of loopykids.de and keeps every link (tools/guide_root.py)
         run: python3 tools/guide_root_test.py
+      - name: The small public repo for a private source gets the site and no source (tools/front_door.py)
+        run: python3 tools/front_door_test.py
       - name: CI picks the right browser tests and pages for a change (tools/ci_changes.py)
         run: python3 tools/ci_changes_test.py
       - name: Every chess puzzle plays through with the game's own rules (tools/chess/build.mjs)

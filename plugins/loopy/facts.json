@@ -8,6 +8,7 @@
     "checks.yml: The Family sync server answers right (sync/, with a stand-in database)",
     "checks.yml: The Family sync usage report prints counts only (tools/sync-usage.mjs)",
     "checks.yml: The guide moves to the root of loopykids.de and keeps every link (tools/guide_root.py)",
+    "checks.yml: The small public repo for a private source gets the site and no source (tools/front_door.py)",
     "checks.yml: CI picks the right browser tests and pages for a change (tools/ci_changes.py)",
     "checks.yml: Every chess puzzle plays through with the game's own rules (tools/chess/build.mjs)",
     "checks.yml: Install the minifier and the type checker (exact versions from the lock file)",
@@ -130,6 +131,8 @@
     "tools/e2e/sync.mjs",
     "tools/e2e/tabs.mjs",
     "tools/e2e/taskbar.mjs",
+    "tools/front_door.py",
+    "tools/front_door_test.py",
     "tools/guide_check.py",
     "tools/guide_root.py",
     "tools/guide_root_test.py",
@@ -178,5 +181,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "53c74bd"
+  "learned_at": "c6ee806"
 }
