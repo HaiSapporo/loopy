@@ -145,7 +145,7 @@ def wrangler_origins(path):
 def added_by_cloudflare(page):
     """What Cloudflare put into a page that the build did not (each makes the page differ from its hash in sw.js)."""
     out = []
-    if "cloudflareinsights.com" in page or "data-cf-beacon" in page:
+    if re.search(r"<script[^>]*(?:cloudflareinsights|data-cf-beacon)", page):   # a look at the page's own text, not a check of where a URL goes
         out.append("the Web Analytics beacon")
     if "cdn-cgi/" in page:
         out.append("a /cdn-cgi/ script (email hiding or Rocket Loader)")
