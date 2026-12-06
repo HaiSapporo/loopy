@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5/ysTGu4cmlfNcCDWxzj5AuB5JjDz2wSZzrwF6CkZF4='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-Ba2dPoDVGQK8jzpheng+7ggNYJL9IUP5OILgK1ICFD8=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-EPh/je7ys+woTce81UrSkBgWKStYljPrPJaeo5Gqdi4='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jPFZauVQ0K+GPecmDz22gpyeDWBvCLRsNm2ceM0skwo='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-Ba2dPoDVGQK8jzpheng+7ggNYJL9IUP5OILgK1ICFD8=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-GzT33RFTktg+L1AJrLxkHT0tedUL3vmZMysH/Njdt+M='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -215,6 +215,10 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
 }
 /* After the answer the thermometer gets smaller, so the sum and the reason have room. */
 .problem-card.good .pic svg, .problem-card.bad .pic svg { max-height: clamp(50px, calc(100cqh - 260px), 110px); }
+/* Tall screens: the picture shrinks more, so a long reason in German never reaches the card bottom. */
+@media (min-height: 701px) {
+  .problem-card.good .pic svg, .problem-card.bad .pic svg { max-height: clamp(50px, calc(100cqh - 300px), 76px); }
+}
 @media (max-height: 700px) {
   .problem-card.good .tag, .problem-card.bad .tag { display: none; }
   .question { font-size: clamp(1rem, min(4.6vw, 3dvh), 1.4rem); }
@@ -465,8 +469,13 @@ Loopy.addStrings({
     else out.push({ text: "√" + fmt(n.v) + " = " + fmt(n.val), lead: p ? "nlLeadBr" : "nlLeadRoot" });
     return out;
   }
+  const has = (n, f) => n.k !== "n" && (f(n) || (n.k === "b" ? has(n.a, f) || has(n.b, f) : n.k === "w" ? has(n.a, f) : false));
   function stepsWhy(tree) {
-    const s = steps(tree, false, []);
+    let s = steps(tree, false, []);
+    // No brackets: powers and roots come first, then the rest in order.
+    if (!has(tree, x => x.p)) s = s.filter(x => x.lead === "nlLeadPow" || x.lead === "nlLeadRoot").concat(s.filter(x => x.lead !== "nlLeadPow" && x.lead !== "nlLeadRoot"));
+    // Only times and divide, no plus or minus: just left to right.
+    if (!has(tree, x => x.k === "b" && (x.o === "+" || x.o === "−")) && (s[0].lead === "nlLeadMul" || s[0].lead === "nlLeadDiv")) s[0] = { text: s[0].text, lead: "nlLeadLR" };
     return t(s[0].lead) + ": " + s.map(x => x.text).join(t("nlThen"));
   }
 
@@ -542,8 +551,8 @@ Loopy.addStrings({
       build: (lv, a) => {
         if (!ints(a, 4) || !a.every((x, i) => inRange(x, 4, 100) && (!i || x > a[i - 1])) || a.filter(isPrime).length !== 1) return null;
         const p = a.find(isPrime), list = a.filter(x => x !== p).map(x => fmt(x) + " = " + smallest(x) + " × " + fmt(x / smallest(x))).join(", ");
-        return mk({ kind: "prime", topic: "prime", text: a.map(fmt).join(" · "), q: t("nlQPick"), help: t("nlHPrime"), options: a.map(fmt), ai: a.indexOf(p),
-          qlog: a.map(fmt).join(" · "), why: t("nlWhyPick", { p: fmt(p), list }) });
+        return mk({ kind: "prime", topic: "prime", text: null, q: t("nlQPick"), help: t("nlHPrime"), options: a.map(fmt), ai: a.indexOf(p),
+          qlog: a.map(fmt).join(", "), why: t("nlWhyPick", { p: fmt(p), list }) });
       }
     },
     // The factors of a number, as four lists.
@@ -557,8 +566,8 @@ Loopy.addStrings({
         const drop = pick(mid), lists = [D.slice(1), D.slice(0, -1), D.filter(x => x !== drop)].concat(non.slice(0, 2).map(x => D.concat(x).sort((u, v) => u - v)));
         const near = mid.map(x => x + 1).filter(x => n % x && x < n)[0];
         if (near) lists.push(D.map(x => (x === mid[0] ? near : x)).sort((u, v) => u - v));
-        const wrong = [], right = D.join(", ");
-        shuffle(lists).forEach(l => { const s = l.join(", "); if (s !== right && !wrong.includes(s) && wrong.length < 3) wrong.push(s); });
+        const wrong = [], right = D.join(lang === "de" ? "; " : ", ");
+        shuffle(lists).forEach(l => { const s = l.join(lang === "de" ? "; " : ", "); if (s !== right && !wrong.includes(s) && wrong.length < 3) wrong.push(s); });
         if (wrong.length < 3) return null;
         const options = shuffle([right, ...wrong]);
         return mk({ kind: "fact", topic: "prime", text: fmt(n), q: t("nlQFact", { n: fmt(n) }), help: t("nlHFact"), options, ai: options.indexOf(right),
@@ -588,9 +597,9 @@ Loopy.addStrings({
     },
     // b to the power of e, typed on the pad.
     pow: {
-      rnd: (lv) => lv === 1 ? [rand(2, 10), 2] : lv === 2 ? [rand(2, 5), 3] : lv === 3 ? (randInt(2) ? [2, rand(4, 10)] : [10, rand(2, 3)]) : (() => { const b = rand(3, 9); return [b, rand(2, 4)]; })(),
+      rnd: (lv) => lv === 1 ? (randInt(7) < 6 ? [rand(1, 12), 2] : [rand(2, 4), 3]) : lv === 2 ? [rand(2, 6), 3] : lv === 3 ? (randInt(2) ? [2, rand(4, 10)] : [10, rand(2, 3)]) : (() => { const b = rand(3, 9); return [b, rand(2, 4)]; })(),
       build: (lv, a) => {
-        if (!ints(a, 2) || !inRange(a[0], 2, 10) || !inRange(a[1], 2, 10) || a[0] ** a[1] > 9999) return null;
+        if (!ints(a, 2) || !inRange(a[0], 1, 12) || !inRange(a[1], 2, 10) || a[0] ** a[1] > 9999) return null;
         const [b, e] = a, v = b ** e, chain = []; for (let i = 1; i <= e; i++) chain.push(fmt(b ** i));
         return mk({ kind: "pow", topic: "pow", text: b + sup(e), expr: true, value: v, answer: fmt(v), help: t("nlHPowr"),
           why: e <= 5 ? t("nlWhyPow", { b, p: sup(e), prod: Array(e).fill(b).join(" × "), v: fmt(v) }) : t("nlWhyChain", { b, p: sup(e), e, chain: chain.join(", ") }) });
@@ -598,7 +607,7 @@ Loopy.addStrings({
     },
     // The square root of a square number.
     root: {
-      rnd: (lv) => [rand(2, lv === 2 ? 10 : 15)],
+      rnd: (lv) => [rand(2, lv === 2 ? 12 : 15)],
       build: (lv, a) => {
         if (!ints(a, 1) || !inRange(a[0], 2, 15)) return null;
         const r = a[0];

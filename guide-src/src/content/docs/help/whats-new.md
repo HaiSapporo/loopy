@@ -10,7 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 6 December 2026
 
-- **New game: Number Lab.** Four big ideas in one game, for ages 9 to 15: primes and factors, powers and roots, the order of operations like 4 + 3 × 5, and negative numbers. Five levels. The first ones are small: "Is 17 a prime?", squares, and a thermometer below zero. The last one mixes everything, like (−3 + 5)² × 2 − 7. Pick the answer, or type it on the number pad with the new **−** key. Pick a topic in Settings, or play all four. [How to play](/loopy/guide/games/math/number-lab/).
+- **New game: Number Lab.** Four big ideas in one game, for ages 9 to 15. They are primes and factors, powers and roots, the order of operations like 4 + 3 × 5, and negative numbers. Five levels. The first ones are small: "Is 17 a prime?", squares, and a thermometer below zero. The last one mixes everything, like (−3 + 5)² × 2 − 7. Pick the answer, or type it on the number pad with the new **−** key. Pick a topic in Settings, or play all four. [How to play](/loopy/guide/games/math/number-lab/).
 
 ## 5 December 2026
 

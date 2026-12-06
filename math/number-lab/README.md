@@ -25,11 +25,11 @@ On a keyboard, 1 to 4 picks an answer (1 is Yes and 2 is No). Numbers type, **�
 
 | Age | Level | What comes |
 | --- | --- | --- |
-| 9 and under | One step | Is it a prime (to 30), squares 1² to 10², 4 + 3 × 5, a thermometer from −5 to 5 that gets warmer or colder |
-| 10 | Two steps | Primes to 50 and "Is 72 divisible by 6?", cubes, √ of a square to 100, (2 + 3) × 4 and 3 × 6 − 5, −3 + 7 and 5 − 9 |
-| 11 | Bigger numbers | Primes from 51 to 100, the factors of 18 (four lists), 2⁷ and 10³, √ to 225, two divisions in a row, (−2) × 4 and −12 ÷ 3 |
-| 12 to 13 | Powers and brackets | Powers and brackets together like 2 + 3² × 2, (−3)², −4 − (−6), the prime factors of a number |
-| 14 and up | All four mixed | (−3 + 5)² × 2 − 7 and −2 × (3² − 5), with roots, powers, brackets and minus numbers in one sum |
+| 9 and under | One step | Is it a prime (to 30), squares 1² to 12² and 2³ to 4³. 4 + 3 × 5. A thermometer from −5 to 5 that gets warmer or colder |
+| 10 | Two steps | Primes to 50 and "Is 72 divisible by 6?". Cubes 2³ to 6³, √ of a square to 144, (2 + 3) × 4 and 3 × 6 − 5, −3 + 7 and 5 − 9 |
+| 11 | Big numbers | Primes from 51 to 100, the factors of 18 (four lists), 2⁷ and 10³, √ to 225, two divisions in a row, (−2) × 4 and −12 ÷ 3 |
+| 12 to 13 | Powers, brackets | Powers and brackets together like 2 + 3² × 2, (−3)², −4 − (−6), the prime factors of a number |
+| 14 and up | All mixed | (−3 + 5)² × 2 − 7 and −2 × (3² − 5), with roots, powers, brackets and minus numbers in one sum |
 
 The answer is always between −999 and 9,999, so it fits the pad (up to four digits and a minus).
 
@@ -43,7 +43,7 @@ At the top, **Last 5** shows your last 5 answers as dots: green for right, red f
 
 Open them with the gear button.
 
-- **Level.** One step, Two steps, Bigger numbers, Powers and brackets or All four mixed. The game picks one from the age. A changed level is remembered for that age.
+- **Level.** One step, Two steps, Big numbers, Powers, brackets or All mixed. The game picks one from the age. A changed level is remembered for that age.
 - **Topic.** All, Primes and factors, Powers and roots, Order of operations or Negative numbers. The topic is remembered.
 - **Read aloud.** A speaker button on the card reads the question out loud, with the signs in words: "open bracket minus 3 plus 5 close bracket squared". It is on by itself for ages 5 to 7.
 - Age, colors, sound effects and language (EN/DE) are shared with the other games.
