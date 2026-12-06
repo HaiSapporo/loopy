@@ -214,6 +214,18 @@ def answers(j, rtype):
 
 # ---------- the checks ----------
 
+def first_difference(site, f):
+    """Where the served file first differs from the file in this checkout (what the build wrote), in a few words."""
+    local = ROOT / (f + "index.html" if f.endswith("/") else f)
+    st, data = get_bytes(site + "/" + f)
+    if st != 200 or not local.is_file():
+        return f"{f}: cannot compare"
+    mine = local.read_bytes()
+    i = next((k for k, (a, b) in enumerate(zip(mine, data)) if a != b), min(len(mine), len(data)))
+    show = lambda b: b[max(0, i - 40):i + 160].decode("utf-8", "replace").replace("\n", " ")
+    return f"first difference in {f} at byte {i} (this checkout has {len(mine)} bytes, the site {len(data)}): site says [{show(data)}], checkout says [{show(mine)}]"
+
+
 def check_site(site, r, repo_sw=None):
     host = urllib.parse.urlparse(site).hostname
     st, h, body = get(site + "/")
@@ -324,6 +336,7 @@ def check_site(site, r, repo_sw=None):
         why = f"{len(beacon)} pages match once the Cloudflare Web Analytics script is taken out" if beacon else ""
         if other:
             why += ("; " if why else "") + f"{len(other)} differ for another reason, e.g. " + ", ".join(f"{f} (want {w}, got {g})" for f, w, g in other[:4])
+            why += "; " + first_difference(site, other[0][0])
         r.add(FAIL, "Every file sw.js saves is served byte for byte", f"{len(wrong)} of {len(files)} differ: {why}")
     else:
         r.add(PASS, "Every file sw.js saves is served byte for byte", f"{len(files)} files checked against the hash in sw.js (what Cloudflare sends is what the build made)")
