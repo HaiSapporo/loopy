@@ -262,6 +262,7 @@ def check_site(site, r, repo_sw=None):
     for name in (host, "www." + host):
         try:
             ctx = ssl.create_default_context()
+            ctx.minimum_version = ssl.TLSVersion.TLSv1_2   # only what loopy's visitors may use; an older server fails here
             with socket.create_connection((name, 443), timeout=15) as s, ctx.wrap_socket(s, server_hostname=name) as tls:
                 cert, ver = tls.getpeercert(), tls.version()
             left = (datetime.datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=datetime.timezone.utc) - datetime.datetime.now(datetime.timezone.utc)).days
@@ -284,7 +285,7 @@ def check_site(site, r, repo_sw=None):
         for m in re.finditer(r"""(?:src|href|action|poster|data-src)\s*=\s*["'](http://[^"']+)""", b):
             bad.append(f"{p} loads {m.group(1)[:80]}")
         for m in re.finditer(r"""<(?:script|img|iframe|link[^>]*rel=["']stylesheet["'])[^>]*(?:src|href)\s*=\s*["'](https://[^"']+)""", b):
-            if urllib.parse.urlparse(m.group(1)).hostname != host and "cloudflareinsights.com" not in m.group(1):
+            if urllib.parse.urlparse(m.group(1)).hostname not in (host, "static.cloudflareinsights.com"):   # the beacon is reported on its own line below
                 bad.append(f"{p} loads {m.group(1)[:80]} from another host")
         for what in added_by_cloudflare(b):
             if what not in added:

@@ -37,4 +37,7 @@ jobs:
       - name: The rules first, on made-up answers
         run: python3 tools/site_security.py --self-test
       - name: The live site
+        # On a pull request this only reports: the gaps it finds are about the live site, not about the change, and some wait
+        # for the owner's Cloudflare clicks. The weekly run and a run by hand go red on a FAIL line.
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: python3 tools/site_security.py --site "$SITE" --worker "$WORKER" --pages-dev "$PAGES_DEV"
