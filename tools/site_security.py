@@ -222,7 +222,7 @@ def first_difference(site, f):
         return f"{f}: cannot compare"
     mine = local.read_bytes()
     i = next((k for k, (a, b) in enumerate(zip(mine, data)) if a != b), min(len(mine), len(data)))
-    show = lambda b: b[max(0, i - 40):i + 160].decode("utf-8", "replace").replace("\n", " ")
+    show = lambda b: b[max(0, i - 40):i + 560].decode("utf-8", "replace").replace("\n", " ")
     return f"first difference in {f} at byte {i} (this checkout has {len(mine)} bytes, the site {len(data)}): site says [{show(data)}], checkout says [{show(mine)}]"
 
 
