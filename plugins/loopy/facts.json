@@ -93,6 +93,9 @@
     "refresh-pictures.yml: Install the pinned Chromium build",
     "refresh-pictures.yml: Take the pictures as the pages are now",
     "refresh-pictures.yml: Commit them to the branch and start the checks again",
+    "site-security.yml: Site security",
+    "site-security.yml: The rules first, on made-up answers",
+    "site-security.yml: The live site",
     "sync-usage.yml: Family sync usage",
     "sync-usage.yml: Not set up yet",
     "sync-usage.yml: Find the issue that keeps the counts",
@@ -141,7 +144,8 @@
     "tools/lint/scripts.mjs",
     "tools/ralph/issue.py",
     "tools/ralph/status.py",
-    "tools/review.py"
+    "tools/review.py",
+    "tools/site_security.py"
   ],
   "repo_skills": [
     "loopy-review"
@@ -178,5 +182,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "53c74bd"
+  "learned_at": "8c86aff"
 }

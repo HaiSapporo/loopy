@@ -1,0 +1,43 @@
+# Look at the live loopykids.de from the outside (issue #399). The cloud sessions cannot reach that address,
+# so this job does: HTTP headers, HTTPS and www, the certificate, mixed content, the service worker and every
+# file it saves, security.txt, the Family sync Worker's origin rules and the DNS and mail records. It only
+# reads, and what it prints is public (the log and the Summary), so it holds no secrets and no personal data.
+# What it cannot read (Cloudflare dashboard settings) it names in the Summary as "Owner click" lines.
+# Run it any time: Actions tab, "Site security", "Run workflow". The tool is tools/site_security.py.
+name: Site security
+
+on:
+  schedule:
+    - cron: "11 5 * * 1" # Mondays, 05:11 UTC, before the owner's Monday check
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - tools/site_security.py
+      - .github/workflows/site-security.yml
+      - tools/cloudflare/_headers
+      - sync/wrangler.toml
+      - .well-known/security.txt
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://loopykids.de
+      WORKER: https://loopy-sync.loopy-1e2.workers.dev
+      # The Cloudflare Pages project's own public address (a name that is public anyway).
+      PAGES_DEV: loopy-6au.pages.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The rules first, on made-up answers
+        run: python3 tools/site_security.py --self-test
+      - name: The live site
+        # On a pull request this only reports: the gaps it finds are about the live site, not about the change, and some wait
+        # for the owner's Cloudflare clicks. The weekly run and a run by hand go red on a FAIL line.
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
+        run: python3 tools/site_security.py --site "$SITE" --worker "$WORKER" --pages-dev "$PAGES_DEV"
