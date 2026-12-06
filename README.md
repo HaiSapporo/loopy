@@ -240,6 +240,7 @@ The site lives at `amalrajvinoth.github.io/loopy` (GitHub Pages) and also lives 
 - `sync/wrangler.toml` lists both addresses in `ORIGINS`, so Family sync answers both.
 - The home page has a "loopy has a new home" card with **Take my stars along**. It opens the new address with this device's stars code, so nothing is left behind. `NEW_HOME` in `index.html` names the new address (`https://loopykids.de/`); set it to `""` to turn the card off. It shows on every other address, never on the new one.
 - When the Family sync counts show nobody left on the old address, GitHub gets the custom domain too and the old links redirect.
+- **If the repository is made private** (GitHub's free plan): GitHub turns `amalrajvinoth.github.io/loopy` off by itself, so a child's stars saved there cannot be reached any more. Move them first with the card above. `pages.yml` then skips the GitHub Pages deploy and its live check by itself and still deploys to Cloudflare Pages. The free plan gives a private repo 2,000 Actions minutes a month and the full browser tests use about 55 a run, so `checks.yml` then runs only the fast checks (and the guide check when it is needed) on a change. The browser tests run on your own machine before a pull request (`python3 tools/check.py`) and on GitHub every Sunday, or any time from Actions → Checks → Run workflow with "full" ticked. While public, nothing changes.
 
 ### Build the small files
 

@@ -5,6 +5,9 @@
 # One-time setup by the repo owner: Settings → Pages → Build and deployment → Source: GitHub Actions.
 # Until then Pages keeps serving the main branch as before, and this workflow's deploy step fails.
 #
+# While the repository is private, GitHub Pages is switched off by GitHub (free plan): the deploy and the live check
+# below skip by themselves, and only the Cloudflare Pages copy goes out. The same file works before and after the switch.
+#
 # The last job opens the live site and checks that it serves this very version. If it does not within
 # ten minutes, the run goes red, so nobody has to open the site by hand after a merge.
 name: Pages
@@ -148,6 +151,8 @@ jobs:
 
   deploy:
     needs: build
+    # Not while the repository is private: GitHub does not serve Pages for it on the free plan.
+    if: github.event.repository.private != true
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -166,6 +171,7 @@ jobs:
   check:
     name: Live site check
     needs: deploy
+    if: github.event.repository.private != true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

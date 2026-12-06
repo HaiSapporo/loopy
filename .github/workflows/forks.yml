@@ -24,6 +24,8 @@ permissions:
 
 jobs:
   count:
+    # Nothing to count while the repository is private: nobody can fork or star it.
+    if: github.event.repository.private != true
     runs-on: ubuntu-latest
     steps:
       - name: New forks and stars since the last run

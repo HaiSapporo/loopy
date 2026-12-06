@@ -5,6 +5,13 @@
 # game, a change to a shared file (src/, loopy.js, fonts ...) tests every page. tools/ci_changes.py
 # says which. Pushes to main run everything. "All checks" at the end always reports, so it is the one
 # check to mark as required.
+#
+# While the repository is public, Actions minutes are free and all of this runs as described. When the repository is
+# private on GitHub's free plan there are only 2,000 minutes a month, and the full run uses about 55 on average (a
+# shared change 87 to 97). Then the fast checks and the guide check (when needed) run on every change, and the browser
+# tests, pictures and Lighthouse run every Sunday, and when someone starts this workflow with "full" (Actions →
+# Checks → Run workflow). The browser tests also run on the developer's own machine before a pull request
+# (the loopy check script). tools/ci_changes.py --slim says what the private plan skips.
 name: Checks
 
 on:
@@ -13,6 +20,14 @@ on:
   pull_request:
   # After a Dependabot merge (dependabot-merge.yml), which GitHub does not start workflows for by itself.
   workflow_dispatch:
+    inputs:
+      full:
+        description: Run every browser test, also when the repository is private
+        type: boolean
+        default: false
+  # The full run for a private repository, when the free minutes are short (see the top of this file).
+  schedule:
+    - cron: "17 4 * * 0" # Sundays, 04:17 UTC
 
 permissions:
   contents: read
@@ -43,11 +58,20 @@ jobs:
           fetch-depth: 2
       - name: Which long checks this change needs, and on which pages
         id: which
+        env:
+          EVENT: ${{ github.event_name }}
+          PRIVATE: ${{ github.event.repository.private }}
+          FULL: ${{ inputs.full }}
         run: |
-          if [ "${{ github.event_name }}" = pull_request ]; then
-            python3 tools/ci_changes.py HEAD^1 HEAD >> "$GITHUB_OUTPUT"
+          # A private repository has few free minutes: no browser tests per change (the weekly run and "full" still run them).
+          slim=""
+          if [ "$PRIVATE" = true ] && [ "$EVENT" != schedule ] && [ "$FULL" != true ]; then
+            slim="--slim"
+          fi
+          if [ "$EVENT" = pull_request ]; then
+            python3 tools/ci_changes.py $slim HEAD^1 HEAD >> "$GITHUB_OUTPUT"
           else
-            python3 tools/ci_changes.py --all >> "$GITHUB_OUTPUT"
+            python3 tools/ci_changes.py --all $slim >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
 
@@ -105,7 +129,7 @@ jobs:
       # have moved on. The run a picture refresh dispatches (refresh-pictures.yml) has no pull request in its
       # context, so it looks the pull request up by branch; without one (a push to main) there is nothing to gate.
       - name: Every page stays in its size budget (100 KB sent; loopy.js and loopy.css grow by at most 2 KB)
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && github.event_name != 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_BODY: ${{ github.event.pull_request.body }}

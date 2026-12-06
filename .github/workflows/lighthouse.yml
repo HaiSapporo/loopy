@@ -1,4 +1,4 @@
-# Once a month, Lighthouse scores the live site the way a phone on slow data sees it: the home page, one
+# Once a month, Lighthouse scores the live site (loopykids.de, served by Cloudflare Pages) the way a phone on slow data sees it: the home page, one
 # game and the guide. The run goes red when a score drops under 90, so a slow page shows up before a parent
 # notices. The reports are kept with the run. Run it any time: Actions → Lighthouse → Run workflow.
 name: Lighthouse
@@ -26,7 +26,7 @@ jobs:
         run: npm ci --prefix tools/lighthouse --ignore-scripts --no-audit --no-fund
       - name: Score the home page, a game and the guide on a phone
         env:
-          SITE: https://amalrajvinoth.github.io/loopy
+          SITE: https://loopykids.de
         run: |
           mkdir -p "$RUNNER_TEMP/reports"
           for page in "home:" "make-10:math/make-10/" "guide:guide/"; do

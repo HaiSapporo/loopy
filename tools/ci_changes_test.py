@@ -86,6 +86,17 @@ class Picks(unittest.TestCase):
         p = c.everything()
         self.assertEqual((p["a11y"], p["play"], p["lighthouse"], p["guide"]), ("all", "all", True, True))
 
+    def test_slim_plan_for_a_private_repo(self):
+        # A shared change would run every browser test; the slim plan runs none, and keeps the guide check for a pull request.
+        p = c.slim(plan("src/loopy.js", "guide-src/astro.config.mjs"))
+        self.assertEqual([p[j] for j in ("a11y", "play", "retry", "pictures")], ["none"] * 4)
+        self.assertEqual((p["extras"], p["lighthouse"], p["site"], p["guide"]), ("[]", False, False, True))
+        self.assertFalse(c.slim(plan("src/loopy.js"))["guide"])
+        # A push to main has just built the guide in pages.yml.
+        p = c.slim(c.everything(), on_main=True)
+        self.assertEqual((p["play"], p["lighthouse"], p["guide"]), ("none", False, False))
+        self.assertEqual(c.everything()["play"], "all")   # the full plan is untouched
+
     def test_lighthouse_pages(self):
         self.assertEqual(c.lighthouse_pages([("M", "math/plus-minus/index.html"), ("M", "sw.js")]), ["", "math/plus-minus/"])
         self.assertEqual(c.lighthouse_pages([("M", "src/loopy.css")]), ["", *c.SAMPLE])

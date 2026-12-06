@@ -4,6 +4,7 @@
     python3 tools/ci_changes.py BASE HEAD           the plan, one key=value per line (CI writes it into the job outputs)
     python3 tools/ci_changes.py --all               the plan that runs everything (pushes to main)
     python3 tools/ci_changes.py --pages BASE HEAD   the pages Lighthouse scores for this change, one site path per line
+    python3 tools/ci_changes.py --slim ...          with BASE HEAD or --all: the plan with every browser test off (see below)
 
 The fast safety checks (csp, check_external, guide_check, build --check, lints, plugins) always run, whatever this says.
 
@@ -25,6 +26,12 @@ How a changed file counts, first match wins (RULES, then the pages):
       folder (languages/words.js, ../spelling-quiz/words.js): that page and every page that loads the file.
     - Anything else (src/, loopy.js, loopy.css, fonts, icons, the test browsers, checks.yml, a page that was
       deleted, a file nobody claims): every test on every page.
+
+Slim plan (--slim): a private repository on GitHub's free plan has 2,000 Actions minutes a month, and the full browser
+tests use 55 minutes a run on average (87 to 97 for a shared change). checks.yml asks for the slim plan when the repository
+is private: no browser test, no Lighthouse, and the guide check only for a pull request that needs it (a push to main has
+just built the guide in pages.yml). The full plan runs every week (schedule) and when someone starts it with "full", and
+tools/check.py runs the browser tests on the developer's own machine before a pull request.
 
 When in doubt it runs everything: a missing pattern costs ten minutes, never a skipped check.
 """
@@ -196,6 +203,12 @@ def everything(guide=True):
     return {**{t: ALL for t in JOBS}, "extras": json.dumps(list(EXTRAS)), "lighthouse": True, "site": True, "guide": guide}
 
 
+def slim(p, on_main=False):
+    """The plan p with every browser test and Lighthouse off, for a private repository (see "Slim plan" above)."""
+    return {**p, **{t: "none" for t in JOBS}, "extras": "[]", "lighthouse": False, "site": False,
+            "guide": bool(p["guide"]) and not on_main}
+
+
 def needs(changes):
     """(site, guide): does the change need any browser test, and the guide check."""
     p = plan(changes)
@@ -238,8 +251,10 @@ def show(p):
 
 
 def main(argv):
+    thin = "--slim" in argv
+    argv = [a for a in argv if a != "--slim"]
     if argv == ["--all"]:
-        return show(everything())
+        return show(slim(everything(), on_main=True) if thin else everything())
     args = [a for a in argv if a != "--pages"]
     if len(args) != 2:
         sys.exit(__doc__)
@@ -249,7 +264,7 @@ def main(argv):
         return
     for status, path in changes:
         print(f"{status}\t{path}", file=sys.stderr)
-    show(plan(changes))
+    show(slim(plan(changes)) if thin else plan(changes))
 
 
 if __name__ == "__main__":
