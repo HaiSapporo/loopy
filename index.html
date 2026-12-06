@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9lmMT1RDWlXUuVVva9Rh3tmOtXBbPna5RV5IkwrC5fs='; style-src 'self' 'sha256-vPx+uMp6ode2eizLfMqLocWV9FM9nwTV1PnggPlr81o='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-udI/ovruLjUQwK21kV66e9J5XNWRjevZk2CjyBXK7ps='; style-src 'self' 'sha256-vPx+uMp6ode2eizLfMqLocWV9FM9nwTV1PnggPlr81o='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -457,6 +457,7 @@ Loopy.addStrings({
     wyTitle: "Which Way?", wyTag: "Pick a way and say why", wyText: "23 + 29 with Tens first, Nearly round or Place by place. Name the way, say why it fits, spot the true sentence and fill in the steps.",
     ctTitle: "Class Test", ctTag: "Two grade 3 papers", ctText: "The 12 tasks of a grade 3 maths test in the paper's order: clock, lines and dots, sums in steps, which way, money, times table grid. Or the worksheet Addition to 100 with the six ways to add. Points like at school, and a test to print.",
     miTitle: "Measure It", miTag: "Ruler, jug, scale, thermometer", miText: "Read a ruler, a measuring jug, a kitchen scale and a thermometer, compare lengths and weights, and change units: 2 m 50 cm = 250 cm, 1 h 30 min = 90 min.",
+    nlTitle: "Number Lab", nlTag: "Primes, powers, brackets, below zero", nlText: "Primes and factors, powers and roots, the order of operations like 3 + 4 × 5, and negative numbers, with a thermometer to start. Five levels for ages 9 to 15.",
     tsTitle: "Times and Share", tsTag: "Times and division", tsText: "Times tables with dots to count, and sharing into equal groups. Bigger numbers as you grow.",
     clTitle: "What Time Is It?", clTag: "Telling time", clText: "Read the hands on the clock and pick the right time, from half hours down to the minute.",
     bsTitle: "Bigger or Smaller", bsTag: "Comparing numbers", bsText: "Pick <, = or >, put numbers in order and round them, with a number line to show why.",
@@ -524,6 +525,7 @@ Loopy.addStrings({
     wyTitle: "Welcher Weg?", wyTag: "Wähl einen Weg und sag, warum", wyText: "23 + 29 mit Zehner zuerst, Fast rund oder Stellenweise. Nenn den Weg, sag, warum er passt, find den wahren Satz und füll die Schritte aus.",
     ctTitle: "Klassenarbeit", ctTag: "Zwei Blätter der 3. Klasse", ctText: "Die 12 Aufgaben einer Mathearbeit der 3. Klasse in der Reihenfolge des Blattes: Uhr, Striche und Punkte, Rechnen in Schritten, welcher Weg, Geld, Malkreuz. Oder das Arbeitsblatt Addition bis 100 mit den sechs Rechenwegen. Punkte wie in der Schule, und ein Test zum Drucken.",
     miTitle: "Messen", miTag: "Lineal, Messbecher, Waage, Thermometer", miText: "Lineal, Messbecher, Küchenwaage und Thermometer ablesen, Längen und Gewichte vergleichen und Einheiten umwandeln: 2 m 50 cm = 250 cm, 1 h 30 min = 90 min.",
+    nlTitle: "Zahlenlabor", nlTag: "Primzahlen, Potenzen, Klammern, unter null", nlText: "Primzahlen und Teiler, Potenzen und Wurzeln, Punkt vor Strich wie 3 + 4 · 5 und negative Zahlen, am Anfang mit einem Thermometer. Fünf Stufen für 9 bis 15 Jahre.",
     tsTitle: "Mal und Teilen", tsTag: "Malnehmen und Teilen", tsText: "Einmaleins mit Punkten zum Zählen und Teilen in gleiche Gruppen. Größere Zahlen, wenn du wächst.",
     clTitle: "Wie spät ist es?", clTag: "Uhr lesen", clText: "Lies die Zeiger der Uhr und wähle die richtige Zeit, von halben Stunden bis zur Minute.",
     bsTitle: "Größer oder kleiner", bsTag: "Zahlen vergleichen", bsText: "Wähle <, = oder >, ordne Zahlen und runde sie, mit einem Zahlenstrahl, der zeigt warum.",
@@ -579,6 +581,7 @@ const GAMES = [
   { subject: "math", path: "math/which-way/", id: "wy", pic: "🔀", ages: [7, 10] },
   { subject: "math", path: "mix/class-test/", id: "ct", pic: "📝", ages: [7, 10] },
   { subject: "math", path: "math/measure-it/", id: "mi", pic: "📏", ages: [7, 13] },
+  { subject: "math", path: "math/number-lab/", id: "nl", pic: "🧪", ages: [9, 15] },
   { subject: "languages", path: "languages/sound-spell/", id: "ss", pic: "👂", ages: [5, 8] },
   { subject: "languages", path: "languages/word-match/", id: "wm", pic: "🖼️", ages: [5, 10] },
   { subject: "languages", path: "languages/spell-it/", id: "si", pic: "✏️", ages: [6, 10] },

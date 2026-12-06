@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 6. Dezember 2026
+
+- **Neues Spiel: Zahlenlabor.** Vier große Themen in einem Spiel, für 9 bis 15 Jahre: Primzahlen und Teiler, Potenzen und Wurzeln, die Rechenreihenfolge wie 4 + 3 · 5 und negative Zahlen. Fünf Stufen. Die ersten sind klein: „Ist 17 eine Primzahl?“, Quadratzahlen und ein Thermometer unter null. Die letzte mischt alles, zum Beispiel (−3 + 5)² · 2 − 7. Wähle die Antwort, oder tippe sie auf dem Zahlenfeld mit der neuen **−**-Taste. In den Einstellungen wählst du ein Thema, oder du spielst alle vier. [So wird gespielt](/loopy/guide/de/games/math/number-lab/).
+
 ## 5. Dezember 2026
 
 - **Die Anleitung öffnet sich jetzt auch auf loopykids.de.** Links, Bilder und die Suche funktionieren auf Deutsch und Englisch. loopykids.de sorgt außerdem dafür, dass andere Webseiten loopy nicht in ihren eigenen Seiten anzeigen können.

@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 6 December 2026
+
+- **New game: Number Lab.** Four big ideas in one game, for ages 9 to 15: primes and factors, powers and roots, the order of operations like 4 + 3 × 5, and negative numbers. Five levels. The first ones are small: "Is 17 a prime?", squares, and a thermometer below zero. The last one mixes everything, like (−3 + 5)² × 2 − 7. Pick the answer, or type it on the number pad with the new **−** key. Pick a topic in Settings, or play all four. [How to play](/loopy/guide/games/math/number-lab/).
+
 ## 5 December 2026
 
 - **The guide now opens on loopykids.de too.** Links, pictures and search work in English and German. loopykids.de also keeps other websites from showing loopy inside their own pages.

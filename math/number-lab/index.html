@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5/ysTGu4cmlfNcCDWxzj5AuB5JjDz2wSZzrwF6CkZF4='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-Ba2dPoDVGQK8jzpheng+7ggNYJL9IUP5OILgK1ICFD8=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-EPh/je7ys+woTce81UrSkBgWKStYljPrPJaeo5Gqdi4='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="loopy">
+<title data-t="nlName">Number Lab</title>
+<meta name="description" content="Number Lab on loopy: prime numbers and factors, powers and roots, the order of operations and negative numbers. Free practice for ages 9 to 15, English and German.">
+<link rel="preload" href="../../fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Layout: a sum or a number and a question on the card; answers or a number pad below. Shared look with the other games. */
+:root {
+  --bg: #f3f6fb;
+  --card: #ffffff;
+  --ink: #1d2a3f;
+  --muted: #5d6b82;
+  --line: #d5dde9;
+  --accent: #2457c5;
+  --accent-ink: #ffffff;
+  --mark: #e2622b;
+  --good: #1f8a4c;
+  --good-bg: #e3f5ea;
+  --bad: #c23a3a;
+  --bad-bg: #fbe6e6;
+  --chip: #e6ecf6;
+  --key: #ffffff;
+  --font: "Lexend", "Lexend Fallback", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+.top { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+h1 { margin: 0; font-size: 1.6rem; font-weight: 700; text-wrap: balance; }
+.score { display: flex; flex-wrap: wrap; gap: 8px; font-variant-numeric: tabular-nums; }
+.pill { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 1rem; white-space: nowrap; }
+.pill span { color: var(--muted); font-weight: 400; margin-right: 4px; }
+
+.settings { display: flex; flex-direction: column; gap: 8px; }
+.seg-label { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px 4px; }
+.seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; background: var(--chip); padding: 5px; border-radius: 14px; }
+.seg button {
+  font: inherit; font-size: 0.95rem; font-weight: 600; color: var(--muted);
+  background: transparent; border: 0; border-radius: 10px; padding: 8px 4px; min-height: 44px; cursor: pointer;
+}
+.seg button:last-child { grid-column: 1 / -1; }
+.seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+
+.problem-card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 24px;
+  padding: 20px 18px 18px; display: flex; flex-direction: column; align-items: center; gap: 14px;
+}
+.problem-card.good { border-color: var(--good); box-shadow: 0 0 0 2px var(--good) inset; }
+.problem-card.bad { border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad) inset; }
+
+.feedback { min-height: 3.1em; text-align: center; font-size: 1.1rem; line-height: 1.45; margin: 0; max-width: 34ch; }
+.feedback strong { display: block; font-size: 1.45rem; }
+.feedback.good strong { color: var(--good); }
+.feedback.bad strong { color: var(--bad); }
+.feedback .hint { color: var(--muted); }
+
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pad button {
+  font: inherit; font-size: 1.6rem; font-weight: 700; color: var(--ink);
+  background: var(--key); border: 2px solid var(--line); border-radius: 18px; min-height: 56px; cursor: pointer;
+  transition: transform .08s ease, border-color .15s ease; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.pad button:hover:not(:disabled) { border-color: var(--accent); }
+.pad button:active:not(:disabled) { transform: scale(0.96); }
+.pad button:disabled { opacity: 0.4; cursor: default; }
+.pad .erase { font-size: 1.15rem; color: var(--muted); }
+.pad .go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-size: 1.35rem; }
+.pad .go:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.08); }
+
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.foot p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.reset { font: inherit; font-size: 0.95rem; color: var(--muted); background: transparent; border: 2px solid var(--line); border-radius: 14px; padding: 0 16px; min-height: 44px; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
+
+@media (max-width: 420px) {
+  h1 { font-size: 1.35rem; }
+  .seg button { font-size: 0.85rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+<style>.home-link{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);font-weight:600;text-decoration:none;font-size:0.95rem}.home-link:hover{color:var(--ink)}</style>
+<style>
+/* Phones and tablets: the game fills one screen; settings sit behind a button. */
+body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top) var(--page-pad-bottom); }
+.wrap { gap: var(--row-gap); max-width: var(--col); }
+.game-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bar-right { display: flex; align-items: center; gap: 8px; }
+.top { gap: 8px 12px; }
+.play { display: flex; flex-direction: column; gap: var(--play-gap); -webkit-user-select: none; user-select: none; }
+@media (orientation: landscape) and (min-width: 640px) {
+  .play { display: grid; grid-template-columns: 1fr 1fr; gap: var(--play-gap); align-items: center; }
+}
+
+.problem-card { padding: var(--card-pad) var(--card-pad) calc(var(--card-pad) - 2px); gap: 8px; }
+.feedback { min-height: 2.9em; font-size: 1.05rem; }
+.feedback strong { font-size: 1.3rem; }
+.pad { gap: 8px; }
+.pad button { min-height: var(--key-h); font-size: var(--key-font); }
+@media (max-height: 760px) and (orientation: portrait) {
+  .feedback { font-size: 0.95rem; line-height: 1.35; }
+  .feedback strong { font-size: 1.15rem; }
+}
+
+/* Portrait: the page is exactly one screen tall; the answers stay at the bottom and the card shrinks to fit. */
+@media (orientation: portrait) {
+  body { height: calc(100dvh - var(--safe-top) - var(--safe-bottom)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  body:has(#settings-panel:not([hidden])) { height: auto; overflow: visible; }
+  .wrap { flex: 1 1 auto; min-height: 0; width: 100%; }
+  .play { flex: 1 1 auto; min-height: 0; }
+  .problem-card { flex: 1 1 auto; min-height: 0; justify-content: center; overflow: hidden; }
+  .feedback { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+}
+@media (orientation: landscape) and (min-width: 640px) {
+  body { height: calc(100dvh - var(--safe-top) - var(--safe-bottom)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  body:has(#settings-panel:not([hidden])) { height: auto; overflow: visible; }
+  .wrap { flex: 1 1 auto; min-height: 0; width: 100%; }
+  .play { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .problem-card { min-height: 0; overflow: hidden; height: 100%; justify-content: center; }
+  .side { height: 100%; justify-content: center; }
+  .feedback { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+}
+@media (max-height: 500px) {
+  .feedback { font-size: 0.9rem; line-height: 1.3; }
+  .feedback strong { font-size: 1.05rem; }
+}
+
+/* Number Lab: a chip with the topic, a thermometer on the first level of negative numbers, the sum or the number in
+   big type, a question and a short help line. Four answers (or Yes and No) below, or the number pad with a minus key. */
+.tag { margin: 0; align-self: flex-start; font-size: 0.85rem; font-weight: 600; color: var(--muted); background: var(--chip); border-radius: 999px; padding: 4px 12px; }
+.pic { width: 100%; display: flex; justify-content: center; flex: 0 1 auto; min-height: 0; }
+.pic svg { display: block; width: 100%; max-width: 130px; height: auto; max-height: clamp(70px, calc(100cqh - 200px), 280px); }
+.nl-glass { fill: var(--card); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.nl-tick { stroke: var(--ink); stroke-width: 1.5; }
+.nl-tick.big { stroke-width: 2.5; }
+.nl-num { fill: var(--ink); font-family: var(--font); font-size: 11px; font-weight: 700; text-anchor: start; }
+.nl-unit { fill: var(--muted); font-family: var(--font); font-size: 11px; font-weight: 600; }
+.nl-bulb { fill: var(--c2); stroke: var(--ink); stroke-width: 3; }
+.nl-mercury { fill: var(--c2); }
+/* The sum or the number: it grows with the card (container units) up to --big, and wraps at the spaces. */
+.expr { margin: 0; max-width: 100%; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; text-wrap: balance;
+  font-size: min(var(--big), calc(12cqw / var(--card-zoom)), calc(20cqh / var(--card-zoom))); }
+.expr.big { font-size: min(var(--big), calc(17cqw / var(--card-zoom)), calc(24cqh / var(--card-zoom))); }
+.expr.mid { font-size: min(var(--big), calc(9.5cqw / var(--card-zoom)), calc(17cqh / var(--card-zoom))); }
+.expr.long { font-size: min(var(--big), calc(8cqw / var(--card-zoom)), calc(14cqh / var(--card-zoom))); }
+.expr .pair { white-space: nowrap; }
+.expr .ans { display: inline-block; min-width: 0.8em; color: var(--accent); }
+.expr .ans:empty::after { content: "?"; }
+.problem-card.good .expr .ans { color: var(--good); }
+.problem-card.bad .expr .ans { color: var(--bad); text-decoration: line-through; text-decoration-thickness: 0.08em; }
+.question { margin: 0; font-size: clamp(1.1rem, min(5vw, 3.2dvh), 1.8rem); font-weight: 700; line-height: 1.25; text-align: center; max-width: 32ch; text-wrap: balance; }
+.help { margin: 0; color: var(--muted); font-size: clamp(0.9rem, min(4vw, 2.6dvh), 1.2rem); line-height: 1.35; text-align: center; max-width: 34ch; text-wrap: balance; }
+.question:empty, .help:empty, .pic:empty { display: none; }
+.problem-card.good .help, .problem-card.bad .help { display: none; }
+.side { display: flex; flex-direction: column; gap: 10px; }
+.choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.choices button {
+  font: inherit; font-size: max(var(--ans-floor), clamp(1.05rem, min(5vw, 3.2dvh), 1.7rem)); font-weight: 700; color: var(--ink); line-height: 1.2;
+  background: var(--key); border: 2px solid var(--line); border-radius: 18px; min-height: var(--ans-h); padding: 6px 10px; cursor: pointer;
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+  transition: transform .08s ease, border-color .15s ease; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.choices.list button { font-size: max(var(--ans-floor), clamp(0.9rem, min(4.2vw, 2.8dvh), 1.35rem)); }
+.choices button:hover:not(:disabled) { border-color: var(--accent); }
+.choices button:active:not(:disabled) { transform: scale(0.96); }
+.choices button:disabled { cursor: default; }
+.choices button.right { border-color: var(--good); background: var(--good-bg); color: var(--good); }
+.choices button.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+.choices button.faded { opacity: 0.45; }
+.next { font: inherit; font-size: 1.25rem; font-weight: 700; color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 16px; min-height: clamp(52px, 7dvh, 72px); cursor: pointer; width: 100%; }
+.choices[hidden], .pad[hidden], .next[hidden] { display: none; }
+/* The pad has 12 columns: the digits take 4, the bottom row (erase, 0, minus, Check) takes 3 each, so it stays 4 rows. */
+.pad { grid-template-columns: repeat(12, 1fr); }
+.pad button { grid-column: span 4; }
+.pad #k-erase, .pad #k0, .pad #k-minus, .pad #k-go { grid-column: span 3; }
+.pad .erase { font-size: 1rem; }
+.pad .go { font-size: 1.15rem; }
+@media (max-width: 420px) { .pad .erase { font-size: 0.85rem; } .pad .go { font-size: 1rem; } }
+#topic-seg button:first-child { grid-column: 1 / -1; }
+#topic-seg button:last-child { grid-column: auto; }
+/* Tablets: the thermometer grows with the room. */
+@media (min-width: 600px) and (min-height: 700px) {
+  .pic svg { max-width: 190px; max-height: clamp(110px, 30dvh, 340px); }
+}
+/* One screen: the card is a size container, so the sum and the picture take the room the card has and no more. */
+@media (orientation: portrait), (orientation: landscape) and (min-width: 640px) {
+  body:not(:has(#settings-panel:not([hidden]))) .problem-card { container-type: size; }
+}
+/* Phone on its side: the chip goes and the thermometer shrinks, so the sum and the explanation keep their room. */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 500px) {
+  .feedback:empty { min-height: 0; }
+  .pic svg { max-height: clamp(60px, calc(100cqh - 120px), 280px); }
+}
+/* After the answer the thermometer gets smaller, so the sum and the reason have room. */
+.problem-card.good .pic svg, .problem-card.bad .pic svg { max-height: clamp(50px, calc(100cqh - 260px), 110px); }
+@media (max-height: 700px) {
+  .problem-card.good .tag, .problem-card.bad .tag { display: none; }
+  .question { font-size: clamp(1rem, min(4.6vw, 3dvh), 1.4rem); }
+  .problem-card.good .pic, .problem-card.bad .pic { display: none; }
+}
+@media (max-height: 500px) {
+  .tag { display: none; }
+  .question { font-size: 1rem; }
+  .help { display: none; }
+}
+
+/* Worksheet cells (only printed): the sum or the question, then a line to write on or the answers to circle. */
+@media print {
+  .sheet-grid li > div.ws-nl { display: flex; flex-direction: column; gap: 0.8mm; padding-right: 2mm; font-size: 11pt; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
+  .ws-nl .ws-q { font-size: 9.5pt; font-weight: 600; }
+  .ws-nl .ws-opts { display: flex; flex-wrap: wrap; gap: 0.2mm 3mm; font-size: 9pt; font-weight: 400; line-height: 1.2; color: #333; }
+  .ws-nl .ws-opts span::before { content: "○ "; }
+  .ws-nl .ws-line { display: inline-block; width: 18mm; border-bottom: 0.4mm solid #000; margin-left: 1mm; }
+}
+/* Laptops and monitors: the game's own picture and keys grow with the screen (loopy.css --card-zoom, --side-zoom; 1 elsewhere). */
+.problem-card > * { zoom: var(--card-zoom); }
+</style>
+<link rel="stylesheet" href="../../loopy.css">
+<script src="../../loopy.js"></script>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="game-bar">
+    <a class="home-link" href="../../">&larr; loopy</a>
+    <div class="bar-right">
+      <span id="star-chip"></span>
+      <button type="button" id="settings-toggle" aria-controls="settings-panel"></button>
+    </div>
+  </header>
+  <section class="top" aria-labelledby="title">
+    <h1 id="title" data-t="nlName">Number Lab</h1>
+    <div class="score" aria-live="polite">
+      <div class="pill pill-score"><span data-t="score">Score</span><b id="score">0 / 0</b></div>
+      <div id="level"></div>
+      <div class="pill pill-streak"><span data-t="streak">Streak</span><b id="streak">0</b></div>
+      <div id="last5" data-game="number-lab"></div>
+    </div>
+  </section>
+  <div class="settings-panel" id="settings-panel" hidden>
+    <div class="controls"><div id="age-picker"></div><div id="theme-picker"></div><button id="sound-toggle"></button><div id="lang-picker"></div></div>
+    <div>
+      <p class="seg-label" id="level-label" data-t="nlLevel">Level</p>
+      <div class="seg" role="group" aria-labelledby="level-label" id="level-seg">
+        <button type="button" data-level="1" data-t="nlL1">One step</button>
+        <button type="button" data-level="2" data-t="nlL2">Two steps</button>
+        <button type="button" data-level="3" data-t="nlL3">Big numbers</button>
+        <button type="button" data-level="4" data-t="nlL4">Powers, brackets</button>
+        <button type="button" data-level="5" data-t="nlL5">All mixed</button>
+      </div>
+    </div>
+    <div>
+      <p class="seg-label" id="topic-label" data-t="nlTopic">Topic</p>
+      <div class="seg" role="group" aria-labelledby="topic-label" id="topic-seg">
+        <button type="button" data-topic="all" data-t="nlTAll">All</button>
+        <button type="button" data-topic="prime" data-t="nlTPrime">Primes and factors</button>
+        <button type="button" data-topic="pow" data-t="nlTPow">Powers and roots</button>
+        <button type="button" data-topic="order" data-t="nlTOrder">Order of operations</button>
+        <button type="button" data-topic="neg" data-t="nlTNeg">Negative numbers</button>
+      </div>
+    </div>
+    <div class="panel-foot">
+      <p data-t="nlKbd">Keyboard works too: 1 to 4 picks an answer, numbers type, − makes a minus, Backspace, Enter.</p>
+      <button type="button" class="reset" id="reset" data-t="resetScore">Reset score</button>
+    </div>
+  </div>
+
+  <main class="play">
+    <div class="problem-card" id="card">
+      <p class="tag" id="tag"></p>
+      <div class="pic" id="pic" aria-hidden="true"></div>
+      <p class="expr" id="expr"></p>
+      <p class="question" id="question"></p>
+      <p class="help" id="help"></p>
+      <p class="feedback" id="feedback"></p>
+    </div>
+    <div class="side">
+      <div class="choices" id="choices"></div>
+      <div class="pad" id="pad" hidden>
+        <button type="button" id="k1" data-d="1">1</button>
+        <button type="button" id="k2" data-d="2">2</button>
+        <button type="button" id="k3" data-d="3">3</button>
+        <button type="button" id="k4" data-d="4">4</button>
+        <button type="button" id="k5" data-d="5">5</button>
+        <button type="button" id="k6" data-d="6">6</button>
+        <button type="button" id="k7" data-d="7">7</button>
+        <button type="button" id="k8" data-d="8">8</button>
+        <button type="button" id="k9" data-d="9">9</button>
+        <button type="button" id="k-erase" class="erase" aria-label="Erase last digit" data-t-aria="eraseAria" data-t="erase">Erase</button>
+        <button type="button" id="k0" data-d="0">0</button>
+        <button type="button" id="k-minus" aria-label="Minus sign" data-t-aria="nlMinusAria">−</button>
+        <button type="button" id="k-go" class="go" data-t="check">Check</button>
+      </div>
+      <button type="button" class="next skip" id="next" data-t="skip">Skip</button>
+    </div>
+  </main>
+</div>
+
+<script>
+Loopy.addStrings({
+  en: {
+    nlName: "Number Lab", nlLevel: "Level", nlTopic: "Topic",
+    nlL1: "One step", nlL2: "Two steps", nlL3: "Big numbers", nlL4: "Powers, brackets", nlL5: "All mixed",
+    nlTAll: "All", nlTPrime: "Primes and factors", nlTPow: "Powers and roots", nlTOrder: "Order of operations", nlTNeg: "Negative numbers",
+    nlKbd: "Keyboard works too: 1 to 4 picks an answer, numbers type, − makes a minus, Backspace, Enter.",
+    nlMinusAria: "Minus sign", nlYes: "Yes", nlNo: "No",
+    nlQPrime: "Is {n} a prime number?", nlQDiv: "Is {n} divisible by {d}?", nlQPick: "Which one is a prime number?",
+    nlQFact: "The factors of {n} are …", nlQPf: "The prime factors of {n} are …",
+    nlQUp: "It is {a}. It gets {n} degrees warmer. What is it now?",
+    nlQDown: "It is {a}. It gets {n} degrees colder. What is it now?",
+    nlHPrime: "A prime has only two factors: 1 and itself.", nlHDiv: "Divisible means it shares out with nothing left over.",
+    nlHFact: "Factors are the numbers that divide it with nothing left over.", nlHPf: "Prime factors are all primes. Multiplied, they make the number.",
+    nlHPowr: "A power says how many times to multiply a number by itself.", nlHRoot: "A square root asks: which number times itself makes this?",
+    nlHTP: "Times first, then plus.", nlHTM: "Times first, then minus.", nlHDM: "Divide first, then minus.", nlHLR: "Work from left to right.",
+    nlHBr: "Brackets first.", nlHPow: "Powers first.", nlHPR: "Roots and powers first.",
+    nlHN1: "Count on the number line: right is up, left is down.", nlHN2: "Same signs make a plus. Different signs make a minus.",
+    nlHN3: "Taking away a negative is the same as adding.",
+    nlWhyPrime: "{n} can only be shared by 1 and {n}, so it is a prime.",
+    nlWhyNot: "{n} = {d} × {e}, so it has more than two factors. It is not a prime.",
+    nlWhyDivYes: "{n} ÷ {d} = {q} with nothing left over, so yes.", nlWhyDivNo: "{n} ÷ {d} = {q}, and {r} is left over, so no.",
+    nlWhyPick: "{p} is a prime. The others are not: {list}.",
+    nlWhyFact: "Pairs that make {n}: {pairs}. So the factors are {list}.",
+    nlWhyPf: "{f} = {n}, and every number in it is a prime.",
+    nlWhyPow: "{b}{p} means {prod} = {v}.", nlWhyChain: "{b}{p} means {e} lots of {b} multiplied. Step by step: {chain}.",
+    nlWhyRoot: "{r} × {r} = {n}, so the square root of {n} is {r}.",
+    nlLeadBr: "Brackets first", nlLeadPow: "Power first", nlLeadRoot: "Root first", nlLeadMul: "Times first", nlLeadDiv: "Divide first", nlLeadLR: "Left to right", nlThen: ", then ",
+    nlWhyRight: "On the number line, start at {a} and go {n} to the right. You land on {r}.",
+    nlWhyLeft: "On the number line, start at {a} and go {n} to the left. You land on {r}.",
+    nlWhyMinusNeg: "Taking away {b} is the same as adding {c}: {a} + {c} = {r}.",
+    nlWhyDiff: "Different signs make a minus: {s}, so {e} = {r}.", nlWhySame: "Same signs make a plus: {s}, so {e} = {r}.",
+    nlWhyUp: "Count {n} steps up from {a}: {list}.", nlWhyDown: "Count {n} steps down from {a}: {list}.",
+    nlSay: "minus=minus;times=times;by=divided by;plus=plus;open=open bracket;close=close bracket;root=square root of;sq=squared;cu=cubed;pow=to the power of;eq=equals what;deg=degrees",
+    nlHow: "Work out each answer and write it on the line, or circle the right one."
+  },
+  de: {
+    nlName: "Zahlenlabor", nlLevel: "Stufe", nlTopic: "Thema",
+    nlL1: "Ein Schritt", nlL2: "Zwei Schritte", nlL3: "Große Zahlen", nlL4: "Potenzen, Klammern", nlL5: "Alles gemischt",
+    nlTAll: "Alle", nlTPrime: "Primzahlen und Teiler", nlTPow: "Potenzen und Wurzeln", nlTOrder: "Rechenreihenfolge", nlTNeg: "Negative Zahlen",
+    nlKbd: "Die Tastatur geht auch: 1 bis 4 wählt eine Antwort, Zahlen tippen, − macht ein Minus, Rücktaste, Enter.",
+    nlMinusAria: "Minuszeichen", nlYes: "Ja", nlNo: "Nein",
+    nlQPrime: "Ist {n} eine Primzahl?", nlQDiv: "Ist {n} durch {d} teilbar?", nlQPick: "Welche ist eine Primzahl?",
+    nlQFact: "Die Teiler von {n} sind …", nlQPf: "Die Primfaktoren von {n} sind …",
+    nlQUp: "Es ist {a}. Es wird {n} Grad wärmer. Wie warm ist es dann?",
+    nlQDown: "Es ist {a}. Es wird {n} Grad kälter. Wie warm ist es dann?",
+    nlHPrime: "Eine Primzahl hat nur zwei Teiler: 1 und sich selbst.", nlHDiv: "Teilbar heißt: Es geht ohne Rest auf.",
+    nlHFact: "Teiler sind die Zahlen, durch die es ohne Rest teilbar ist.", nlHPf: "Primfaktoren sind lauter Primzahlen. Malgenommen ergeben sie die Zahl.",
+    nlHPowr: "Eine Potenz sagt, wie oft man eine Zahl mit sich selbst malnimmt.", nlHRoot: "Die Wurzel fragt: Welche Zahl mal sich selbst ergibt diese?",
+    nlHTP: "Punkt vor Strich.", nlHTM: "Punkt vor Strich.", nlHDM: "Punkt vor Strich.", nlHLR: "Von links nach rechts rechnen.",
+    nlHBr: "Klammer zuerst.", nlHPow: "Potenzen zuerst.", nlHPR: "Wurzeln und Potenzen zuerst.",
+    nlHN1: "Zähle am Zahlenstrahl: nach rechts rauf, nach links runter.", nlHN2: "Gleiche Vorzeichen ergeben plus, verschiedene ergeben minus.",
+    nlHN3: "Eine negative Zahl abziehen ist dasselbe wie addieren.",
+    nlWhyPrime: "{n} geht nur durch 1 und {n}, also ist es eine Primzahl.",
+    nlWhyNot: "{n} = {d} × {e}, also hat es mehr als zwei Teiler. Es ist keine Primzahl.",
+    nlWhyDivYes: "{n} ÷ {d} = {q} ohne Rest, also ja.", nlWhyDivNo: "{n} ÷ {d} = {q} Rest {r}, also nein.",
+    nlWhyPick: "{p} ist eine Primzahl. Die anderen nicht: {list}.",
+    nlWhyFact: "Diese Paare ergeben {n}: {pairs}. Die Teiler sind also {list}.",
+    nlWhyPf: "{f} = {n}, und jede Zahl darin ist eine Primzahl.",
+    nlWhyPow: "{b}{p} heißt {prod} = {v}.", nlWhyChain: "{b}{p} heißt: {e} Mal die {b} malnehmen. Schritt für Schritt: {chain}.",
+    nlWhyRoot: "{r} × {r} = {n}, also ist die Wurzel aus {n} gleich {r}.",
+    nlLeadBr: "Klammer zuerst", nlLeadPow: "Potenz zuerst", nlLeadRoot: "Wurzel zuerst", nlLeadMul: "Punkt vor Strich", nlLeadDiv: "Punkt vor Strich", nlLeadLR: "Von links nach rechts", nlThen: ", dann ",
+    nlWhyRight: "Am Zahlenstrahl: Starte bei {a} und geh {n} nach rechts. Du landest bei {r}.",
+    nlWhyLeft: "Am Zahlenstrahl: Starte bei {a} und geh {n} nach links. Du landest bei {r}.",
+    nlWhyMinusNeg: "{b} abziehen ist dasselbe wie {c} addieren: {a} + {c} = {r}.",
+    nlWhyDiff: "Verschiedene Vorzeichen ergeben minus: {s}, also {e} = {r}.", nlWhySame: "Gleiche Vorzeichen ergeben plus: {s}, also {e} = {r}.",
+    nlWhyUp: "Zähle von {a} aus {n} Schritte nach oben: {list}.", nlWhyDown: "Zähle von {a} aus {n} Schritte nach unten: {list}.",
+    nlSay: "minus=minus;times=mal;by=geteilt durch;plus=plus;open=Klammer auf;close=Klammer zu;root=Wurzel aus;sq=hoch 2;cu=hoch 3;pow=hoch;eq=ergibt was;deg=Grad",
+    nlHow: "Rechne jede Aufgabe aus und schreib die Antwort auf die Linie, oder kreise die richtige ein."
+  }
+});
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const card = $("card"), tagEl = $("tag"), picEl = $("pic"), exprEl = $("expr"), qEl = $("question"), helpEl = $("help"), choicesEl = $("choices"), padEl = $("pad"), feedbackEl = $("feedback");
+  const nextBtn = $("next"), goBtn = $("k-go"), minusBtn = $("k-minus"), eraseBtn = $("k-erase");
+  const levelBtns = [...document.querySelectorAll("#level-seg button")], topicBtns = [...document.querySelectorAll("#topic-seg button")];
+  const digitBtns = [...document.querySelectorAll("#pad [data-d]")];
+  const t = Loopy.t, lang = Loopy.lang === "de" ? "de" : "en", signs = (s) => Loopy.signs(s);
+  const randInt = (n) => Math.floor(Math.random() * n);
+  const rand = (lo, hi) => lo + randInt(hi - lo + 1);
+  const pick = (arr) => arr[randInt(arr.length)];
+  const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
+  const el = (tag, cls, text) => Loopy.el(tag, cls, text);
+  const inRange = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+  const store = {
+    get(k, d, ok) { try { const v = JSON.parse(Loopy.store.get(k)); return ok.includes(v) ? v : d; } catch (e) { return d; } },
+    set(k, v) { Loopy.store.set(k, JSON.stringify(v)); }
+  };
+  const TOPICS = ["prime", "pow", "order", "neg"], EMOJI = { prime: "🔢", pow: "🚀", order: "🧪", neg: "🌡️" };
+  const TOPIC_KEY = { prime: "nlTPrime", pow: "nlTPow", order: "nlTOrder", neg: "nlTNeg" };
+
+  let age = Loopy.getAge();
+  let level, topic = store.get("nl.topic", "all", ["all", ...TOPICS]);
+  const levelForAge = (a) => a <= 9 ? 1 : a === 10 ? 2 : a === 11 ? 3 : a <= 13 ? 4 : 5;
+  function loadForAge() { level = store.get("nl.level.a" + age, levelForAge(age), [1, 2, 3, 4, 5]); }
+  loadForAge();
+  Loopy.levels.init({ names: ["nlL1", "nlL2", "nlL3", "nlL4", "nlL5"],
+    get: () => level - 1, base: () => levelForAge(age) - 1,
+    set: (i) => { level = i + 1; store.set("nl.level.a" + age, level); render(); } });
+  let right = 0, tried = 0, streak = 0;
+  let current = null, typed = "", neg = false, answered = false, recent = [];
+
+  // Numbers: a minus sign is the real minus "−" (Loopy.num(-5) would give a hyphen). Powers use ², ³, ⁴ and so on.
+  const fmt = (v) => (v < 0 ? "−" : "") + Loopy.num(Math.abs(v));
+  const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹", sup = (n) => String(n).replace(/\d/g, (d) => SUP[d]);
+  const isPrime = (n) => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+  const smallest = (n) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return i; return n; };
+  const primesIn = (lo, hi) => { const o = []; for (let i = lo; i <= hi; i++) if (isPrime(i)) o.push(i); return o; };
+  const compositesIn = (lo, hi) => { const o = []; for (let i = lo; i <= hi; i++) if (i > 3 && !isPrime(i)) o.push(i); return o; };
+  const divisors = (n) => { const o = []; for (let i = 1; i <= n; i++) if (n % i === 0) o.push(i); return o; };
+  const primeFactors = (n) => { const o = []; for (let p = 2; n > 1; p++) while (n % p === 0) { o.push(p); n /= p; } return o; };
+
+  // A sum is a small tree: n = a number, b = an operation (p: in brackets), w = a power, r = a square root. Its
+  // pieces are shown in order, and the steps the child should take come out of the same tree, so the card, the
+  // answer and the explanation can never disagree.
+  const N = (v, paren) => ({ k: "n", v, paren }), B = (o, a, b, p) => ({ k: "b", o, a, b, p }), W = (a, e) => ({ k: "w", a, e }), R = (v) => ({ k: "r", v });
+  function show(n, first) {
+    if (n.k === "n") return n.v < 0 && !(first && !n.paren) ? "(" + fmt(n.v) + ")" : fmt(n.v);
+    if (n.k === "r") return "√" + fmt(n.v);
+    if (n.k === "w") return (n.a.k === "n" && n.a.v < 0 ? "(" + fmt(n.a.v) + ")" : show(n.a, false)) + sup(n.e);
+    const s = show(n.a, first || n.p) + " " + n.o + " " + show(n.b, false);
+    return n.p ? "(" + s + ")" : s;
+  }
+  function evalTree(n) {
+    let v;
+    if (n.k === "n") v = n.v;
+    else if (n.k === "r") { v = Math.round(Math.sqrt(n.v)); if (v * v !== n.v) throw 0; }
+    else if (n.k === "w") v = Math.pow(evalTree(n.a), n.e);
+    else {
+      const x = evalTree(n.a), y = evalTree(n.b);
+      if (n.o === "+") v = x + y; else if (n.o === "−") v = x - y; else if (n.o === "×") v = x * y;
+      else { if (!y || x % y) throw 0; v = x / y; }
+    }
+    if (!Number.isInteger(v) || Math.abs(v) > 9999) throw 0;
+    return (n.val = v);
+  }
+  const paren = (v) => (v < 0 ? "(" + fmt(v) + ")" : fmt(v));
+  // The steps in the order the rules give, each as { text, lead } ("3 × 5 = 15", the rule that starts the line).
+  function steps(n, inP, out) {
+    if (n.k === "n") return out;
+    const p = inP || !!n.p;
+    if (n.k === "b") { steps(n.a, p, out); steps(n.b, p, out); out.push({ text: fmt(n.a.val) + " " + n.o + " " + paren(n.b.val) + " = " + fmt(n.val), lead: p ? "nlLeadBr" : n.o === "×" ? "nlLeadMul" : n.o === "÷" ? "nlLeadDiv" : "nlLeadLR" }); }
+    else if (n.k === "w") { steps(n.a, p, out); out.push({ text: paren(n.a.val) + sup(n.e) + " = " + fmt(n.val), lead: p ? "nlLeadBr" : "nlLeadPow" }); }
+    else out.push({ text: "√" + fmt(n.v) + " = " + fmt(n.val), lead: p ? "nlLeadBr" : "nlLeadRoot" });
+    return out;
+  }
+  function stepsWhy(tree) {
+    const s = steps(tree, false, []);
+    return t(s[0].lead) + ": " + s.map(x => x.text).join(t("nlThen"));
+  }
+
+  // Sums by template. r: the range of each number; b builds the tree or says no (false); h: the help line; t: the topic.
+  // A template's number never changes meaning, because a missed question is kept as "template:numbers" (Try again).
+  const EX = {
+    0: { t: "order", h: "TP", r: [[1, 9], [2, 9], [2, 9]], b: (a, b, c) => B("+", N(a), B("×", N(b), N(c))) },
+    1: { t: "order", h: "TP", r: [[2, 9], [2, 9], [1, 9]], b: (a, b, c) => B("+", B("×", N(a), N(b)), N(c)) },
+    2: { t: "order", h: "Br", r: [[1, 9], [1, 9], [2, 9]], b: (a, b, c) => B("×", B("+", N(a), N(b), 1), N(c)) },
+    3: { t: "order", h: "TM", r: [[2, 9], [2, 9], [1, 9]], b: (a, b, c) => a * b > c && B("−", B("×", N(a), N(b)), N(c)) },
+    4: { t: "order", h: "TM", r: [[20, 60], [2, 6], [2, 9]], b: (a, b, c) => a > b * c && B("−", N(a), B("×", N(b), N(c))) },
+    5: { t: "order", h: "DM", r: [[5, 40], [2, 9], [2, 9]], b: (a, c, q) => a > q && B("−", N(a), B("÷", N(c * q), N(c))) },
+    6: { t: "order", h: "Br", r: [[2, 9], [2, 9], [1, 40]], b: (c, q, a) => a < c * q && B("÷", B("+", N(a), N(c * q - a), 1), N(c)) },
+    7: { t: "order", h: "LR", r: [[2, 5], [2, 5], [2, 9]], b: (b, c, q) => B("÷", B("÷", N(b * c * q), N(b)), N(c)) },
+    8: { t: "order", h: "Pow", r: [[1, 9], [2, 5], [2, 5]], b: (a, b, c) => B("+", N(a), B("×", W(N(b), 2), N(c))) },
+    9: { t: "order", h: "Br", r: [[1, 6], [1, 6], [1, 9]], b: (a, b, c) => B("−", W(B("+", N(a), N(b), 1), 2), N(c)) },
+    10: { t: "pow", h: "Pow", r: [[2, 9], [2, 4]], b: (a, b) => B("+", W(N(a), 2), W(N(b), 3)) },
+    11: { t: "order", h: "Pow", r: [[2, 6], [2, 5], [1, 9]], b: (a, b, c) => B("−", B("×", N(a), W(N(b), 2)), N(c)) },
+    13: { t: "neg", h: "Br", r: [[1, 6], [1, 9], [2, 5], [1, 9]], b: (a, b, c, d) => a !== b && B("−", B("×", W(B("+", N(-a), N(b), 1), 2), N(c)), N(d)) },
+    14: { t: "neg", h: "Br", r: [[2, 6], [2, 5], [1, 9]], b: (a, b, c) => b * b > c && B("×", N(-a), B("−", W(N(b), 2), N(c), 1)) },
+    15: { t: "order", h: "Br", r: [[1, 6], [1, 6], [2, 9], [1, 9]], b: (a, b, c, d) => (a + b) * (a + b) % c === 0 && B("+", B("÷", W(B("+", N(a), N(b), 1), 2), N(c)), N(d)) },
+    16: { t: "pow", h: "PR", r: [[2, 12], [2, 9], [2, 6]], b: (r, b, c) => B("−", B("×", R(r * r), N(b)), W(N(c), 2)) },
+    18: { t: "neg", h: "N1", r: [[1, 9], [1, 12], [0, 2]], b: (a, b, f) => f === 0 ? a !== b && B("+", N(-a), N(b)) : f === 1 ? b > a && B("−", N(a), N(b)) : B("−", N(-a), N(b)),
+      why: (p, e, v) => t(p[2] === 0 ? "nlWhyRight" : "nlWhyLeft", { a: fmt(p[2] === 1 ? p[0] : -p[0]), n: fmt(p[1]), r: fmt(v) }) },
+    19: { t: "neg", h: "N2", r: [[2, 9], [2, 9]], b: (a, b) => B("×", N(-a, true), N(b)),
+      why: (p, e, v) => t("nlWhyDiff", { s: p[0] + " × " + p[1] + " = " + p[0] * p[1], e, r: fmt(v) }) },
+    20: { t: "neg", h: "N2", r: [[2, 9], [2, 9], [0, 1]], b: (q, b, f) => f === 0 ? B("÷", N(-q * b), N(b)) : B("÷", N(q * b), N(-b)),
+      why: (p, e, v) => t("nlWhyDiff", { s: p[0] * p[1] + " ÷ " + p[1] + " = " + p[0], e, r: fmt(v) }) },
+    21: { t: "neg", h: "N3", r: [[1, 9], [1, 9]], b: (a, b) => a !== b && B("−", N(-a), N(-b)),
+      why: (p, e, v) => t("nlWhyMinusNeg", { a: fmt(-p[0]), b: fmt(-p[1]), c: fmt(p[1]), r: fmt(v) }) },
+    22: { t: "neg", h: "N2", r: [[2, 9]], b: (a) => W(N(-a), 2),
+      why: (p, e, v) => t("nlWhySame", { s: p[0] + " × " + p[0] + " = " + p[0] * p[0], e, r: fmt(v) }) },
+    23: { t: "neg", h: "N2", r: [[2, 9], [2, 9]], b: (a, b) => B("×", N(-a, true), N(-b)),
+      why: (p, e, v) => t("nlWhySame", { s: p[0] + " × " + p[1] + " = " + p[0] * p[1], e, r: fmt(v) }) },
+    25: { t: "neg", h: "TM", r: [[1, 9], [2, 9], [2, 5]], b: (a, b, c) => B("−", N(a), B("×", N(-b), N(c))) }
+  };
+
+  // Every kind of question: rnd(level, id) gives the numbers, build(level, numbers) the question or null. A saved
+  // note holds the same numbers, so Try again builds the same question again.
+  const ints = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isInteger);
+  const YN = () => [t("nlYes"), t("nlNo")];
+  const PRIMES = primesIn(2, 100);
+  const FACT_N = [12, 16, 18, 20, 28, 32, 45, 50], PF_N = [12, 18, 20, 24, 28, 30, 36, 40, 42, 45, 50, 52, 54, 60];
+  const mk = (o) => Object.assign({ text: null, q: "", help: "", options: null, unit: "" }, o);
+  const KINDS = {
+    // Is it a prime? Yes or No.
+    isprime: {
+      rnd: (lv) => { const lim = lv === 1 ? 30 : 50; return [pick(randInt(2) ? primesIn(2, lim) : compositesIn(4, lim))]; },
+      build: (lv, a) => {
+        if (!ints(a, 1) || !inRange(a[0], 2, lv === 1 ? 30 : 50)) return null;
+        const n = a[0], prime = isPrime(n), d = smallest(n);
+        return mk({ kind: "prime", topic: "prime", text: fmt(n), q: t("nlQPrime", { n: fmt(n) }), help: t("nlHPrime"), options: YN(), ai: prime ? 0 : 1,
+          why: prime ? t("nlWhyPrime", { n: fmt(n) }) : t("nlWhyNot", { n: fmt(n), d, e: n / d }) });
+      }
+    },
+    // Is the number divisible by this one? Yes or No.
+    div: {
+      rnd: () => { const d = rand(3, 9), yes = randInt(2); const n = yes ? d * rand(Math.ceil(12 / d), Math.floor(99 / d)) : rand(12, 99); return [n, d]; },
+      build: (lv, a) => {
+        if (!ints(a, 2) || !inRange(a[0], 12, 99) || !inRange(a[1], 3, 9)) return null;
+        const [n, d] = a, yes = n % d === 0;
+        return mk({ kind: "prime", topic: "prime", text: fmt(n), q: t("nlQDiv", { n: fmt(n), d }), help: t("nlHDiv"), options: YN(), ai: yes ? 0 : 1,
+          why: yes ? t("nlWhyDivYes", { n: fmt(n), d, q: n / d }) : t("nlWhyDivNo", { n: fmt(n), d, q: Math.floor(n / d), r: n % d }) });
+      }
+    },
+    // Four numbers, one prime.
+    primepick: {
+      rnd: () => {
+        const p = pick(PRIMES.filter(x => x > 52 && x < 100));
+        const near = compositesIn(Math.max(51, p - 8), Math.min(100, p + 8)).filter(x => x % 2);
+        return [p, ...shuffle(near).slice(0, 3)].sort((x, y) => x - y);
+      },
+      build: (lv, a) => {
+        if (!ints(a, 4) || !a.every((x, i) => inRange(x, 4, 100) && (!i || x > a[i - 1])) || a.filter(isPrime).length !== 1) return null;
+        const p = a.find(isPrime), list = a.filter(x => x !== p).map(x => fmt(x) + " = " + smallest(x) + " × " + fmt(x / smallest(x))).join(", ");
+        return mk({ kind: "prime", topic: "prime", text: a.map(fmt).join(" · "), q: t("nlQPick"), help: t("nlHPrime"), options: a.map(fmt), ai: a.indexOf(p),
+          qlog: a.map(fmt).join(" · "), why: t("nlWhyPick", { p: fmt(p), list }) });
+      }
+    },
+    // The factors of a number, as four lists.
+    factors: {
+      rnd: () => [pick(FACT_N)],
+      build: (lv, a) => {
+        if (!ints(a, 1) || !inRange(a[0], 6, 99)) return null;
+        const n = a[0], D = divisors(n);
+        if (D.length < 3 || D.length > 6) return null;
+        const mid = D.slice(1, -1), non = []; for (let i = 2; i < n; i++) if (n % i) non.push(i);
+        const drop = pick(mid), lists = [D.slice(1), D.slice(0, -1), D.filter(x => x !== drop)].concat(non.slice(0, 2).map(x => D.concat(x).sort((u, v) => u - v)));
+        const near = mid.map(x => x + 1).filter(x => n % x && x < n)[0];
+        if (near) lists.push(D.map(x => (x === mid[0] ? near : x)).sort((u, v) => u - v));
+        const wrong = [], right = D.join(", ");
+        shuffle(lists).forEach(l => { const s = l.join(", "); if (s !== right && !wrong.includes(s) && wrong.length < 3) wrong.push(s); });
+        if (wrong.length < 3) return null;
+        const options = shuffle([right, ...wrong]);
+        return mk({ kind: "fact", topic: "prime", text: fmt(n), q: t("nlQFact", { n: fmt(n) }), help: t("nlHFact"), options, ai: options.indexOf(right),
+          why: t("nlWhyFact", { n: fmt(n), pairs: D.filter(x => x * x <= n).map(x => x + " × " + n / x).join(", "), list: right }) });
+      }
+    },
+    // The prime factors of a number: 36 = 2 × 2 × 3 × 3, against factor pairs that are not all primes.
+    pfact: {
+      rnd: () => [pick(PF_N)],
+      build: (lv, a) => {
+        if (!ints(a, 1) || !inRange(a[0], 12, 99)) return null;
+        const n = a[0], P = primeFactors(n);
+        if (P.length < 3 || P.length > 5) return null;
+        const join = (l) => l.join(" × "), right = join(P), cand = [];
+        // Ways to split n into factors, at least one of them not prime.
+        const split = (m, min, acc) => { for (let f = min; f <= m; f++) if (m % f === 0) { const l = acc.concat(f); if (f === m) { if (l.length > 1 && l.some(x => !isPrime(x))) cand.push(join(l)); } else split(m / f, f, l); } };
+        split(n, 2, []);
+        // Primes only, but they make another number.
+        P.forEach((x, i) => [2, 3, 5, 7].filter(y => y !== x).forEach(y => cand.push(join(P.map((z, j) => (j === i ? y : z)).sort((u, v) => u - v)))));
+        const wrong = [];
+        shuffle(cand).forEach(s => { if (s !== right && !wrong.includes(s) && wrong.length < 3) wrong.push(s); });
+        if (wrong.length < 3) return null;
+        const options = shuffle([right, ...wrong]);
+        return mk({ kind: "fact", topic: "prime", text: fmt(n), q: t("nlQPf", { n: fmt(n) }), help: t("nlHPf"), options, ai: options.indexOf(right),
+          why: t("nlWhyPf", { f: right, n: fmt(n) }) });
+      }
+    },
+    // b to the power of e, typed on the pad.
+    pow: {
+      rnd: (lv) => lv === 1 ? [rand(2, 10), 2] : lv === 2 ? [rand(2, 5), 3] : lv === 3 ? (randInt(2) ? [2, rand(4, 10)] : [10, rand(2, 3)]) : (() => { const b = rand(3, 9); return [b, rand(2, 4)]; })(),
+      build: (lv, a) => {
+        if (!ints(a, 2) || !inRange(a[0], 2, 10) || !inRange(a[1], 2, 10) || a[0] ** a[1] > 9999) return null;
+        const [b, e] = a, v = b ** e, chain = []; for (let i = 1; i <= e; i++) chain.push(fmt(b ** i));
+        return mk({ kind: "pow", topic: "pow", text: b + sup(e), expr: true, value: v, answer: fmt(v), help: t("nlHPowr"),
+          why: e <= 5 ? t("nlWhyPow", { b, p: sup(e), prod: Array(e).fill(b).join(" × "), v: fmt(v) }) : t("nlWhyChain", { b, p: sup(e), e, chain: chain.join(", ") }) });
+      }
+    },
+    // The square root of a square number.
+    root: {
+      rnd: (lv) => [rand(2, lv === 2 ? 10 : 15)],
+      build: (lv, a) => {
+        if (!ints(a, 1) || !inRange(a[0], 2, 15)) return null;
+        const r = a[0];
+        return mk({ kind: "root", topic: "pow", text: "√" + fmt(r * r), expr: true, value: r, answer: fmt(r), help: t("nlHRoot"), why: t("nlWhyRoot", { r, n: fmt(r * r) }) });
+      }
+    },
+    // A thermometer that gets warmer or colder (level 1 of the negative numbers).
+    therm: {
+      rnd: () => [rand(-5, 5), rand(2, 5), randInt(2)],
+      build: (lv, a) => {
+        if (!ints(a, 3) || !inRange(a[0], -5, 5) || !inRange(a[1], 2, 5) || !inRange(a[2], 0, 1)) return null;
+        const [s, n, up] = a, v = up ? s + n : s - n, list = [];
+        for (let i = 1; i <= n; i++) list.push(fmt(up ? s + i : s - i));
+        return mk({ kind: "neg", topic: "neg", text: "", expr: true, unit: " °C", pic: s, value: v, answer: fmt(v) + " °C", alog: fmt(v),
+          q: t(up ? "nlQUp" : "nlQDown", { a: fmt(s) + " °C", n }), qlog: fmt(s) + " °C " + (up ? "+" : "−") + " " + n + " = ?", help: t("nlHN1"),
+          why: t(up ? "nlWhyUp" : "nlWhyDown", { n, a: fmt(s) + " °C", list: list.join(", ") }) });
+      }
+    },
+    ex: {
+      rnd: (lv, id) => [id, ...EX[id].r.map(([lo, hi]) => rand(lo, hi))],
+      build: (lv, a) => {
+        const s = ints(a, a.length) && EX[a[0]], p = s && a.slice(1);
+        if (!s || p.length !== s.r.length || !p.every((x, i) => inRange(x, s.r[i][0], s.r[i][1]))) return null;
+        const tree = s.b(...p);
+        if (!tree) return null;
+        let v; try { v = evalTree(tree); } catch (e) { return null; }
+        if (v < -999) return null;
+        const text = show(tree, true);
+        return mk({ kind: s.t, topic: s.t, text, expr: true, value: v, answer: fmt(v), help: t("nlH" + s.h), why: s.why ? s.why(p, text, v) : stepsWhy(tree) });
+      }
+    }
+  };
+
+  // What each level asks, by topic: [kind, template number].
+  const POOL = {
+    1: { prime: [["isprime"]], pow: [["pow"]], order: [["ex", 0], ["ex", 1]], neg: [["therm"]] },
+    2: { prime: [["isprime"], ["div"]], pow: [["pow"], ["root"]], order: [["ex", 2], ["ex", 3]], neg: [["ex", 18]] },
+    3: { prime: [["primepick"], ["factors"]], pow: [["pow"], ["root"]], order: [["ex", 4], ["ex", 5], ["ex", 6], ["ex", 7]], neg: [["ex", 19], ["ex", 20]] },
+    4: { prime: [["pfact"], ["primepick"], ["factors"]], pow: [["pow"], ["root"], ["ex", 10]], order: [["ex", 8], ["ex", 9], ["ex", 11]], neg: [["ex", 21], ["ex", 22], ["ex", 23]] },
+    5: { prime: [["pfact"], ["primepick"], ["div"]], pow: [["ex", 16], ["ex", 10], ["pow"], ["root"]], order: [["ex", 15], ["ex", 9], ["ex", 11], ["ex", 8]], neg: [["ex", 13], ["ex", 14], ["ex", 25]] }
+  };
+  function done(lv, type, nums) {
+    const p = KINDS[type].build(lv, nums);
+    if (p) { p.key = [lv, type, ...nums].join(":"); p.qlog = p.qlog || (p.expr ? (p.text ? p.text + " = ?" : p.q) : p.q); }
+    return p;
+  }
+  function makeProblem() {
+    for (let i = 0; i < 200; i++) {
+      const [type, id] = pick(POOL[level][topic === "all" ? pick(TOPICS) : topic]);
+      const p = done(level, type, KINDS[type].rnd(level, id));
+      if (p) return p;
+    }
+    return null;
+  }
+
+  // Try again: the note is the page language, the level and the question, like "en:3:primepick:51:53:55:57".
+  // A question from another level, language or topic waits.
+  const note = (p) => lang + ":" + p.key;
+  function rebuild(r) {
+    const m = /^(en|de):([1-5]):([a-z]+):(-?\d{1,4}(?::-?\d{1,4}){0,5})$/.exec(r);
+    if (!m || m[1] !== lang || +m[2] !== level || !KINDS[m[3]]) return null;
+    const p = done(level, m[3], m[4].split(":").map(Number));
+    return p && p.key === m[2] + ":" + m[3] + ":" + m[4] && (topic === "all" || p.topic === topic) ? p : null;
+  }
+
+  // The thermometer: the column from the bulb up to the temperature, a scale from −10 to 10 beside it.
+  const NS = "http://www.w3.org/2000/svg";
+  function sv(parent, tag, attrs, text) {
+    const n = document.createElementNS(NS, tag);
+    Object.keys(attrs).forEach(k => n.setAttribute(k, attrs[k]));
+    if (text !== undefined) n.textContent = text;
+    parent.appendChild(n);
+    return n;
+  }
+  function drawThermo(v) {
+    const g = document.createElementNS(NS, "svg"), top = 24, bottom = 164, yOf = (d) => Math.round((bottom - (bottom - top) * (d + 10) / 20) * 10) / 10;
+    g.setAttribute("viewBox", "0 0 110 210"); g.setAttribute("aria-hidden", "true");
+    sv(g, "rect", { x: 38, y: 12, width: 24, height: 164, rx: 12, class: "nl-glass" });
+    sv(g, "rect", { x: 44, y: yOf(v), width: 12, height: Math.round((180 - yOf(v)) * 10) / 10, class: "nl-mercury" });
+    sv(g, "circle", { cx: 50, cy: 182, r: 18, class: "nl-bulb" });
+    for (let d = -10; d <= 10; d++) {
+      const y = yOf(d), major = d % 5 === 0;
+      sv(g, "line", { x1: 66, y1: y, x2: 66 + (major ? 12 : 6), y2: y, class: "nl-tick" + (major ? " big" : "") });
+      if (major) sv(g, "text", { x: 82, y: y + 4, class: "nl-num" }, fmt(d));
+    }
+    sv(g, "text", { x: 66, y: 12, class: "nl-unit" }, "°C");
+    return g;
+  }
+
+  const isPad = () => !current.options;
+  const typedValue = () => { const n = parseInt(typed, 10); return neg && n ? -n : n; };
+  const typedShown = () => (neg ? "−" : "") + (typed === "" ? "" : Loopy.num(parseInt(typed, 10)));
+  // The big line: the sum with "= ?" (the typed number goes into the ?), or the number or numbers the question is about.
+  function drawExpr(host, p) {
+    host.textContent = "";
+    if (p.text === null) { host.hidden = true; return; }
+    host.hidden = false;
+    if (!p.expr) { host.textContent = p.text; return; }
+    if (p.text) { host.appendChild(Loopy.sum(el("span"), signs(p.text))); host.append(" "); }
+    const pair = el("span", "pair");
+    if (p.text) pair.append("= ");
+    const ans = el("span", "ans");
+    ans.setAttribute("role", "textbox"); ans.setAttribute("aria-label", t("yourAnswer"));
+    pair.appendChild(ans);
+    if (p.unit) pair.append(p.unit);
+    host.appendChild(pair);
+  }
+  function render() {
+    Loopy.levels.render();
+    $("score").textContent = right + " / " + tried;
+    $("streak").textContent = streak;
+    levelBtns.forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.level === level)));
+    topicBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.topic === topic)));
+    const pad = isPad();
+    choicesEl.hidden = pad; padEl.hidden = !pad; nextBtn.hidden = pad;
+    if (pad) {
+      goBtn.textContent = t(answered ? "next" : "check");
+      goBtn.disabled = !answered && typed === "";
+      digitBtns.forEach(b => b.disabled = answered);
+      eraseBtn.disabled = answered || (typed === "" && !neg);
+      minusBtn.disabled = answered;
+      minusBtn.setAttribute("aria-pressed", String(neg));
+      const ans = exprEl.querySelector(".ans");
+      if (ans) ans.textContent = typedShown();
+    } else {
+      Loopy.nextButton(nextBtn, answered);
+    }
+  }
+
+  function newRound() {
+    current = Loopy.retry.fresh("number-lab", recent, makeProblem, rebuild, 12);
+    typed = ""; neg = false; answered = false;
+    tagEl.textContent = EMOJI[current.topic] + " " + t(TOPIC_KEY[current.topic]);
+    picEl.textContent = "";
+    if (current.pic !== undefined) picEl.appendChild(drawThermo(current.pic));
+    drawExpr(exprEl, current);
+    const len = (current.text || "").length + (current.expr ? 4 : 0);
+    exprEl.className = "expr" + (len > 17 ? " long" : current.expr && len > 11 ? " mid" : len < 8 ? " big" : "");
+    qEl.textContent = current.q;
+    helpEl.textContent = current.help;
+    choicesEl.textContent = "";
+    choicesEl.className = "choices" + (current.options && current.options.some(o => o.length > 9) ? " list" : "");
+    if (current.options) current.options.forEach((a, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = "choice-" + i; b.textContent = signs(a);
+      b.dataset.correct = String(i === current.ai);
+      b.addEventListener("click", () => choose(b, a));
+      choicesEl.appendChild(b);
+    });
+    card.className = "problem-card";
+    feedbackEl.className = "feedback";
+    feedbackEl.textContent = "";
+    // Keyboard play: the focused button (Next, Check, a choice) may be gone or off in the new question, so focus moves to the first key or answer.
+    const f = document.activeElement;
+    render();
+    if (f && f !== document.body && (f.disabled || f.offsetParent === null)) (isPad() ? digitBtns[0] : choicesEl.children[0]).focus({ preventScroll: true });
+    Loopy.speech.read();
+  }
+  function finish(ok, given) {
+    answered = true; tried++;
+    if (ok) { right++; streak++; } else { streak = 0; }
+    const raw = current.qlog, q = raw.length > 40 ? raw.slice(0, 39) + "…" : raw;
+    const a = current.options ? current.options[current.ai] : current.alog || current.answer;
+    if (ok) Loopy.rewards.correct("number-lab", streak, "nl-" + current.kind);
+    else Loopy.rewards.wrong("number-lab", { q, a, y: given, k: "nl-" + current.kind, r: note(current) });
+    card.className = "problem-card " + (ok ? "good" : "bad");
+    feedbackEl.className = "feedback " + (ok ? "good" : "bad");
+    feedbackEl.innerHTML = "<strong></strong>";
+    feedbackEl.firstChild.textContent = ok ? (streak >= 3 ? t("correctRow", { n: streak }) : t("correct")) : t("notQuite");
+    feedbackEl.appendChild(document.createTextNode((ok ? "" : t("qfAnswerIs", { a: signs(current.options ? a : current.answer) }) + " ") + signs(current.why)));
+    render();
+  }
+  function choose(btn, raw) {
+    if (answered || isPad()) return;
+    [...choicesEl.children].forEach(b => {
+      b.disabled = true;
+      if (b.dataset.correct === "true") b.classList.add("right");
+      else if (b === btn) b.classList.add("wrong");
+      else b.classList.add("faded");
+    });
+    finish(btn.dataset.correct === "true", raw);
+    nextBtn.focus({ preventScroll: true });
+  }
+  // The pad: up to 4 digits and one minus in front (the − key switches it on and off).
+  function press(d) {
+    if (answered || !isPad() || typed.length >= 4) return;
+    typed = typed === "0" ? d : typed + d;
+    render();
+  }
+  function erase() {
+    if (answered || !isPad()) return;
+    if (typed !== "") typed = typed.slice(0, -1); else neg = false;
+    render();
+  }
+  function minus() { if (answered || !isPad()) return; neg = !neg; render(); }
+  function check() {
+    if (answered || !isPad() || typed === "") return;
+    const v = typedValue();
+    finish(v === current.value, fmt(v));
+  }
+  function go() { answered ? newRound() : check(); }
+  // "The answer is: {a}." is the same line as in Quick Facts.
+  Loopy.addStrings({ en: { qfAnswerIs: "The answer is: {a}." }, de: { qfAnswerIs: "Die Antwort ist: {a}." } });
+
+  digitBtns.forEach(b => b.addEventListener("click", () => press(b.dataset.d)));
+  eraseBtn.addEventListener("click", erase);
+  minusBtn.addEventListener("click", minus);
+  goBtn.addEventListener("click", go);
+  nextBtn.addEventListener("click", newRound);
+  levelBtns.forEach(b => b.addEventListener("click", () => { level = +b.dataset.level; store.set("nl.level.a" + age, level); recent = []; newRound(); }));
+  topicBtns.forEach(b => b.addEventListener("click", () => { topic = b.dataset.topic; store.set("nl.topic", topic); recent = []; newRound(); }));
+  window.addEventListener("loopy:age", (e) => { age = e.detail; recent = []; loadForAge(); newRound(); });
+  $("reset").addEventListener("click", () => { right = 0; tried = 0; streak = 0; Loopy.recent.clear("number-lab"); newRound(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || document.querySelector(".loopy-cheer.big")) return;
+    if (isPad()) {
+      if (e.key >= "0" && e.key <= "9" && e.key.length === 1) press(e.key);
+      else if (e.key === "-" || e.key === "−") minus();
+      else if (e.key === "Backspace") erase();
+      else if (e.key === "Enter" && e.target.tagName !== "BUTTON") go();
+      return;
+    }
+    if (e.key === "Enter" && answered && e.target.tagName !== "BUTTON") { newRound(); return; }
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4 && !answered) { const b = choicesEl.children[n - 1]; if (b) b.click(); }
+  });
+
+  // Read aloud: the sum in words ("open bracket minus 3 plus 5 close bracket squared"), then the question and the answers.
+  const SAY = Object.fromEntries(t("nlSay").split(";").map(x => x.split("=")));
+  function say(s) {
+    return s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => { const e = parseInt([...m].map(c => SUP.indexOf(c)).join(""), 10); return " " + (e === 2 ? SAY.sq : e === 3 ? SAY.cu : SAY.pow + " " + e) + " "; })
+      .replace(/\(/g, " " + SAY.open + " ").replace(/\)/g, " " + SAY.close + " ").replace(/√/g, " " + SAY.root + " ")
+      .replace(/[×·]/g, " " + SAY.times + " ").replace(/÷/g, " " + SAY.by + " ").replace(/\+/g, " " + SAY.plus + " ").replace(/−/g, " " + SAY.minus + " ")
+      .replace(/°C/g, SAY.deg).replace(/ +/g, " ").trim();
+  }
+  Loopy.speech.question({ host: card, text: () => {
+    const p = current;
+    if (isPad()) return p.q ? say(p.q) : say(p.text) + " " + SAY.eq;
+    return say(p.q) + " " + p.options.map(say).join(". ");
+  } });
+
+  // Print worksheet: 20 questions at the game's level and topic. A sum prints with a line to write on, a pick prints its answers to circle.
+  const part = (cls, text) => { const n = document.createElement("span"); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+  Loopy.worksheet({
+    title: () => t("nlName"),
+    level: () => [t("ageLabel", { n: age }), t("nlLevel") + ": " + t("nlL" + level), t("nlTopic") + ": " + t(topic === "all" ? "nlTAll" : TOPIC_KEY[topic])].join(" · "),
+    how: () => t("nlHow"),
+    layout: "line",
+    make: (n) => { const out = [], keys = []; for (let i = 0; i < 400 && out.length < n; i++) { const p = makeProblem(); if (!keys.includes(p.key)) { keys.push(p.key); out.push(p); } } return out; },
+    cell: (p) => {
+      const box = document.createElement("div");
+      box.className = "ws-nl";
+      if (p.expr) {
+        if (p.q) box.appendChild(part("ws-q", p.q));
+        const row = part("", p.text ? signs(p.text) + " = " : "");
+        row.appendChild(part("ws-line"));
+        if (p.unit) row.append(p.unit);
+        box.appendChild(row);
+      } else {
+        box.appendChild(part("", p.kind === "prime" && p.options.length === 4 ? p.text : ""));
+        box.appendChild(part("ws-q", p.q));
+        const opts = part("ws-opts");
+        p.options.forEach(a => opts.appendChild(part("", signs(a))));
+        box.appendChild(opts);
+      }
+      return box;
+    },
+    answer: (p) => signs(p.options ? p.options[p.ai] : p.answer)
+  });
+
+  newRound();
+})();
+</script>
+</body>
+</html>

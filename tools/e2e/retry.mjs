@@ -170,7 +170,7 @@ async function answerWrong(p) {
     return;
   }
   if (await p.locator("#pad, #letters").count()) {
-    const key = p.locator("#pad button:enabled:not(#k-go):not(#k-erase), #letters button:enabled");
+    const key = p.locator("#pad button:enabled:not(#k-go):not(#k-erase):not(#k-minus), #letters button:enabled");
     for (let i = 0; i < 12 && await p.locator("#k-go").isDisabled(); i++) await key.last().click();
     await p.click("#k-go");
     return;
@@ -228,8 +228,14 @@ async function answerRight(p, row) {
     return true;
   }
   if (await p.locator("#pad").count()) {
-    const digits = row.a.replace(/[^\d]/g, "");
-    if (!digits || row.a.replace(/[\d.,\s]/g, "")) return false;
+    // A leading minus (U+2212) is typed with the pad's minus key, in the games that have one (Number Lab).
+    const neg = row.a.startsWith("\u2212"), rest = neg ? row.a.slice(1) : row.a;
+    const digits = rest.replace(/[^\d]/g, "");
+    if (!digits || rest.replace(/[\d.,\s]/g, "")) return false;
+    if (neg) {
+      if (!await p.locator("#k-minus:enabled").count()) return false;
+      await p.click("#k-minus");
+    }
     for (const d of digits) {
       const b = p.locator("#pad button:enabled", { hasText: new RegExp("^" + d + "$") });
       if (!await b.count()) { if (process.env.DEBUG) console.error("no key", d, await p.locator("#pad button").count()); return false; }

@@ -1,0 +1,71 @@
+---
+title: Zahlenlabor
+description: Primzahlen und Teiler, Potenzen und Wurzeln, die Rechenreihenfolge und negative Zahlen. Für 9 bis 15 Jahre.
+sidebar:
+  order: 23
+---
+import KidsBox from "~/components/KidsBox.astro";
+
+<KidsBox game="math/number-lab" steps={[
+  "Lies die Aufgabe oder die Frage auf der Karte.",
+  "Tippe auf die richtige Antwort, oder tippe sie ein. Die −-Taste macht ein Minus.",
+  "Lies, warum. Dann tippe auf Weiter.",
+]} />
+
+Ein Mathe-Spiel für 9 bis 15 Jahre mit vier Themen: Primzahlen und Teiler, Potenzen und Wurzeln, die Rechenreihenfolge und negative Zahlen. Jede Frage wird frisch ausgedacht. Das Kind wählt eine Antwort oder tippt eine Zahl auf dem Zahlenfeld ein. Nach jeder Antwort sagt eine Zeile, warum.
+
+## So wird gespielt
+
+1. Lies die Karte. Der Chip darüber sagt das Thema. Die große Zeile ist eine Aufgabe wie „4 + 3 · 5 = ?“, eine Zahl oder vier Zahlen.
+2. Eine kurze graue Zeile hilft, zum Beispiel „Punkt vor Strich.“
+3. Tippe auf die Antwort, die du für richtig hältst. Die richtige wird grün. Oder tippe die Zahl auf dem Zahlenfeld ein und dann auf **Prüfen**.
+4. Für eine Zahl unter null tippe zuerst auf **−**. Tippst du noch einmal darauf, ist das Minus wieder weg.
+5. Eine Zeile sagt, warum, zum Beispiel „Punkt vor Strich: 3 · 5 = 15, dann 4 + 15 = 19“.
+6. Tippe auf **Weiter** für eine neue Frage.
+
+Mit der Tastatur: 1 bis 4 wählt eine Antwort (1 ist Ja, 2 ist Nein). Die Zahlentasten tippen, **−** macht ein Minus, die **Rücktaste** löscht und **Enter** prüft oder geht weiter.
+
+## Die vier Themen
+
+- **Primzahlen und Teiler:** „Ist 17 eine Primzahl?“, „Ist 72 durch 6 teilbar?“, „Welche ist eine Primzahl?“ mit vier Zahlen, „Die Teiler von 18 sind …“ und die Primfaktoren von 36.
+- **Potenzen und Wurzeln:** 5², 2⁷, 10³ und √81, auf dem Zahlenfeld getippt.
+- **Rechenreihenfolge:** 4 + 3 · 5, (2 + 3) · 4, 2 + 3² · 2. Erst Klammern, dann Potenzen, dann Punkt vor Strich.
+- **Negative Zahlen:** ein Thermometer, das wärmer oder kälter wird, −3 + 7, (−2) · 4 und −4 − (−6).
+
+## Wenn eine Antwort falsch ist
+
+Du hast einen Versuch. Die falsche Antwort wird rot, die richtige wird grün. Die Zeile sagt zuerst die richtige Antwort und dann, warum, zum Beispiel „Nicht ganz. Die Antwort ist: 19. Punkt vor Strich: 3 · 5 = 15, dann 4 + 15 = 19“.
+
+Eine richtige Antwort bringt einen Stern. Eine verpasste Frage kommt später in **Nochmal versuchen** wieder.
+
+## Stufen nach Alter
+
+| Stufe | Alter | Was drankommt |
+| --- | --- | --- |
+| 1 | 9 und jünger | Ein Schritt: Ist es eine Primzahl (bis 30), Quadratzahlen 1² bis 10², 4 + 3 · 5, ein Thermometer von −5 bis 5, das wärmer oder kälter wird |
+| 2 | 10 | Zwei Schritte: Primzahlen bis 50, „Ist 72 durch 6 teilbar?“, Kubikzahlen, √ einer Quadratzahl bis 100, (2 + 3) · 4, 3 · 6 − 5, −3 + 7 und 5 − 9 |
+| 3 | 11 | Größere Zahlen: Primzahlen von 51 bis 100, die Teiler von 18, 2⁷ und 10³, √ bis 225, zwei Teilungen hintereinander, (−2) · 4 und −12 : 3 |
+| 4 | 12 bis 13 | Potenzen und Klammern: 2 + 3² · 2, (−3)², −4 − (−6), die Primfaktoren einer Zahl |
+| 5 | 14 und älter | Alle vier gemischt: (−3 + 5)² · 2 − 7 und −2 · (3² − 5) |
+
+Nach 10 richtigen hintereinander, oder 18 richtigen von den letzten 20, geht das Spiel von selbst eine Stufe höher. Nach 3 falschen in den letzten 5 bietet es eine leichtere an. Mehr dazu unter [Stufen](/loopy/guide/de/playing/levels/).
+
+## Einstellungen
+
+Tippe im Spiel auf ⚙ **Einstellungen**. Dort wählst du:
+
+- **Stufe:** **Ein Schritt**, **Zwei Schritte**, **Größere Zahlen**, **Potenzen und Klammern** oder **Alle vier gemischt**. Das sind die fünf Stufen oben.
+- **Thema:** **Alle**, **Primzahlen und Teiler**, **Potenzen und Wurzeln**, **Rechenreihenfolge** oder **Negative Zahlen**. Das Spiel merkt sich das Thema.
+- **Vorlesen:** ein Lautsprecher-Knopf auf der Karte liest die Frage vor, die Zeichen in Worten. Bis 7 Jahre ist es von selbst an.
+- **Arbeitsblatt drucken:** 20 Fragen mit einer Linie zum Schreiben oder Antworten zum Einkreisen. Die Lösungen stehen auf Seite 2.
+
+## Beispiele für Hilfetexte
+
+- „Welche ist eine Primzahl?“
+- „Punkt vor Strich.“
+- „Richtig! Punkt vor Strich: 3 · 5 = 15, dann 4 + 15 = 19“
+- „Nicht ganz. Die Antwort ist: −8. Verschiedene Vorzeichen ergeben minus: 2 · 4 = 8, also (−2) · 4 = −8.“
+
+## Stimmt etwas nicht?
+
+Tippe auf die 🚩 Flagge oben im Spiel, um es uns zu sagen. Mehr dazu unter [Problem melden](/loopy/guide/de/help/report-a-problem/).
