@@ -1,0 +1,21 @@
+# HTTP headers for loopykids.de, the site on Cloudflare Pages. pages.yml copies this file into the
+# Cloudflare copy only, as _headers. GitHub Pages cannot send headers, so it never gets it.
+#
+# The page policy (Content-Security-Policy) stays in a <meta> tag in every page, because it holds a
+# hash for each page's own small scripts. A <meta> tag cannot say frame-ancestors, so it is sent here:
+# only loopy's own pages may frame loopy (the grown-ups' practice sheet opens a game in a hidden frame
+# of its own address). Two policies on one page both have to pass, so this only ever makes it stricter.
+/*
+  Content-Security-Policy: frame-ancestors 'self'
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=31536000
+
+# The project's own pages.dev address and its preview addresses show the same pages as loopykids.de.
+# Keep search engines on the real address.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+https://:deploy.:project.pages.dev/*
+  X-Robots-Tag: noindex

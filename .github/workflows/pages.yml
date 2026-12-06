@@ -1,6 +1,6 @@
 # Put loopy live on GitHub Pages: the games exactly as they are in the repo, and the guide,
 # built from guide-src/, at /loopy/guide/. The same files also go to Cloudflare Pages, the site's
-# own address, once the repo has the Cloudflare secrets and a CF_PAGES_PROJECT variable (README, "Two addresses").
+# own address (the guide moved to /guide/ there, plus a _headers file), once the repo has the Cloudflare secrets and a CF_PAGES_PROJECT variable (README, "Two addresses").
 #
 # One-time setup by the repo owner: Settings → Pages → Build and deployment → Source: GitHub Actions.
 # Until then Pages keeps serving the main branch as before, and this workflow's deploy step fails.
@@ -96,7 +96,13 @@ jobs:
           w() { npx --yes "$WRANGLER" "$@"; }
           # The project is made the first time. "already exists" is fine; any real problem shows at the deploy.
           w pages project create "$CF_PAGES_PROJECT" --production-branch main || true
-          w pages deploy "$RUNNER_TEMP/site" --project-name "$CF_PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
+          # Its own copy of the site, because the address is the root there: the guide is at /guide/, not
+          # /loopy/guide/ (tools/guide_root.py moves its paths and checks every link), and the headers file
+          # only goes here (tools/cloudflare/_headers). The GitHub Pages files stay as they are.
+          cp -R "$RUNNER_TEMP/site" "$RUNNER_TEMP/site-cf"
+          python3 tools/guide_root.py "$RUNNER_TEMP/site-cf"
+          cp tools/cloudflare/_headers "$RUNNER_TEMP/site-cf/_headers"
+          w pages deploy "$RUNNER_TEMP/site-cf" --project-name "$CF_PAGES_PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
           # The project's pages.dev name is not always its own name (Cloudflare may add letters: loopy-6au.pages.dev),
           # so ask Cloudflare for the project's real public host, and for its production branch: a deploy to
           # another branch is only a preview, and the public site would keep the old version.
@@ -112,12 +118,15 @@ jobs:
           # sw.js changes with every release, so when it matches, the whole site there is this version.
           for _ in $(seq 1 12); do
             if curl -fsS "$url/sw.js?v=$GITHUB_SHA" -o "$RUNNER_TEMP/cf-sw.js" && cmp -s "$RUNNER_TEMP/cf-sw.js" sw.js; then
-              echo "Cloudflare Pages has this version."
-              exit 0
+              # The guide is the part that differs from GitHub Pages, so it must answer too.
+              if curl -fsS -o /dev/null "$url/guide/?v=$GITHUB_SHA" && curl -fsS -o /dev/null "$url/guide/de/?v=$GITHUB_SHA"; then
+                echo "Cloudflare Pages has this version, and the guide answers."
+                exit 0
+              fi
             fi
             sleep 10
           done
-          echo "::error::Two minutes after the deploy, $url still serves an older sw.js."
+          echo "::error::Two minutes after the deploy, $url still serves an older version, or its guide does not answer."
           exit 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

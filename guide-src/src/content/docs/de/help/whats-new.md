@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 5. Dezember 2026
+
+- **Die Anleitung öffnet sich jetzt auch auf loopykids.de.** Links, Bilder und die Suche funktionieren auf Deutsch und Englisch. loopykids.de sorgt außerdem dafür, dass andere Webseiten loopy nicht in ihren eigenen Seiten anzeigen können.
+
 ## 4. Dezember 2026
 
 - **loopy kann jetzt Neuigkeiten an Erwachsene schicken, die das möchten.** Hast du unter **Für Erwachsene** in ⚙ Einstellungen deine E-Mail hinterlassen oder dich mit Google angemeldet? Dann bekommst du eine kurze Nachricht, wenn es ein neues Spiel gibt (nicht bei jeder Änderung), in deiner Sprache. Jede Nachricht hat unten einen Abmelde-Link. Öffne ihn, tippe auf **Keine News mehr**, und du bekommst keine Nachrichten mehr. Deine E-Mail geht nur an den Mail-Dienst, der die Nachricht zustellt. Siehe die [Datenschutzerklärung](/loopy/privacy/).
