@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jPFZauVQ0K+GPecmDz22gpyeDWBvCLRsNm2ceM0skwo='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-Ba2dPoDVGQK8jzpheng+7ggNYJL9IUP5OILgK1ICFD8=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-GzT33RFTktg+L1AJrLxkHT0tedUL3vmZMysH/Njdt+M='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XqgR/kUcPe0gYvDhqqt3S8uMdWvcKTOqreCehGDTsKw='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-Ba2dPoDVGQK8jzpheng+7ggNYJL9IUP5OILgK1ICFD8=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-GzT33RFTktg+L1AJrLxkHT0tedUL3vmZMysH/Njdt+M='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -416,6 +416,9 @@ Loopy.addStrings({
 
   let age = Loopy.getAge();
   let level, topic = store.get("nl.topic", "all", ["all", ...TOPICS]);
+  // Opened from the grown-ups' page to practise one kind: that topic for this visit, without saving.
+  const hm = /^nl-(prime|fact|pow|root|order|neg)$/.exec(Loopy.log.hint || "");
+  if (hm) { topic = { prime: "prime", fact: "prime", pow: "pow", root: "pow", order: "order", neg: "neg" }[hm[1]]; Loopy.log.hint = ""; }
   const levelForAge = (a) => a <= 9 ? 1 : a === 10 ? 2 : a === 11 ? 3 : a <= 13 ? 4 : 5;
   function loadForAge() { level = store.get("nl.level.a" + age, levelForAge(age), [1, 2, 3, 4, 5]); }
   loadForAge();
@@ -827,7 +830,7 @@ Loopy.addStrings({
       if (e.key >= "0" && e.key <= "9" && e.key.length === 1) press(e.key);
       else if (e.key === "-" || e.key === "−") minus();
       else if (e.key === "Backspace") erase();
-      else if (e.key === "Enter" && e.target.tagName !== "BUTTON") go();
+      else if (e.key === "Enter" && (e.target.tagName !== "BUTTON" || (e.target.closest("#pad") && e.target.id !== "k-go"))) { e.preventDefault(); go(); }
       return;
     }
     if (e.key === "Enter" && answered && e.target.tagName !== "BUTTON") { newRound(); return; }

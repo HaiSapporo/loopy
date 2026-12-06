@@ -53,7 +53,7 @@ Open them with the gear button.
 
 Tap **Settings**, then **Print worksheet**. The print window opens. Print it, or save it as a PDF.
 
-- Page 1 has 20 questions at the same level and topic as the game, with the loopy logo at the top right. A sum prints with a line to write on. A pick prints its answers to circle.
+- Page 1 has up to 20 questions at the same level and topic as the game, with the loopy logo at the top right. A sum prints with a line to write on. A pick prints its answers to circle.
 - Page 2 has the answers.
 
 ## Example help text
@@ -68,5 +68,5 @@ Tap **Settings**, then **Print worksheet**. The print window opens. Print it, or
 
 - Every question is made up on the spot. The thermometer is drawn in the page, so there is nothing to download.
 - In German, times and share show as · and : like in German schools. A minus number has the real minus sign, with no space: −3.
-- A wrong answer goes to **Try again** on the home page and comes back until it is answered right twice.
+- A wrong answer goes to **Try again** on the home page and comes back until it is answered right twice. It comes back at the same level and language, with its topic or **All** picked.
 - The grown-ups' page groups missed questions by kind: primes, factors, powers, roots, order of operations and negative numbers.

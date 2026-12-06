@@ -170,7 +170,9 @@ async function answerWrong(p) {
     return;
   }
   if (await p.locator("#pad, #letters").count()) {
-    const key = p.locator("#pad button:enabled:not(#k-go):not(#k-erase):not(#k-minus), #letters button:enabled");
+    // Number Lab's thermometer sums can end at 0, so 0 is not a safe wrong answer there: it takes the key before.
+    const no0 = p.url().includes("/number-lab/") ? ":not(#k0)" : "";
+    const key = p.locator(`#pad button:enabled:not(#k-go):not(#k-erase):not(#k-minus)${no0}, #letters button:enabled`);
     for (let i = 0; i < 12 && await p.locator("#k-go").isDisabled(); i++) await key.last().click();
     await p.click("#k-go");
     return;
