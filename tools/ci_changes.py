@@ -5,6 +5,7 @@
     python3 tools/ci_changes.py --all               the plan that runs everything (pushes to main)
     python3 tools/ci_changes.py --pages BASE HEAD   the pages Lighthouse scores for this change, one site path per line
     python3 tools/ci_changes.py --slim ...          with BASE HEAD or --all: the plan with every browser test off (see below)
+    python3 tools/ci_changes.py --all --slim --push the same for a push to main, which also leaves out the guide check
 
 The fast safety checks (csp, check_external, guide_check, build --check, lints, plugins) always run, whatever this says.
 
@@ -29,8 +30,8 @@ How a changed file counts, first match wins (RULES, then the pages):
 
 Slim plan (--slim): a private repository on GitHub's free plan has 2,000 Actions minutes a month, and the full browser
 tests use 55 minutes a run on average (87 to 97 for a shared change). checks.yml asks for the slim plan when the repository
-is private: no browser test, no Lighthouse, and the guide check only for a pull request that needs it (a push to main has
-just built the guide in pages.yml). The full plan runs every week (schedule) and when someone starts it with "full", and
+is private: no browser test, no Lighthouse, and the guide check only where it is needed: for a pull request that needs it, and for
+every run that is not a push to main (a push to main has just built the guide in pages.yml; a manual run has not). The full plan runs every week (schedule) and when someone starts it with "full", and
 tools/check.py runs the browser tests on the developer's own machine before a pull request.
 
 When in doubt it runs everything: a missing pattern costs ten minutes, never a skipped check.
@@ -204,7 +205,8 @@ def everything(guide=True):
 
 
 def slim(p, on_main=False):
-    """The plan p with every browser test and Lighthouse off, for a private repository (see "Slim plan" above)."""
+    """The plan p with every browser test and Lighthouse off, for a private repository (see "Slim plan" above).
+    on_main: a push to main, whose deploy (pages.yml) has just built and checked the guide."""
     return {**p, **{t: "none" for t in JOBS}, "extras": "[]", "lighthouse": False, "site": False,
             "guide": bool(p["guide"]) and not on_main}
 
@@ -251,10 +253,10 @@ def show(p):
 
 
 def main(argv):
-    thin = "--slim" in argv
-    argv = [a for a in argv if a != "--slim"]
+    thin, push = "--slim" in argv, "--push" in argv
+    argv = [a for a in argv if a not in ("--slim", "--push")]
     if argv == ["--all"]:
-        return show(slim(everything(), on_main=True) if thin else everything())
+        return show(slim(everything(), on_main=push) if thin else everything())
     args = [a for a in argv if a != "--pages"]
     if len(args) != 2:
         sys.exit(__doc__)

@@ -64,14 +64,16 @@ jobs:
           FULL: ${{ inputs.full }}
         run: |
           # A private repository has few free minutes: no browser tests per change (the weekly run and "full" still run them).
-          slim=""
+          slim=()
           if [ "$PRIVATE" = true ] && [ "$EVENT" != schedule ] && [ "$FULL" != true ]; then
-            slim="--slim"
+            slim=(--slim)
+            # A push to main has just been built and checked, guide included, by pages.yml; a manual run has not.
+            if [ "$EVENT" = push ]; then slim+=(--push); fi
           fi
           if [ "$EVENT" = pull_request ]; then
-            python3 tools/ci_changes.py $slim HEAD^1 HEAD >> "$GITHUB_OUTPUT"
+            python3 tools/ci_changes.py "${slim[@]}" HEAD^1 HEAD >> "$GITHUB_OUTPUT"
           else
-            python3 tools/ci_changes.py --all $slim >> "$GITHUB_OUTPUT"
+            python3 tools/ci_changes.py --all "${slim[@]}" >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
 

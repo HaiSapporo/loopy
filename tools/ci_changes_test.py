@@ -92,9 +92,10 @@ class Picks(unittest.TestCase):
         self.assertEqual([p[j] for j in ("a11y", "play", "retry", "pictures")], ["none"] * 4)
         self.assertEqual((p["extras"], p["lighthouse"], p["site"], p["guide"]), ("[]", False, False, True))
         self.assertFalse(c.slim(plan("src/loopy.js"))["guide"])
-        # A push to main has just built the guide in pages.yml.
+        # A push to main has just built the guide in pages.yml; a manual run (after a Dependabot merge) has not.
         p = c.slim(c.everything(), on_main=True)
         self.assertEqual((p["play"], p["lighthouse"], p["guide"]), ("none", False, False))
+        self.assertTrue(c.slim(c.everything())["guide"])
         self.assertEqual(c.everything()["play"], "all")   # the full plan is untouched
 
     def test_lighthouse_pages(self):
