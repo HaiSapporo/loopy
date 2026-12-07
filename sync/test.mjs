@@ -1068,8 +1068,10 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok((await rq("GET", "/report/puzzle", undefined, { ...renv, REPORT_BITS: "99" })).j.d === 20 && (await rq("GET", "/report/puzzle", undefined, { ...renv, REPORT_BITS: "x" })).j.d === 15, "report: REPORT_BITS is clamped to 20 and defaults to 15");
   const p = await fresh();
   let bad = 0; for (let i = 0; bad === 0 && i < 50; i++) { const q = await rq("GET", "/report/puzzle"); const wrong = String(Number(await solve(q.j.c, 10)) + 1); const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(q.j.c + ":" + wrong))); if ((h[0] << 2 | h[1] >> 6) !== 0) { bad++; ok((await rq("POST", "/report", { ...note("a@example.com"), c: q.j.c, n: wrong })).n === 403, "report: a wrong answer: 403"); } }
-  const forged = p.c.slice(0, -1) + (p.c.endsWith("A") ? "B" : "A");
-  ok((await rq("POST", "/report", { ...note("a@example.com"), c: forged, n: p.n })).j.why === "puzzle", "report: a forged puzzle: 403");
+  // A byte in the signed part changes (the first random letter, index 14), the signature stays, and the forged one is solved: only the signature check can say no.
+  const forged = p.c.slice(0, 14) + (p.c[14] === "A" ? "B" : "A") + p.c.slice(15);
+  r = await rq("POST", "/report", { ...note("a@example.com"), c: forged, n: await solve(forged, 10) });
+  ok(forged !== p.c && forged.slice(-43) === p.c.slice(-43) && r.n === 403 && r.j.why === "puzzle", "report: a forged puzzle (signed part changed, solved): 403 puzzle");
   const old = await signed(Date.now() - 11 * 60000), soon = await signed(Date.now() + 3600000);
   ok((await rq("POST", "/report", { ...note("a@example.com"), c: old, n: await solve(old, 10) })).n === 403, "report: a puzzle older than 10 minutes: 403");
   ok((await rq("POST", "/report", { ...note("a@example.com"), c: soon, n: await solve(soon, 10) })).n === 403, "report: a puzzle from the future: 403");
@@ -1084,6 +1086,10 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(mm.body.subject === "[loopy problem] math/plus-minus: The answer seems wrong", "report: the subject names the page and the English kind (" + mm.body.subject + ")");
   ok(/\n\nNote:\n7 \+ 5 shows 11\./.test(mm.body.text), "report: a fixed Note: line comes before the note, so a fake From: line inside it is plainly part of the note");
   ok(/From: mum@example\.com \(email not checked: do not mail it automatically\)/.test(mm.body.text) && /Language: English/.test(mm.body.text) && !/\*\*/.test(mm.body.text) && /7 \+ 5 shows 11\./.test(mm.body.text) && /Attached: loopy-plus-minus\.png \(1 KB\)/.test(mm.body.text), "report: the text says the email is not checked, the language, the note without ** and the picture");
+  {
+    const rows = [...rdb.reportDay.keys()], mrows = rows.filter(k => k.startsWith(today() + "|m:"));
+    ok(rows.length > 0 && mrows.length === 1 && !JSON.stringify(rows).includes("@") && !JSON.stringify(rows).includes("mum") && /^[A-Za-z0-9_-]{43}$/.test(mrows[0].slice((today() + "|m:").length)), "report: the stored rows hold an HMAC of the email, not the address");
+  }
   ok(mm.body.html === undefined && !("cc" in mm.body) && !("bcc" in mm.body), "report: plain text only, no html, cc or bcc");
   ok(mm.body.attachments.length === 1 && mm.body.attachments[0].filename === "loopy-plus-minus.png" && mm.body.attachments[0].content === PNG, "report: the picture is attached as loopy-<game>.png");
   ok(/^loopy-report-[0-9a-f]{32}$/.test(mm.headers["Idempotency-Key"]) && mm.headers.Authorization === "Bearer re_test", "report: the mail has an Idempotency-Key");
@@ -1166,8 +1172,35 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(r.n === 502 && r.j.why === "mail" && count("all") === 0 && count("typed") === 0 && [...rdb.reportDay].filter(([k, v]) => /\|m:/.test(k) && v.n !== 0).length === 0, "report: the mail service says no: 502 and the counts are given back");
   answer = () => new Response(JSON.stringify({ name: "daily_quota_exceeded" }), { status: 429 });
   r = await go(note("quota@example.com"));
-  ok(r.n === 429 && r.j.why === "day" && count("all") === 40 && count("typed") === 0, "report: the mail service's quota: 429 day, the day's total is closed");
+  ok(r.n === 429 && r.j.why === "day" && count("closed") === 1 && count("all") === 0 && count("typed") === 0, "report: the mail service's quota: 429 day, the counts are given back and the day is closed by its own marker");
   ok((await rq("GET", "/report/puzzle")).n === 429, "report: and the puzzle says so");
+  answer = () => new Response("{}", { status: 200 });
+  {
+    rdb.reportDay.delete(today() + "|closed");
+    const q = await fresh();   // taken while the day is open
+    rdb.reportDay.set(today() + "|closed", { d: today(), n: 1 });
+    mails.length = 0;
+    const x = await rq("POST", "/report", { ...note("closed@example.com"), ...q });
+    ok(x.n === 429 && x.j.why === "day" && mails.length === 0 && count("all") === 0, "report: a closed day refuses a report and sends no mail");
+  }
+  // A failed report with the day nearly full: its refund works and does not close or reopen anything.
+  rdb.reportDay.clear(); mails.length = 0;
+  rdb.reportDay.set(today() + "|all", { d: today(), n: 39 });
+  answer = () => new Response(JSON.stringify({ name: "application_error" }), { status: 500 });
+  r = await go(note("edge@example.com"));
+  ok(r.n === 502 && count("all") === 39 && count("closed") === 0, "report: a failed report at 39 of 40 gives its count back and closes nothing");
+  answer = () => new Response("{}", { status: 200 });
+  r = await go(note("edge@example.com"));
+  ok(r.n === 200 && count("all") === 40, "report: the 40th one still goes out after that refund");
+  // The mail service's quota while 40 ordinary counts exist: the refund works, the marker keeps the day shut.
+  rdb.reportDay.clear(); rdb.reportDay.set(today() + "|all", { d: today(), n: 39 });
+  const q3 = await fresh();   // taken before the day closes
+  answer = () => new Response(JSON.stringify({ name: "daily_quota_exceeded" }), { status: 429 });
+  r = await go(note("edge2@example.com"));
+  ok(r.n === 429 && count("all") === 39 && count("closed") === 1, "report: the quota at the 40th: the count is given back, the marker stays");
+  answer = () => new Response("{}", { status: 200 }); mails.length = 0;
+  r = await rq("POST", "/report", { ...note("edge3@example.com"), ...q3 });
+  ok(r.n === 429 && r.j.why === "day" && mails.length === 0, "report: the day stays closed although 39 of 40 are counted");
   answer = () => new Response("{}", { status: 200 });
   rdb.reportDay.clear();
 

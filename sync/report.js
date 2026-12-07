@@ -26,8 +26,10 @@
 //   <day>|typed  30   typed emails in all, so a flood of typed ones leaves room for signed-in grown-ups
 //   <day>|all    40   everything (the free mail plan allows 100 a day, and news needs room)
 // Each count is one atomic statement (INSERT ... ON CONFLICT DO UPDATE ... WHERE n < cap); 0 changes means the cap
-// is reached. When the mail service says no, the sender, typed and total counts are given back. When it says its
-// quota is used, the total is set to its cap for the day. Only an HMAC of the email is stored, never the address.
+// is reached. When the mail service says no, the sender, typed and total counts are given back (one retry; a refund
+// that still fails keeps the count until the nightly clean-up). When it says its quota is used, the counts are given
+// back and a separate marker row <day>|closed (never refunded) shuts the day. Signed-in reports store the account id
+// in the counter row; typed ones store only an HMAC of the email.
 //
 // Secrets and vars: GROWNUPS (the database), RESEND_API_KEY, MAIL_KEY (32 characters or more; it also signs the
 // puzzle, so there is no new secret), REPORT_TO (the inbox), REPORT_FROM (the sender; empty means MAIL_FROM) and
@@ -121,7 +123,16 @@ async function take(db, k, day, cap) {
 }
 async function giveBack(db, keys) {
   // keys is emptied first, so a later throw cannot give the same count back twice
-  for (const k of keys.splice(0)) { try { await db.prepare("UPDATE report_day SET n = n - 1 WHERE k = ? AND n > 0").bind(k).run(); } catch (e) { /* the count stays; it ends tonight */ } }
+  for (const k of keys.splice(0)) {
+    for (let i = 0; i < 2; i++) {   // one retry; a refund that still fails keeps the count until the nightly clean-up
+      try { await db.prepare("UPDATE report_day SET n = n - 1 WHERE k = ? AND n > 0").bind(k).run(); break; } catch (e) { /* try once more, then leave it */ }
+    }
+  }
+}
+// The mail service's quota closes the day with its own marker row, apart from the counts, so refunds never reopen it.
+async function closed(db, day) {
+  const row = await db.prepare("SELECT n FROM report_day WHERE k = ?").bind(day + "|closed").first();
+  return !!row && row.n >= 1;
 }
 
 function mail(env, o, from) {
@@ -166,12 +177,12 @@ export async function report(req, url, env, head, send) {
   if (req.method !== (puzzle ? "GET" : "POST")) return send(405);
   if (!ready(env)) return send(503, { why: "off" });
   const db = env.GROWNUPS;
-  const day = new Date().toISOString().slice(0, 10);
 
   if (puzzle) {
     try {
-      const row = await db.prepare("SELECT n FROM report_day WHERE k = ?").bind(day + "|all").first();
-      if (row && row.n >= CAP_ALL) return send(429, { why: "day" });
+      const pday = new Date().toISOString().slice(0, 10);
+      const row = await db.prepare("SELECT n FROM report_day WHERE k = ?").bind(pday + "|all").first();
+      if ((row && row.n >= CAP_ALL) || await closed(db, pday)) return send(429, { why: "day" });
     } catch (e) { return send(503, { why: "db" }); }
     const rand = b64url(crypto.getRandomValues(new Uint8Array(16)));
     const ms = String(Date.now());
@@ -202,6 +213,9 @@ export async function report(req, url, env, head, send) {
       who = "m:" + b64url(new Uint8Array(await crypto.subtle.sign("HMAC", await hmacKey(env), enc.encode("loopy-report-mail:" + o.m))));
     }
     const hash = await sha("loopy-report-puzzle:" + o.c);
+    // One day for every reservation and refund of this submission (it may cross midnight while we wait).
+    const day = new Date().toISOString().slice(0, 10);
+    if (await closed(db, day)) return send(429, { why: "day" });
     // The order matters: a puzzle works once, then the sender's own cap, then the shared caps.
     if (!await take(db, "p:" + hash, day, 1)) return send(409, { why: "used" });
     if (!await take(db, day + "|" + who, day, CAP_YOU)) return send(429, { why: "you" });
@@ -216,10 +230,9 @@ export async function report(req, url, env, head, send) {
     const r = await sendOne(env, mail(env, o, from), "loopy-report-" + hash);
     if (r.s === "ok") return send(200, { ok: true });
     if (r.s === "quota") {
-      // The mail service's own daily or monthly quota is used: close the day here too, and give back this sender.
-      await giveBack(db, keys.filter(k => !k.endsWith("|all")));
-      keys.length = 0;   // all given back or kept on purpose: nothing left for the catch below
-      await db.prepare("INSERT INTO report_day (k, d, n) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET n = MAX(n, ?)").bind(day + "|all", day, CAP_ALL, CAP_ALL).run();
+      // The mail service's own daily or monthly quota is used: give every count back, then close the day with the marker.
+      await giveBack(db, keys);
+      await db.prepare("INSERT INTO report_day (k, d, n) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET n = MAX(n, ?)").bind(day + "|closed", day, 1, 1).run();
       return send(429, { why: "day" });
     }
     await giveBack(db, keys);
