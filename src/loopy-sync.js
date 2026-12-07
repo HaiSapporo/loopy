@@ -630,10 +630,10 @@
   Loopy.addStrings({
     en: { gaHead: "Ask a grown-up to sign in?", gaText: "Signing in is optional. loopy stays free and your stars stay on this device. We email you only when there is a new game.",
       gaLater: "Not now, keep playing", gaAgain: "We ask again after {n} more questions.",
-      gaHardHead: "Time for a grown-up", gaHardText: "That was {n} questions, and your stars are saved. To keep playing, a grown-up signs in. loopy stays free." },
+      gaHardHead: "Time for a grown-up", gaHardText: "That was {n} questions, and your stars are saved. To keep playing, a grown-up signs in. loopy stays free. We email you only when there is a new game." },
     de: { gaHead: "Erwachsenen zum Anmelden fragen?", gaText: "Anmelden ist freiwillig. loopy bleibt kostenlos und die Sterne bleiben auf diesem Gerät. Wir schreiben dir nur, wenn es ein neues Spiel gibt.",
       gaLater: "Jetzt nicht, weiterspielen", gaAgain: "Wir fragen nach {n} weiteren Fragen noch einmal.",
-      gaHardHead: "Zeit für einen Erwachsenen", gaHardText: "Das waren {n} Fragen, und deine Sterne sind gespeichert. Zum Weiterspielen meldet sich ein Erwachsener an. loopy bleibt kostenlos." }
+      gaHardHead: "Zeit für einen Erwachsenen", gaHardText: "Das waren {n} Fragen, und deine Sterne sind gespeichert. Zum Weiterspielen meldet sich ein Erwachsener an. loopy bleibt kostenlos. Wir schreiben dir nur, wenn es ein neues Spiel gibt." }
   });
   function readTouch() {
     var s;
