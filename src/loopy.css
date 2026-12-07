@@ -299,7 +299,7 @@
   width: 44px; height: 44px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
   background: var(--chip); color: var(--ink); font: inherit; font-size: 1.3rem; font-weight: 700; line-height: 1;
 }
-.kid-picker button:focus-visible, .kid-dialog button:focus-visible, .kid-dialog input:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.kid-picker button:focus-visible, .kid-dialog button:focus-visible, .kid-dialog input:focus-visible, .touch-agree a:focus-visible, .touch-agree input:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 .kid-dialog {
   width: min(92vw, 400px); max-height: 92vh; overflow: auto; padding: 20px; border-radius: 24px;
   border: 3px solid var(--c1); background: var(--card); color: var(--ink); box-shadow: 0 6px 0 var(--c1);
@@ -472,12 +472,21 @@ button, a, label, summary { touch-action: manipulation; -webkit-tap-highlight-co
 .report-part { display: flex; flex-direction: column; gap: 10px; }
 /* Short landscape screens: the two parts side by side, so the box needs no scrolling. */
 @media (max-height: 560px) and (orientation: landscape) {
-  .report-dialog { width: min(96vw, 760px); max-height: 96vh; padding: 14px 16px; }
-  .report-dialog form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; align-items: start; }
-  .report-dialog h2 { grid-column: 1 / -1; font-size: 1.3rem; }
+  .report-dialog, .gate { width: min(96vw, 760px); max-height: 96vh; padding: 14px 16px; }
+  .report-dialog form, .gate form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; align-items: start; }
+  .report-dialog h2, .gate h2 { grid-column: 1 / -1; font-size: 1.3rem; }
+  .gate form > :nth-child(2) { grid-column: 1 / -1; }
   .report-part { gap: 8px; }
   .report-pic img { height: 64px; }
 }
+.touch-agree { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 0.95rem; line-height: 1.35; cursor: pointer; }
+.touch-agree > span { padding-top: 2px; } /* half the 24px box minus half a 0.95rem line: centres the box on the first line of words, not a size-class gap */
+.touch-agree input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--c1); }
+.touch-agree a { color: var(--c1); }
+/* Sign in with Google: a quiet button (the theme's own colours and size) with Google's own "G" mark (loopy-sync.js draws it; its four colours are a brand picture and stay the same in every theme). The signed-in row shows an initial and the email. */
+.gbtn.quiet { display: flex; align-items: center; justify-content: center; gap: var(--row-gap); background: var(--key); }
+.gbtn:disabled { opacity: 0.6; cursor: default; }
+/* The sign-in card of loopykids.de (loopy-sync.js, issue #415): heading with a picture, words, the grown-up tick, the Google button and, when soft, "Not now". On a short landscape screen it takes the report box's two columns (above). */
 .settings-panel { display: flex; flex-direction: column; gap: 12px; background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 14px; }
 .panel-foot { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .panel-foot p { margin: 0; color: var(--muted); font-size: 0.9rem; }

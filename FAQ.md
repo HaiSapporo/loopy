@@ -8,7 +8,7 @@ Yes. The loopy guide at https://amalrajvinoth.github.io/loopy/guide/ explains ev
 
 ## Is Loopy free?
 
-Yes. Loopy is free. There are no ads, no sign-up to play and nothing to buy.
+Yes. Loopy is free. There are no ads, no sign-up to play and nothing to buy. On loopykids.de a card may ask a grown-up to sign in. It is optional: tap **Not now, keep playing** and your child plays on.
 
 ## Does Loopy collect data about my child?
 
@@ -73,6 +73,10 @@ Yes. On the home page, open ⚙ Settings, open **For grown-ups** and find **Grow
 ## Can I sign in with Google?
 
 Yes, but only if you want to, and only grown-ups. On the home page, open ⚙ Settings, open **For grown-ups**, tick the box and tap **Sign in with Google**. You go to Google's own page and come back. Loopy's pages never load anything from Google. Loopy keeps your email, your language, when you first and last signed in and Google's number for you, on its own server in the EU. Nothing about your child, and, only if you tick it, your family code, sealed. Playing never needs it, and Family sync works the same with or without it, unless you tick the keep box. Tap **Sign out** to leave on this device, or tap **Delete my account** twice to delete it all at once. Some apps that open links inside themselves, such as Instagram, are not allowed by Google. If you see a Google error, open Loopy in your normal browser. Sign-in also needs your browser to tell loopy that you came from loopy's own page, so an add-on that hides where you come from blocks it; switch it off for loopy, or type your email instead. If you see "This email already has a loopy account with another Google account", sign in with the Google account you used first, or type your email instead. The [privacy note](https://amalrajvinoth.github.io/loopy/privacy/) has the details.
+
+## Why does loopy ask for a grown-up?
+
+On loopykids.de, after about 5 questions, a card may ask a grown-up to sign in with Google. It comes back later (around 15 and 40 questions, then about every 40), at most once on a page. Signing in is optional. Tap **Not now, keep playing**, or close the card, and your child plays on. Loopy stays free, and the stars stay on this device. Once a grown-up has signed in, the card does not come back, unless they sign out or 90 days pass. To count the questions, Loopy keeps one number on this device. It is never sent and never part of a stars code. Other addresses, like the old one, never ask. The [privacy note](https://amalrajvinoth.github.io/loopy/privacy/) has the details.
 
 ## Can I use Loopy like an app?
 

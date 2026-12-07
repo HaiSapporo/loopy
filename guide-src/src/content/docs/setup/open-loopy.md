@@ -1,12 +1,12 @@
 ---
 title: Open loopy
-description: Open loopy on a phone, a tablet or a computer, with no app and no sign-up.
+description: Open loopy on a phone, a tablet or a computer, with no app and no sign-up to play.
 sidebar:
   order: 1
 ---
 Ask a grown-up to open loopy. Then pick a game and play!
 
-loopy is a website. There is nothing to download or install, and no sign-up.
+loopy is a website. There is nothing to download or install, and no sign-up to play. On loopykids.de a card may ask a grown-up to sign in; **Not now, keep playing** always works.
 
 ## The address
 

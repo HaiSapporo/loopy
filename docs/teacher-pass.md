@@ -18,7 +18,7 @@ The four pass lists, written 1 December 2026. Each line is a pass, a fix made in
 
 | Check | Result |
 | --- | --- |
-| Free, no sign-up, no ads | Pass. |
+| Free, no sign-up to play, no ads | Pass. On loopykids.de a card may ask a grown-up to sign in (issue #415); Not now, keep playing always works. |
 | One short page to read in two minutes | Fixed. **For teachers and parents** (`help/teachers/`). |
 | Something to hand out at a meeting | Fixed. The page prints on one A4 sheet with the logo and a QR code. |
 | Common questions answered | Pass. Help page, FAQ and guide. |

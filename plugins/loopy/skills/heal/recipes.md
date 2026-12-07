@@ -124,6 +124,11 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Cause: a page pads or sizes itself by raw `env(safe-area-inset-bottom)` or a fixed number instead of `var(--safe-bottom)`; a part sits outside the page's one-screen height; or the home screen app rule in `src/loopy.css` changed (the test stops and asks for its new text in `APP_RULE`).
 - Fix: read `var(--safe-top)` / `var(--safe-bottom)` in the page (html padding, `body { height: calc(100dvh - ...) }`); never lower the floor or the bar heights in the test. Then `python3 tools/build.py` and `GAME=<id> node tools/e2e/taskbar.mjs`. (26 Nov 2026, issue #366)
 
+## Sign-in card test fails
+- Looks like: `node tools/e2e/gate.mjs` fails, or CI "On loopykids.de a card asks a grown-up to sign in". It names the check: the counter, the card at 5, 15 or 40, Not now, offline, signed in, hard, a busy page, the way back, or a screen size.
+- Cause: `src/loopy.js` (`gate()`, the `GATE` and `GATE_HOST` switch) or `src/loopy-sync.js` (`gate()`, `startSignin`, `returned`) changed; a card taller than the screen at a size; or the switch line no longer reads `var GATE = "soft", GATE_HOST = "loopykids.de";` (the test stops and says so).
+- Fix: fix the page, never the test. A child must never be stuck on the soft card (Not now and Esc always close it). Then `python3 tools/build.py` and `node tools/e2e/gate.mjs`. (7 Dec 2026, issue #415)
+
 ## Live site check fails after a deploy
 - Looks like: CI "Pages" run, job "Live site check": "the live site still serves an older version, or a page does not answer".
 - Cause: Pages took longer than ten minutes (rare), the deploy job failed before it, or the guide folder is missing from the site.

@@ -12,7 +12,7 @@
 Loopy is a set of free learning games for kids from grade 1 to grade 10.
 Play it here: **https://amalrajvinoth.github.io/loopy**
 
-It works on phones, tablets and computers. You never need to sign up to play, and there are no ads.
+It works on phones, tablets and computers. You never need to sign up to play, and there are no ads. On loopykids.de a card may ask a grown-up to sign in; **Not now, keep playing** always works.
 
 **How to use it:** the [loopy guide](https://amalrajvinoth.github.io/loopy/guide/) explains every game, setup, settings, the grown-ups page and how to report a problem, in English and German. Each game page starts with a short part for kids.
 

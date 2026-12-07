@@ -269,6 +269,11 @@ jobs:
         run: node tools/e2e/taskbar.mjs
         env:
           A11Y_DEPS: ${{ runner.temp }}/a11y
+      - name: "On loopykids.de a card asks a grown-up to sign in: Not now always works, and nothing breaks anywhere else"
+        if: contains(fromJSON(needs.changes.outputs.extras), 'gate')
+        run: node tools/e2e/gate.mjs
+        env:
+          A11Y_DEPS: ${{ runner.temp }}/a11y
 
   # The home page and six games must still look the same (those of them the change touches): pictures at four sizes, English and German, compared
   # with tools/e2e/pictures/. Playwright's own pinned Chromium, so the runner's Chrome updates cannot move a pixel.

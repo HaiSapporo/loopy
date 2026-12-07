@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cA7uKhTl0u1THZex17F9hz5laCHkhMB74wVLg1lNT74='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-g37RrpP+Q7lUQ27a0OnK9jDAr3FNO7m62sh0ptTO7/w='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qtTo77M0gC74uE+9SL39Tau79dcfUfr3j2t6mp6NknA='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-x+YLjTuNIXqmA/3q5w3FeI2hP9R0ACPFFNKJxwtq654='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -18,7 +18,6 @@
 <meta name="description" content="Where Is It? on loopy: find continents, oceans, countries and capitals on a map, Europe first, then the world. Free practice for kids, English and German.">
 <link rel="preload" href="../../fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* Layout: a question on top, a big map to tap, the answer and a Next button below. Shared look with the other games. */
 :root {
   --bg: #f3f6fb;
   --card: #ffffff;
@@ -67,7 +66,6 @@ h1 { margin: 0; font-size: 1.6rem; font-weight: 700; text-wrap: balance; }
 button:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
 .home-link { display: inline-flex; align-items: center; min-height: 40px; color: var(--muted); font-weight: 600; text-decoration: none; font-size: 0.95rem; }
 
-/* The play area: question, map, answer, Next. */
 .play { display: flex; flex-direction: column; gap: 10px; -webkit-user-select: none; user-select: none; }
 .ask { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .prompt { margin: 0; font-size: clamp(1.15rem, min(5.2vw, 3.4dvh), 1.6rem); font-weight: 700; line-height: 1.25; text-wrap: balance; }
@@ -81,8 +79,6 @@ button:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
 .map-card.bad { border-color: var(--bad); box-shadow: 0 0 0 2px var(--bad) inset; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
-/* Map colors: solid mixes of the theme colors, made in the script (see paint()), so shapes never show through each other.
-   Sea: a light wash of the main accent. Land: a wash of the text color. Continents: an accent each, never green, red or yellow. */
 #map .sea-bg, #map .sea { fill: var(--wi-sea, var(--chip)); stroke: none; }
 #map .land { fill: var(--wi-land, var(--line)); stroke: var(--card); stroke-width: 1; stroke-linejoin: round; cursor: pointer; }
 #map .land.pool { fill: var(--wi-pool, var(--muted)); }
@@ -116,8 +112,6 @@ button:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
   .seg button { font-size: 0.85rem; }
 }
 
-/* Portrait: the page is exactly one screen tall; the map takes the room that is left.
-   With settings open, the page scrolls normally. */
 @media (orientation: portrait) {
   body { height: calc(100dvh - var(--safe-top) - var(--safe-bottom)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   body:has(#settings-panel:not([hidden])) { height: auto; overflow: visible; }
@@ -127,7 +121,6 @@ button:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
   .side { display: contents; }
   .ask { order: 0; } .map-card { order: 1; } .feedback { order: 2; } .next { order: 3; }
 }
-/* Landscape: the map on the left, the question and answer on the right. */
 @media (orientation: landscape) and (min-width: 640px) {
   body { height: calc(100dvh - var(--safe-top) - var(--safe-bottom)); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   body:has(#settings-panel:not([hidden])) { height: auto; overflow: visible; }
@@ -137,7 +130,6 @@ button:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
   .side { grid-column: 2; grid-row: 1; justify-content: center; min-height: 0; }
   .feedback { overflow-y: auto; }
 }
-/* Short screens: smaller words, so the map keeps its room. */
 @media (max-height: 700px) {
   .prompt { font-size: 1.1rem; }
   .feedback { font-size: 0.95rem; line-height: 1.3; }
@@ -151,7 +143,6 @@ button:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
-/* Print worksheet: the country name on its own lines, so long names fit. */
 @media print {
   .sheet-line li > div.ws-sl { flex-direction: row; align-items: flex-end; gap: 2mm; }
   .sheet-line .ws-geo { font-size: 15pt; white-space: normal; line-height: 1.2; max-width: 46mm; }
@@ -245,7 +236,7 @@ Loopy.addStrings({
   }
 });
 
-// Continents and oceans: [English, English in a sentence, German, German in a sentence, label longitude, latitude].
+// Continents and oceans: [en, en in a sentence, de, de in a sentence, label lon, lat].
 const AREAS = {
   af: ["Africa", "Africa", "Afrika", "Afrika", 20, 8],
   as: ["Asia", "Asia", "Asien", "Asien", 95, 48],
@@ -261,7 +252,7 @@ const AREAS = {
   southern: ["Southern Ocean", "the Southern Ocean", "Südpolarmeer", "das Südpolarmeer", 60, -63]
 };
 const CONTINENTS = ["af", "as", "eu", "na", "sa", "oc", "an"], OCEANS = ["pacific", "atlantic", "indian", "arctic", "southern"];
-// Names that need "the" in an English sentence, and German names with their article (* = plural).
+// English names with "the"; German names with article (* = plural).
 const EN_THE = ["USA", "GBR", "NLD", "PHL", "BHS", "DOM", "CAF", "SLB", "ARE"];
 const DE_SAY = {
   CHE: "die Schweiz", TUR: "die Türkei", UKR: "die Ukraine", SVK: "die Slowakei", MNG: "die Mongolei", NLD: "die Niederlande*",
@@ -352,12 +343,12 @@ function makeProblem(map, find, age, avoid) {
   function loadForAge() {
     map = store.get("wi.map.a" + age, mapForAge(age), ["cont", "eu", "world"]);
     find = store.get("wi.find.a" + age, findForAge(age), ["land", "cap"]);
-    // Opened from the grown-ups' page to practise one map: set it for this visit, without saving.
+    // From the grown-ups' page: one map for this visit, not saved.
     const m = /^wi-(cont|eu|euc|wd|wdc)$/.exec(Loopy.log.hint || "");
     if (m) { map = m[1] === "cont" ? "cont" : m[1][0] === "e" ? "eu" : "world"; find = m[1].endsWith("c") && m[1] !== "cont" ? "cap" : "land"; Loopy.log.hint = ""; }
   }
   loadForAge();
-  // The ladder: continents, countries of Europe, its capitals, countries of the world, its capitals.
+  // The ladder: continents, Europe, its capitals, world, its capitals.
   const LADDER = [["cont", "land"], ["eu", "land"], ["eu", "cap"], ["world", "land"], ["world", "cap"]];
   const rung = (m, f) => LADDER.findIndex(r => r[0] === m && (m === "cont" || r[1] === f));
   Loopy.levels.init({ names: ["wiLv1", "wiLv2", "wiLv3", "wiLv4", "wiLv5"],
@@ -366,7 +357,7 @@ function makeProblem(map, find, age, avoid) {
   let right = 0, tried = 0, streak = 0;
   let current = null, answered = false, recent = [], marks = [], upp = 1;
 
-  // Build the map once: a sea, the oceans, then every country. Tap targets are the shapes themselves.
+  // Build the map once: sea, oceans, countries. The shapes are the tap targets.
   const el = (tag, attrs, parent) => {
     const n = document.createElementNS(NS, tag);
     for (const k in attrs) n.setAttribute(k, attrs[k]);
@@ -383,7 +374,7 @@ function makeProblem(map, find, age, avoid) {
   });
   const markLayer = el("g", { "aria-hidden": "true" }, svg);
 
-  // Fit the view to the map box, keeping its shape: the box grows to match the screen, never cuts the view.
+  // Fit the view to the map box: it grows to the screen, never cuts the view.
   let view = "world";
   function fit() {
     const r = svg.getBoundingClientRect();
@@ -396,7 +387,7 @@ function makeProblem(map, find, age, avoid) {
     upp = w / r.width;
     drawMarks();
   }
-  // Names and capital dots after an answer. Sizes are in screen pixels, so they read well on every view.
+  // Names and capital dots after an answer, in screen pixels.
   function drawMarks() {
     markLayer.textContent = "";
     const vb = svg.viewBox.baseVal, placed = [];
@@ -558,7 +549,7 @@ function makeProblem(map, find, age, avoid) {
     const capital = current.type === "land" ? capitalOf(current.place, lang) : "";
     if (ok) Loopy.rewards.correct("where-is-it", streak, kind());
     else Loopy.rewards.wrong("where-is-it", { q: current.cap ? capital : nameOfHit(want, false), a: nameOfHit(want, false), y: nameOfHit(hit, false), k: kind(), r: note(current) });
-    // Name the right place on the map (and the one tapped, if it was wrong). Capitals get a dot.
+    // Name the right place (and the wrong one tapped). Capitals get a dot.
     marks = [Object.assign({ text: nameOfHit(want, false), below: current.cap }, labelAt(want))];
     if (current.cap) marks.push({ text: capital, lon: current.place[5], lat: current.place[6], dot: true });
     if (!ok) marks.push(Object.assign({ text: nameOfHit(hit, false) }, labelAt(hit)));
@@ -579,7 +570,7 @@ function makeProblem(map, find, age, avoid) {
   }
 
   svg.addEventListener("click", (e) => { if (!answered) choose(hitOf(e.target, e)); });
-  // Keyboard focus on a continent rings all of its countries (continent shapes have no border of their own).
+  // Focus on a continent rings all its countries.
   const ringCont = (k, on) => svg.querySelectorAll('.land[data-k="' + k + '"]').forEach(p => p.classList.toggle("kfocus", on));
   // (On the card, not the svg: Chrome makes an svg with focus listeners a Tab stop itself.)
   const mapCard = svg.parentNode;

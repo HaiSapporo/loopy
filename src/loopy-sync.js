@@ -626,6 +626,15 @@
       stLink: "Meine E-Mail auch mit unserem Familien-Sync verknüpfen", stLinkWhy: "Dann sieht der Macher von loopy, welche Familien-Kopie zu deiner E-Mail gehört, zum Beispiel um zu helfen, wenn der Sync hakt. Die Kopie bleibt verschlossen: Der Server kann Sterne und Namen weiter nicht lesen, außer ihr speichert den Familien-Code auch bei eurem Konto.",
       stLinked: "Mit eurem Familien-Sync verknüpft, außer die E-Mail wurde zuerst auf einem anderen Gerät gespeichert. Zum Trennen löschen und neu speichern." }
   });
+  // The sign-in card on loopykids.de (issue #415), see gate() below.
+  Loopy.addStrings({
+    en: { gaHead: "Ask a grown-up to sign in?", gaText: "Signing in is optional. loopy stays free and your stars stay on this device. We email you only when there is a new game.",
+      gaLater: "Not now, keep playing", gaAgain: "We ask again after {n} more questions.",
+      gaHardHead: "Time for a grown-up", gaHardText: "That was {n} questions, and your stars are saved. To keep playing, a grown-up signs in. loopy stays free. We email you only when there is a new game." },
+    de: { gaHead: "Erwachsenen zum Anmelden fragen?", gaText: "Anmelden ist freiwillig. loopy bleibt kostenlos und die Sterne bleiben auf diesem Gerät. Wir schreiben dir nur, wenn es ein neues Spiel gibt.",
+      gaLater: "Jetzt nicht, weiterspielen", gaAgain: "Wir fragen nach {n} weiteren Fragen noch einmal.",
+      gaHardHead: "Zeit für einen Erwachsenen", gaHardText: "Das waren {n} Fragen, und deine Sterne sind gespeichert. Zum Weiterspielen meldet sich ein Erwachsener an. loopy bleibt kostenlos. Wir schreiben dir nur, wenn es ein neues Spiel gibt." }
+  });
   function readTouch() {
     var s;
     try { s = JSON.parse(localStorage.getItem(TOUCH)); } catch (e) { return null; }
@@ -653,7 +662,8 @@
       if (localStorage.getItem(SIG) !== null) writeSignin(null);
       return null;
     }
-    return { p: s.p, v: s.v, t: s.t };
+    var g = Loopy.last.clean(s.g);   // the game to go back to: a folder of this site, or nothing
+    return g ? { p: s.p, v: s.v, t: s.t, g: g } : { p: s.p, v: s.v, t: s.t };
   }
   function writeSignin(s) { try { if (s) localStorage.setItem(SIG, JSON.stringify(s)); else localStorage.removeItem(SIG); } catch (e) {} }
   // A save whose answer was lost may have reached the server with its key, and a later 429 or error does not
@@ -686,9 +696,10 @@
   // this page sends it: index.html says referrer strict-origin-when-cross-origin, so a move to the sync server
   // (another origin) carries the origin only. Keep that meta tag. A browser or add-on that strips the Referer
   // lands back here with #signin=from (its own line); the typed email still works.
-  function startSignin(p) {
-    var v = newKey();
-    writeSignin({ p: p, v: v, t: Date.now() });
+  // g: optional, the folder of the game the gate card was on ("math/plus-minus/"); kept with v, and a good sign-in takes the tab back there.
+  function startSignin(p, g) {
+    var v = newKey(), back = Loopy.last.clean(g);
+    writeSignin(back ? { p: p, v: v, t: Date.now(), g: back } : { p: p, v: v, t: Date.now() });
     if (!readSignin()) return Promise.reject(new Error("no storage"));
     return crypto.subtle.digest("SHA-256", enc(v)).then(function (d) {
       var c = b64(new Uint8Array(d)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -714,7 +725,12 @@
         if (sessionOf() !== was) { if (refreshTouch) refreshTouch(); return; }
         var a = r.j ? acctOf({ p: r.j.p, s: r.j.s, m: r.j.m, t: r.j.t, f: r.j.f || "", k: r.j.k || "", kp: r.j.kp, n: Date.now() }) : null;
         if (a) {
-          writeAccount(a); announce("acDone"); keptAsk(a);
+          writeAccount(a);
+          closeGate();
+          // The gate card on a game sent the grown-up here: go back to that game (a kept family code asks its question here first).
+          // Known limit: when that kept-family-code question is shown, the tab stays on the home page and the child taps the game again.
+          if (p.g && Loopy.syncPage === "home" && (st || !a.k || !a.kp)) { location.replace(Loopy.root + p.g + "#signin=back"); return; }
+          announce("acDone"); keptAsk(a);
           // A device that already syncs reads the family copy now, so stars made elsewhere show up after signing in
           // instead of waiting for the next check. The page opened Settings itself, so that is not use: a reload may come.
           // A real tap since the page loaded (someone using Settings) still counts as use. A hidden page waits until it is shown.
@@ -727,10 +743,12 @@
   // The link back from the server: loopy/#signin=done|no|mail|taken|off|wait|from|err. A link with nothing waiting here
   // signs nobody in: only the device that holds v can trade it.
   function returned() {
-    var m = /^#signin=(done|no|mail|taken|off|wait|from|err)$/.exec(location.hash);
+    var m = /^#signin=(done|back|no|mail|taken|off|wait|from|err)$/.exec(location.hash);
     if (m) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
     if (!m) { if (readSignin()) finish(false); return; }
     var word = m[1];
+    // Back on the game the gate card was on: thank the grown-up, but only if this device really is signed in (a made-up link does nothing).
+    if (word === "back") { if (readAccount() && Loopy.rewards) Loopy.rewards.celebrate(Loopy.t("acDone"), "", false, undefined, true); return; }
     if (word === "done") { if (readSignin()) finish(true); else announce("acElse"); return; }
     // A word that is not "done" says what to show and leaves a live sign-in alone: it ends by itself (the server
     // answers 404 once its row is gone, or after 10 minutes), so a stale or made-up link cannot cancel a real one.
@@ -741,6 +759,20 @@
   window.addEventListener("pageshow", function (e) { if (e.persisted && refreshTouch) refreshTouch(true); if (readSignin()) finish(false); });
   function dateText(t) {
     return t ? new Date(t).toLocaleDateString(Loopy.lang === "de" ? "de-DE" : "en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+  }
+  // Google's "G" mark (a brand picture: its four colours are the same in every theme, so they are fill attributes here), for the Settings button and the gate card.
+  function gMark() {
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 48 48"); svg.setAttribute("width", "1.5em"); svg.setAttribute("height", "1.5em"); svg.setAttribute("aria-hidden", "true");   // 1.5em: a bit taller than the button words
+    [["#ffc107", "M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"],
+      ["#ff3d00", "M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"],
+      ["#4caf50", "M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"],
+      ["#1976d2", "M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571.001-.001.002-.001.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"]].forEach(function (a) {
+      var p = document.createElementNS(ns, "path");
+      p.setAttribute("fill", a[0]); p.setAttribute("d", a[1]);
+      svg.appendChild(p);
+    });
+    return svg;
   }
   function touchPart(box) {
     var t = Loopy.t, saved = readTouch(), body = document.createElement("div"), msg = document.createElement("p");
@@ -907,17 +939,8 @@
       lab.append(tick, words);
       body.append(el("p", "", t(ways ? "acText" : "stText")), lab);
       if (ways) {
-        var go = btn("", "kid-btn quiet gbtn"), ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
-        svg.setAttribute("viewBox", "0 0 48 48"); svg.setAttribute("class", "gbtn-g"); svg.setAttribute("aria-hidden", "true");
-        [["g-y", "M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"],
-          ["g-r", "M6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"],
-          ["g-g", "M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"],
-          ["g-b", "M43.611 20.083H42V20H24v8h11.303c-.792 2.237-2.231 4.166-4.087 5.571.001-.001.002-.001.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z"]].forEach(function (a) {
-          var p = document.createElementNS(ns, "path");
-          p.setAttribute("class", a[0]); p.setAttribute("d", a[1]);
-          svg.appendChild(p);
-        });
-        go.append(svg, t("acGoogle"));
+        var go = btn("", "kid-btn quiet gbtn");
+        go.append(gMark(), t("acGoogle"));
         go.addEventListener("click", function () {
           if (!tick.checked) { msg.textContent = t("stTick"); tick.focus(); return; }
           if (navigator.onLine === false) { msg.textContent = t("syNoNet"); return; }
@@ -969,6 +992,91 @@
       if (a && JSON.stringify(a) !== JSON.stringify(cur)) { writeAccount(a); refreshTouch(); }
     });
     if (note) { msg.textContent = t(note); note = ""; openUp(); }
+  }
+
+  // ---- The sign-in card on loopykids.de (issue #415) ----
+  // loopy.js counts the answers in "loopy.gate" = { n: answers, next: ask at this many } (for the device, never per child, never
+  // synced) and calls gate("soft" or "hard") when n reaches next. A grown-up is asked to sign in with Google. Soft: "Not now, keep playing" always
+  // works, and the next ask is later (15, then 40, then every 40 more). Hard (one word in loopy.js): no way past the card.
+  // gate() does nothing more than move next 40 answers on when this device is signed in (so loopy.js looks again only then), and
+  // nothing when the card was shown already this visit (or is up now). Soft, when the page is busy (a box, a cheer, a hint or
+  // Settings is open) it waits: loopy.js calls it again after the next answer. Hard, it closes Settings and the hint, and tries
+  // again in 1.5 s for a box or a cheer, so the card cannot be dodged. The card needs the internet only for the Google button.
+  var GATE = "loopy.gate", SESSION_MS = 90 * 86400000, gateStop = null, gated = false;
+  // The folder of the game on screen ("math/plus-minus/"), or "" (not a game page). startSignin checks it again.
+  function here() {
+    try { var u = new URL(".", location.href).href; return u.indexOf(Loopy.root) === 0 ? Loopy.last.clean(decodeURIComponent(u.slice(Loopy.root.length))) : ""; } catch (e) { return ""; }
+  }
+  // A finished sign-in (here, or in another window: loopy.account changes) closes the card for good.
+  function closeGate() { if (gateStop) gateStop(); }
+  window.addEventListener("storage", function (e) { if (e.key === ACC && readAccount()) closeGate(); });
+  function save(n, next) { try { localStorage.setItem(GATE, JSON.stringify({ n: n, next: next })); } catch (e) {} }
+  function gate(mode) {
+    var hard = mode === "hard";
+    if (gated || typeof HTMLDialogElement !== "function") return;
+    // Read the key again: another window may have asked meanwhile and moved next.
+    var g = null;
+    try { g = JSON.parse(localStorage.getItem(GATE)); } catch (e) {}
+    var n = Loopy.whole(g && g.n, 1e9), next = Loopy.whole(g && g.next, 1e9) || 5;
+    if (n < next) return;   // another window asked already
+    var acc = readAccount();
+    // Signed in: look again in 40 answers (and so at the end of the 90 days), not at every answer.
+    if (acc && Date.now() - (acc.n || acc.t) < SESSION_MS) { save(n, n + 40); return; }
+    var sp = document.getElementById("settings-panel");
+    if (hard) {
+      if (sp && !sp.hidden) { sp.hidden = true; var gear = document.getElementById("settings-toggle"); if (gear) gear.setAttribute("aria-expanded", "false"); }
+      if (Loopy.hint && Loopy.hint.hide) Loopy.hint.hide();
+      if (document.querySelector("dialog[open], .loopy-cheer, .loopy-hint") || document.visibilityState === "hidden") { setTimeout(function () { gate(mode); }, 1500); return; }
+    } else {
+      if (document.querySelector("dialog[open], .loopy-cheer, .loopy-hint") || (sp && !sp.hidden) || document.visibilityState === "hidden") return;
+      next = Math.max(n < 15 ? 15 : n < 40 ? 40 : n + 40, n + 10);   // at least 10 more, so the note never says "1 more questions"
+      save(n, next);
+    }
+    gated = true;
+    var t = Loopy.t, el = Loopy.el, back = document.activeElement, stay = hard;
+    var dlg = el("dialog", "kid-dialog gate"), form = el("form"), h = el("h2", "", t(hard ? "gaHardHead" : "gaHead")), pic = el("span", "kid-pic", "🌟"), msg = el("div", "kid-note");
+    var lab = el("label", "touch-agree"), tick = el("input"), link = el("a", "", t("stNote")), words = el("span"), go = el("button", "kid-btn quiet gbtn");
+    h.id = "gate-head";
+    dlg.setAttribute("aria-labelledby", "gate-head");
+    tick.type = "checkbox"; link.href = Loopy.root + "privacy/"; link.target = "_blank"; link.rel = "noopener";
+    words.append(t("stAgree"), link, t("stAgreeEnd"));
+    lab.append(tick, words);
+    go.type = "button"; go.append(gMark(), t("acGoogle"));
+    msg.setAttribute("aria-live", "polite"); msg.hidden = true;   // hidden while empty: it takes no gap
+    function say(key) { msg.textContent = t(key); msg.hidden = false; }
+    // Back from Google by the back button (the page came from the cache): the button works again.
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { go.disabled = false; msg.hidden = true; msg.textContent = ""; } });
+    go.addEventListener("click", function () {
+      if (navigator.onLine === false) { say("syNoNet"); return; }
+      if (!tick.checked) { say("stTick"); tick.focus(); return; }
+      go.disabled = true; say("acWait");
+      startSignin("google", here()).then(null, function () { go.disabled = false; say("syError"); });
+    });
+    pic.setAttribute("aria-hidden", "true");
+    h.prepend(pic, " ");   // the picture sits in the heading (aria-hidden), so a short landscape card needs no rule for it
+    // Two parts, side by side on a short landscape screen: the tick and the Google button, then Not now and its note.
+    var left = el("div", "report-part");
+    left.append(lab, go, msg);
+    form.append(h, el("div", "", t(hard ? "gaHardText" : "gaText", { n: n })), left);
+    if (!hard) {
+      var later = el("button", "kid-btn quiet", t("gaLater")), foot = el("div", "kid-foot"), right = el("div", "report-part");
+      later.type = "button";
+      later.addEventListener("click", function () { dlg.close(); });
+      foot.append(later);
+      right.append(foot, el("div", "kid-note", t("gaAgain", { n: next - n })));
+      form.append(right);
+    }
+    dlg.appendChild(form);
+    // Hard: Esc is refused, and a card that still got closed (a second Esc in Chrome) opens again.
+    dlg.addEventListener("cancel", function (e) { if (stay) e.preventDefault(); });
+    dlg.addEventListener("close", function () {
+      if (stay) { if (dlg.isConnected && !dlg.open) dlg.showModal(); return; }
+      gateStop = null; dlg.remove();
+      if (back && back !== document.body && document.contains(back) && !(/** @type {HTMLButtonElement} */ (back)).disabled) /** @type {HTMLElement} */ (back).focus({ preventScroll: true });
+    });
+    gateStop = function () { stay = false; if (dlg.open) dlg.close(); };
+    document.body.appendChild(dlg);
+    dlg.showModal();
   }
 
   Loopy.sync = {
@@ -1041,7 +1149,9 @@
     // Share the family link with the phone's share sheet or the clipboard.
     share: share,
     // Fills the "Grown-ups" part (sign in, or leave an email) of ⚙ Settings on the home page (box: an empty element).
-    touch: touchPart
+    touch: touchPart,
+    // The sign-in card of loopykids.de (see above). loopy.js calls it; true: done for this visit, false: busy, ask again later.
+    gate: gate
   };
 
   start();

@@ -12,7 +12,7 @@ loopy is a free website with learning games for kids from grade 1 to grade 10, a
 
 ## What it costs
 
-Nothing. There are no ads, no sign-up to play and nothing to buy.
+Nothing. There are no ads, no sign-up to play and nothing to buy. On loopykids.de a card may ask a grown-up to sign in, and **Not now, keep playing** always works.
 
 ## What it does not do
 

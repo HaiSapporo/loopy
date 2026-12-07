@@ -10,7 +10,7 @@ Short answers to the most common questions. The same questions are on loopy's ow
 
 ## Is loopy free?
 
-Yes. There are no ads, no sign-up to play and nothing to buy.
+Yes. There are no ads, no sign-up to play and nothing to buy. On loopykids.de a card may ask a grown-up to sign in. It is optional: tap **Not now, keep playing** and your child plays on.
 
 ## Does loopy collect data about my child?
 
@@ -51,6 +51,10 @@ Yes. Tap **For teachers** at the bottom of the home page, or **For teachers and 
 ## Can I hear about new games?
 
 Yes. In ⚙ Settings on the home page, under **Grown-ups**, tick the box, then type your email under "or leave your email without signing in" and tap **Save**, or tap **Sign in with Google** so the email is checked. Only grown-ups. loopy keeps the email, your language and the time (with Google: when you first and last signed in, and Google's number for you). **Remove** deletes a typed email, and **Delete my account** deletes a Google sign-in. Some apps that open links inside themselves, such as Instagram, are not allowed by Google. If you see a Google error, open loopy in your normal browser. Sign-in also needs your browser to tell loopy that you came from loopy's own page, so an add-on that hides where you come from blocks it; switch it off for loopy, or type your email instead. With Family sync on, you can also tick **Also link my email to our Family sync**. Then your family id is kept next to the email too, so loopy's maker can see which family copy goes with your email. Nothing else is kept. See [Settings on the home page](/loopy/guide/settings/home-settings/). If you see "This email already has a loopy account with another Google account", sign in with the Google account you used first, or type your email instead. A note goes to the list only when there is a new game, not for every change. It is in your language, from loopy's own sender address. The mail service that delivers it (Resend) is the only other place loopy sends your email, and loopy gives it the email only to deliver the note. Every note has an unsubscribe link at the bottom: open it and tap **Stop the news**. A typed email is deleted at once. With Google, your account stays and you get no more notes.
+
+## Why does loopy ask for a grown-up?
+
+On loopykids.de, after about 5 questions, a card may ask a grown-up to sign in with Google. It comes back later (around 15 and 40 questions, then about every 40), at most once on a page. Signing in is optional. Tap **Not now, keep playing**, or close the card, and your child plays on. loopy stays free, and the stars stay on this device. Once a grown-up has signed in, the card does not come back, unless they sign out or 90 days pass. To count the questions, loopy keeps one number on this device. It is never sent and never part of a stars code. Other addresses, like the old one, never ask.
 
 ## Can I use loopy like an app, and offline?
 

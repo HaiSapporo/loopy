@@ -43,6 +43,7 @@
     "checks.yml: \"Two windows on one child: stars earned in one are never written over by the other\"",
     "checks.yml: \"The first visit: the welcome sheet once, the family code row until a code is set\"",
     "checks.yml: \"Home screen app: nothing under the phone's or tablet's bar at the bottom\"",
+    "checks.yml: \"On loopykids.de a card asks a grown-up to sign in: Not now always works, and nothing breaks anywhere else\"",
     "checks.yml: picture test",
     "checks.yml: Install the checker (exact versions from the lock file, no browser download)",
     "checks.yml: Install the pinned Chromium build the pictures were taken with",
@@ -122,6 +123,7 @@
     "tools/csp.py",
     "tools/e2e/engine.mjs",
     "tools/e2e/fit.mjs",
+    "tools/e2e/gate.mjs",
     "tools/e2e/hello.mjs",
     "tools/e2e/levels.mjs",
     "tools/e2e/offline.mjs",
@@ -182,5 +184,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "9fd9552"
+  "learned_at": "a8e4abf"
 }

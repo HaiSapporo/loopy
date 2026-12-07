@@ -182,6 +182,8 @@ interface LoopySync {
   panel(box: HTMLElement, mode: "create" | "join"): void;
   share(): void;
   touch(box: HTMLElement): void;
+  /** The sign-in card of loopykids.de (loopy.js calls it when one is due). Signed in: it only moves the next ask 40 answers on. Nothing returned. */
+  gate(mode: "soft" | "hard"): void;
   [member: string]: any;
 }
 
