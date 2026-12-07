@@ -50,7 +50,10 @@ interface LoopyKids {
   /** A new child; gives the new id. */
   create(name: string, pic?: string): any;
   add(name: string, pic?: string, age?: number): void;
-  edit(id: any, name: string, pic?: string): void;
+  /** A child's age in years (5 to 16), whoever is playing. */
+  ageOf(id: any): number;
+  /** Renames a child, changes the picture and, when age is given and changed, the age. */
+  edit(id: any, name: string, pic?: string, age?: number): void;
   remove(id: any): void;
   [member: string]: any;
 }
@@ -236,6 +239,8 @@ interface Loopy {
   /** The age from the birth date loopy assumes when nothing is set (August 2018). */
   defaultAge(): number;
   getAge(): number;
+  /** "Age 8", and "Age 16+" for 16, the top step (16 and older). */
+  ageText(n: number): string;
   setAge(n: number): void;
 
   // Sound, speech, stars and levels

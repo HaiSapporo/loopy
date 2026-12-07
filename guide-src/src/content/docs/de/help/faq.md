@@ -26,7 +26,7 @@ Jedes Spiel hat Stufen von leicht bis schwer. Das Alter wählt den Start. Nach 1
 
 ## Können Geschwister ein Gerät teilen?
 
-Ja. Öffne auf der Startseite die ⚙ Einstellungen und tippe auf **Kind hinzufügen**. Jedes Kind hat eigene Sterne, Stufen und ein letztes Spiel. Zum Wechseln tippe auf der Startseite unter **Wer spielt?** auf einen Namen. Auf dem Handy und in jedem Spiel öffnet das Kind neben ⚙ **Einstellungen** diese Box. Die Sterne des Kindes stehen oben auf der Startseite daneben, wie in jedem Spiel. Mehr unter [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/).
+Ja. Öffne auf der Startseite die ⚙ Einstellungen und tippe auf **Kind hinzufügen**. Jedes Kind hat eigene Sterne, Stufen und ein letztes Spiel. Zum Wechseln tippe auf der Startseite unter **Wer spielt?** auf einen Namen. Auf dem Handy und in jedem Spiel öffnet das Kind neben ⚙ **Einstellungen** diese Box. Die Sterne des Kindes stehen oben auf der Startseite daneben, wie in jedem Spiel. In dieser Box tippst du auf das ✎ neben einem Kind, um Name, Bild oder Alter zu ändern. Mehr unter [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/).
 
 ## Wo werden die Sterne gespeichert? Können sie verloren gehen?
 

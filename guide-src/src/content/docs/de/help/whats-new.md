@@ -11,6 +11,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 ## 7. Dezember 2026
 
 - **Ein Erwachsener kann sich schon beim allerersten Besuch mit Google anmelden.** Das ist ein neuer, freiwilliger Schritt in der Begrüßung, nach dem Familien-Code. Tippe auf **Später**, um ihn zu überspringen. Die Einstellungen sind auch einfacher: Ist der Familien-Code bei deinem Konto gespeichert, sagt der Familien-Sync, dass ein neues Gerät sich nur anmelden muss, und der Code wartet hinter **Familien-Code zeigen**.
+- **Das Alter in „Wer spielt?“ ändern.** Neben jedem Kind steht ein ✎. Tippe darauf, um Name, Bild oder Alter zu ändern, ohne in ⚙ Einstellungen zu gehen. Das höchste Alter heißt jetzt **16+**, für alle ab 16.
 - **Auf loopykids.de kann jetzt eine Karte einen Erwachsenen bitten, sich anzumelden.** Sie kommt ungefähr nach 5 Fragen und danach nach je 5 weiteren Fragen. Tippe auf **Jetzt nicht, weiterspielen**, und dein Kind spielt weiter. loopy bleibt kostenlos, ohne Anmeldung zum Spielen, und die Sterne bleiben auf dem Gerät. Anmelden ist freiwillig und nur für Erwachsene. Die alte Adresse fragt nie.
 
 ## 5. Dezember 2026

@@ -352,9 +352,16 @@
 .kid-set-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
 /* The "Who is playing?" sheet: one wide row per child, the child playing in a ring with a tick. */
 .kid-list { display: flex; flex-direction: column; gap: 8px; }
-.kid-list .kid-row { width: 100%; justify-content: flex-start; gap: 12px; min-height: 52px; padding: 0 14px; border-radius: 16px; }
+.kid-line { display: flex; gap: 8px; align-items: center; }
+.kid-line .kid-row { flex: 1; min-width: 0; }
+.kid-line-edit { flex: none; width: 48px; height: 48px; border: 2px solid var(--line); }
+.kid-line-edit:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.kid-row-text { display: flex; flex-direction: column; min-width: 0; flex: 1; text-align: left; line-height: 1.2; }
+.kid-list .kid-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kid-row-age { color: var(--muted); font-weight: 600; font-size: 0.8rem; white-space: nowrap; }
+.kid-list .kid-row { width: 100%; justify-content: flex-start; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 16px; }
 .kid-list .kid-row[aria-pressed="true"] { border-color: var(--c1); background: var(--card); }
-.kid-row-on { margin-left: auto; color: var(--c1); }
+.kid-row-on { flex: none; color: var(--c1); }
 .kid-switch-foot { justify-content: flex-start; }
 .kid-switch-foot .kid-btn:last-child { margin-left: auto; }
 

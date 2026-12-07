@@ -25,7 +25,7 @@ Auf einem Gerät gehen bis zu 6 Kinder.
 
 Ab zwei Kindern steht auf einem Tablet oder Computer oben auf der Startseite **Wer spielt?**. Tippe auf einen Namen, um zu wechseln. Die Seite öffnet sich dann neu für dieses Kind.
 
-Auf dem Handy ist oben auf der Startseite nur eine kleine Zeile: das loopy-Logo, die Sterne des Kindes, das gerade spielt, das Kind (Bild, Name und ein kleines ▾) und ⚙ **Einstellungen**. Auf einem Tablet oder Computer stehen die Sterne neben ⚙ **Einstellungen**, mit dem Bild des Kindes. Tippe auf die Sterne, dann springst du zu **Meine Sterne**. Tippe auf das Kind, dann öffnet sich **Wer spielt?** und du wählst, wer als Nächstes spielt. In derselben Box gibt es **Name oder Bild ändern** und **Kind hinzufügen**.
+Auf dem Handy ist oben auf der Startseite nur eine kleine Zeile: das loopy-Logo, die Sterne des Kindes, das gerade spielt, das Kind (Bild, Name und ein kleines ▾) und ⚙ **Einstellungen**. Auf einem Tablet oder Computer stehen die Sterne neben ⚙ **Einstellungen**, mit dem Bild des Kindes. Tippe auf die Sterne, dann springst du zu **Meine Sterne**. Tippe auf das Kind, dann öffnet sich **Wer spielt?** und du wählst, wer als Nächstes spielt. Neben jedem Kind steht ein ✎: Tippe darauf, um Name, Bild oder Alter zu ändern, ohne in ⚙ **Einstellungen** zu gehen. In derselben Box gibt es **Kind hinzufügen**.
 
 Im Spiel stehen Bild und Name des Kindes neben ⚙ **Einstellungen**. So sieht jeder, wer gerade dran ist. Ab zwei Kindern kannst du auch dort darauf tippen und wechseln. So kann ein Geschwisterkind weiterspielen, ohne zur Startseite zurückzugehen.
 
@@ -45,4 +45,4 @@ Wenn du ein Kind entfernst, sind seine Sterne auf diesem Gerät weg. Das letzte 
 
 Das Alter bestimmt, wo jedes Spiel anfängt: leichter für Jüngere, schwerer für Ältere. Du kannst es jederzeit mit **−** und **+** in ⚙ **Einstellungen** ändern, auf der Startseite oder im Spiel. Jedes Spiel merkt sich für jedes Alter eine eigene Stufe. Siehe [Stufen](/loopy/guide/de/playing/levels/).
 
-Das Alter steigt einmal im Jahr von selbst um eins, Anfang August. Du musst es also selten ändern.
+Das Alter geht von 5 bis **16+**. **16+** gilt für alle ab 16: Darüber gibt es in den Spielen keine schwerere Stufe. Das Alter steigt einmal im Jahr von selbst um eins, Anfang August. Du musst es also selten ändern.

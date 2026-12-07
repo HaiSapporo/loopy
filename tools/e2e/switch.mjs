@@ -10,6 +10,8 @@
 //   3. Max gets 2 right: Max has 2 stars, Dio still 3, and each child's log counts only their own answers.
 //   4. A save started right after a switch lands under neither child (the guard in Loopy.store).
 //   5. The home page's top row shows the stars of the child playing, and switching there changes the number.
+//   6. The ✎ next to a child in the sheet changes that child's age (not the one playing): only their age key moves,
+//      the stars, name and the other child's age stay.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -144,6 +146,50 @@ await page.waitForTimeout(300);
 home = await homeStars();
 check(home && home.n === 2 && home.label === "Max's stars: 2", "after switching to Max the top row shows Max's 2 stars");
 check((await page.evaluate(() => document.querySelectorAll("[data-loopy-stars]").length)) === 2, "the My stars shelf shows the same number");
+
+console.log("6. Change a child's age from the sheet");
+await page.evaluate(() => localStorage.setItem("loopy.kid.1.loopy.ageOffset", String(8 - Loopy.defaultAge())));
+const dioAge0 = await page.evaluate(() => Loopy.kids.ageOf(1)); // 8 whatever the date, so two taps on + never reach 16+
+await page.click(".kid-set-row .kid-chip");
+const ageRows = await page.locator(".kid-switch .kid-list .kid-row-age").allTextContents();
+check(ageRows.length === 2 && ageRows[0] === "Age " + dioAge0, "each row shows the child's age: " + ageRows.join(", "));
+await page.locator(".kid-switch .kid-line-edit").first().click();
+const box = page.locator(".kid-dialog:not(.kid-switch)");
+check(await box.isVisible(), "the ✎ opens the change box for Dio");
+check((await box.locator(".age-picker span").textContent()) === "Age " + dioAge0, "it starts at Dio's own age");
+await box.locator(".age-picker button").nth(1).click();
+await box.locator(".age-picker button").nth(1).click();
+check((await box.locator(".age-picker span").textContent()) === "Age " + (dioAge0 + 2), "two taps on + make Dio two years older");
+await Promise.all([page.waitForEvent("load"), box.locator("button[type=submit]").click()]);
+await page.waitForTimeout(300);
+check((await saved(1, "loopy.ageOffset", false)) === String((await page.evaluate(() => Loopy.kids.ageOf(1))) - (await page.evaluate(() => Loopy.defaultAge()))), "Dio's age is saved under Dio's key");
+check((await page.evaluate(() => Loopy.kids.ageOf(1))) === dioAge0 + 2, "Dio is two years older");
+check((await saved(2, "loopy.ageOffset", false)) === null, "Max's age was not touched");
+check((await page.evaluate(() => JSON.parse(localStorage.getItem("loopy.kids")).on)) === 2, "Max is still the child playing");
+check((await stars(1)) === 3 && (await stars(2)) === 2, "both children keep their stars");
+check((await page.evaluate(() => Loopy.getAge())) === dioAge0, "the age of the child playing (Max) did not change");
+await page.click(".kid-set-row .kid-chip");
+await page.locator(".kid-switch .kid-line-edit").first().click();
+await page.locator(".kid-dialog:not(.kid-switch) button.quiet").click();
+check((await saved(1, "loopy.ageOffset", false)) === "2", "Cancel changes nothing");
+
+console.log("7. 16 and older");
+await page.evaluate(() => localStorage.setItem("loopy.kid.1.loopy.ageOffset", "40"));
+check((await page.evaluate(() => Loopy.kids.ageOf(1))) === 16, "a saved age far above 16 still reads as 16");
+await page.evaluate(() => localStorage.setItem("loopy.kid.1.loopy.ageOffset", "-40"));
+check((await page.evaluate(() => Loopy.kids.ageOf(1))) === 5, "a saved age far below 5 still reads as 5");
+await page.evaluate(() => localStorage.setItem("loopy.kid.1.loopy.ageOffset", String(16 - Loopy.defaultAge() - 1)));
+await page.click(".kid-set-row .kid-chip");
+await page.locator(".kid-switch .kid-line-edit").first().click();
+const top = page.locator(".kid-dialog:not(.kid-switch)");
+await top.locator(".age-picker button").nth(1).click();
+check((await top.locator(".age-picker span").textContent()) === "Age 16+", "the top step reads Age 16+");
+check(await top.locator(".age-picker button").nth(1).isDisabled(), "+ stops at 16+");
+await Promise.all([page.waitForEvent("load"), top.locator("button[type=submit]").click()]);
+await page.waitForTimeout(300);
+check((await page.evaluate(() => Loopy.kids.ageOf(1))) === 16, "16+ is saved");
+await page.click(".kid-set-row .kid-chip");
+check((await page.locator(".kid-switch .kid-row-age").first().textContent()) === "Age 16+", "the sheet row says Age 16+");
 
 check(errors.length === 0, "no page errors" + (errors.length ? ": " + errors.join("; ") : ""));
 await ctx.close();
