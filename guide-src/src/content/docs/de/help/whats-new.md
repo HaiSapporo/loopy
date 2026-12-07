@@ -10,7 +10,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 
 ## 7. Dezember 2026
 
-- **Auf loopykids.de kann jetzt eine Karte einen Erwachsenen bitten, sich anzumelden.** Sie kommt nach 5 Fragen und später nach 15 und 40. Tippe auf **Jetzt nicht, weiterspielen**, und dein Kind spielt weiter. loopy bleibt kostenlos, ohne Anmeldung zum Spielen, und die Sterne bleiben auf dem Gerät. Anmelden ist freiwillig und nur für Erwachsene. Die alte Adresse fragt nie.
+- **Auf loopykids.de kann jetzt eine Karte einen Erwachsenen bitten, sich anzumelden.** Sie kommt ungefähr nach 5 Fragen und später ungefähr nach 15 und 40. Tippe auf **Jetzt nicht, weiterspielen**, und dein Kind spielt weiter. loopy bleibt kostenlos, ohne Anmeldung zum Spielen, und die Sterne bleiben auf dem Gerät. Anmelden ist freiwillig und nur für Erwachsene. Die alte Adresse fragt nie.
 
 ## 5. Dezember 2026
 

@@ -728,6 +728,7 @@
           writeAccount(a);
           closeGate();
           // The gate card on a game sent the grown-up here: go back to that game (a kept family code asks its question here first).
+          // Known limit: when that kept-family-code question is shown, the tab stays on the home page and the child taps the game again.
           if (p.g && Loopy.syncPage === "home" && (st || !a.k || !a.kp)) { location.replace(Loopy.root + p.g + "#signin=back"); return; }
           announce("acDone"); keptAsk(a);
           // A device that already syncs reads the family copy now, so stars made elsewhere show up after signing in

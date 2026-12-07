@@ -54,7 +54,7 @@ Yes. In ⚙ Settings on the home page, under **Grown-ups**, tick the box, then t
 
 ## Why does loopy ask for a grown-up?
 
-On loopykids.de, after 5 questions, a card asks a grown-up to sign in with Google. It comes back later (after 15 and 40 questions, then every 40), at most once a visit. Signing in is optional. Tap **Not now, keep playing**, or close the card, and your child plays on. loopy stays free, and the stars stay on this device. Once a grown-up has signed in, the card does not come back, unless they sign out or 90 days pass. To count the questions, loopy keeps one number on this device. It is never sent and never part of a stars code. Other addresses, like the old one, never ask.
+On loopykids.de, after about 5 questions, a card may ask a grown-up to sign in with Google. It comes back later (around 15 and 40 questions, then about every 40), at most once on a page. Signing in is optional. Tap **Not now, keep playing**, or close the card, and your child plays on. loopy stays free, and the stars stay on this device. Once a grown-up has signed in, the card does not come back, unless they sign out or 90 days pass. To count the questions, loopy keeps one number on this device. It is never sent and never part of a stars code. Other addresses, like the old one, never ask.
 
 ## Can I use loopy like an app, and offline?
 

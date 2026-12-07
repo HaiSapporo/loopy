@@ -430,6 +430,9 @@ console.log("7. Signing in");
   check(/tick/i.test(await text(w)) && !seen.starts.length, "Google without the grown-up tick: asks for the tick, goes nowhere");
   await card(w).locator("input[type=checkbox]").check();
   await Promise.all([w.page.waitForURL(u => u.pathname === "/" + GAME && !u.hash, { timeout: 15000 }), card(w).locator("button.gbtn").click()]);
+  await w.page.locator(".loopy-cheer").waitFor({ state: "visible", timeout: 15000 });   // the sign-in came back: the start request has arrived
+  check(seen.starts.length >= 1, "the sign-in start request arrived");
+  if (!seen.starts.length) { await w.ctx.close(); throw new Error("no sign-in start request seen"); }
   check(seen.starts.length === 1 && seen.starts[0].ref.startsWith(HOST + "/"), "the start link goes out with loopy's own address as the Referer");
   check(new URLSearchParams(seen.starts[0].query).get("r") === HOST + "/", "the way back is the home page, as the server allows");
   await w.page.locator(".loopy-cheer").waitFor({ state: "visible" });
@@ -474,8 +477,8 @@ for (const bad of ["//evil.example/", "../x/", "https://evil.example/", "/math/p
 // ---------------------------------------------------------------------------------------------------------------------
 console.log("8. English and German, the eight sizes");
 const WORDS = {
-  en: { head: "Ask a grown-up to sign in?", later: "Not now, keep playing", google: "Sign in with Google", again: /We ask again after 10 more questions\./, hardHead: "Time for a grown-up" },
-  de: { head: "Erwachsenen zum Anmelden fragen?", later: "Jetzt nicht, weiterspielen", google: "Mit Google anmelden", again: /Wir fragen nach 10 weiteren Fragen noch einmal\./, hardHead: "Zeit für einen Erwachsenen" },
+  en: { head: "Ask a grown-up to sign in?", later: "Not now, keep playing", google: "Sign in with Google", again: /We ask again after 10 more questions\./, hardHead: "Time for a grown-up", hardMail: "We email you only when there is a new game." },
+  de: { head: "Erwachsenen zum Anmelden fragen?", later: "Jetzt nicht, weiterspielen", google: "Mit Google anmelden", again: /Wir fragen nach 10 weiteren Fragen noch einmal\./, hardHead: "Zeit für einen Erwachsenen", hardMail: "Wir schreiben dir nur, wenn es ein neues Spiel gibt." },
 };
 for (const lang of ["en", "de"]) {
   const W = WORDS[lang];
@@ -489,9 +492,9 @@ for (const lang of ["en", "de"]) {
       const where = `${lang} ${mode} ${size[0]}x${size[1]}`;
       if (!ok) { check(false, `${where}: the card shows`); await w.ctx.close(); continue; }
       const t = await text(w);
-      if (size[0] === 390) {
+      if (size[0] === (mode === "soft" ? 390 : 360)) {   // hard mode runs only at 360 and 844
         if (mode === "soft") check(t.includes(W.head) && t.includes(W.later) && t.includes(W.google) && W.again.test(t), `${lang}: heading, Not now, Google button and ask-again note are in ${lang}`);
-        else check(t.includes(W.hardHead) && t.includes(W.google), `${lang}: the hard card is in ${lang}`);
+        else check(t.includes(W.hardHead) && t.includes(W.hardMail) && t.includes(W.google), `${lang}: the hard card (heading, mail line, Google button) is in ${lang}`);
         check(!/Not now|Sign in|privacy note|ask again|grown-up/.test(t) || lang === "en", "de: nothing stays English: " + t.replace(/\s+/g, " ").slice(0, 200));
       }
       const m = await card(w).evaluate(d => {
@@ -500,7 +503,7 @@ for (const lang of ["en", "de"]) {
         return { inside: r.left >= -0.5 && r.top >= -0.5 && r.right <= vw + 0.5 && r.bottom <= vh + 0.5, rect: [r.left, r.top, r.right, r.bottom].map(Math.round), scroll: d.scrollHeight > d.clientHeight + 1 || d.scrollWidth > d.clientWidth + 1, small,
           page: document.documentElement.scrollHeight > innerHeight + 1 && getComputedStyle(document.body).overflow !== "hidden" };
       });
-      check(m.inside && !m.scroll && !m.small.length, `${where}: inside the screen, no scroll, buttons 44px${m.inside ? "" : " (rect " + m.rect + ")"}${m.scroll ? " (inner scroll)" : ""}${m.small.length ? " (small: " + m.small + ")" : ""}`);
+      check(m.inside && !m.scroll && !m.page && !m.small.length, `${where}: inside the screen, no scroll, buttons 44px${m.inside ? "" : " (rect " + m.rect + ")"}${m.scroll ? " (inner scroll)" : ""}${m.page ? " (page scrolling)" : ""}${m.small.length ? " (small: " + m.small + ")" : ""}`);
       await w.ctx.close();
     }
   }
