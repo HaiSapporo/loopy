@@ -54,7 +54,7 @@ Ja. In ⚙ **Einstellungen** auf der Startseite, unter **Für Erwachsene**, kreu
 
 ## Warum fragt loopy nach einem Erwachsenen?
 
-Auf loopykids.de bittet nach 5 Fragen eine Karte einen Erwachsenen, sich mit Google anzumelden. Sie kommt später wieder (nach 15 und 40 Fragen, dann alle 40), höchstens einmal pro Besuch. Anmelden ist freiwillig. Tippe auf **Jetzt nicht, weiterspielen** oder drücke **Esc**, und dein Kind spielt weiter. loopy bleibt kostenlos, und die Sterne bleiben auf diesem Gerät. Wer sich einmal angemeldet hat, sieht die Karte nicht wieder. Zum Zählen der Fragen speichert loopy eine Zahl auf diesem Gerät. Sie wird nie gesendet und gehört nie zu einem Sterne-Code. Andere Adressen, wie die alte, fragen nie.
+Auf loopykids.de bittet nach 5 Fragen eine Karte einen Erwachsenen, sich mit Google anzumelden. Sie kommt später wieder (nach 15 und 40 Fragen, dann alle 40), höchstens einmal pro Besuch. Anmelden ist freiwillig. Tippe auf **Jetzt nicht, weiterspielen** oder schließe die Karte, und dein Kind spielt weiter. loopy bleibt kostenlos, und die Sterne bleiben auf diesem Gerät. Wer sich einmal angemeldet hat, sieht die Karte nicht wieder, außer er meldet sich ab oder es sind 90 Tage vergangen. Zum Zählen der Fragen speichert loopy eine Zahl auf diesem Gerät. Sie wird nie gesendet und gehört nie zu einem Sterne-Code. Andere Adressen, wie die alte, fragen nie.
 
 ## Kann ich loopy wie eine App nutzen, auch offline?
 

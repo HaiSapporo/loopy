@@ -1,6 +1,6 @@
 ---
 title: Open loopy
-description: Open loopy on a phone, a tablet or a computer, with no app and no sign-up.
+description: Open loopy on a phone, a tablet or a computer, with no app and no sign-up to play.
 sidebar:
   order: 1
 ---

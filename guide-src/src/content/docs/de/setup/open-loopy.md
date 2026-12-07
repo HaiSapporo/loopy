@@ -1,6 +1,6 @@
 ---
 title: loopy öffnen
-description: loopy auf dem Handy, Tablet oder Computer öffnen, ohne App und ohne Anmeldung.
+description: loopy auf dem Handy, Tablet oder Computer öffnen, ohne App und ohne Anmeldung zum Spielen.
 sidebar:
   order: 1
 ---
