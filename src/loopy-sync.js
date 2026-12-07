@@ -258,6 +258,7 @@
   Loopy.addStrings({
     en: { syHead: "Family sync", syOff: "Keep the stars the same on all your family's devices, by themselves. Everything is locked on this device before it is sent. The server can't read it, unless you keep the family code with your account. No account needed.",
       syOn: "Turn on", syJoin: "Join with a code", syJoinGo: "Join", syCodeLabel: "Family code from your other device",
+      syKept: "On, and kept with your account. On a new device, sign in and tap Join. You do not need the code.", syCodeShow: "Show the family code",
       syIs: "On. Your family code:", syScan: "On your other device, scan this or type the code under Family sync, Join with a code.",
       syNow: "Sync now", syStop: "Turn off", syForget: "Turn off everywhere",
       syForgetSure: "Tap again to turn off sync on every device and delete the family copy. Stars on each device stay.",
@@ -272,6 +273,7 @@
       syShared: "Link copied! Send it to the other device.", syShareNo: "Copying did not work. Scan the QR code instead." },
     de: { syHead: "Familien-Sync", syOff: "Halte die Sterne auf allen Geräten deiner Familie gleich, ganz von selbst. Alles wird auf diesem Gerät verschlossen, bevor es gesendet wird. Der Server kann es nicht lesen, außer du speicherst den Familien-Code bei deinem Konto. Kein Konto nötig.",
       syOn: "Einschalten", syJoin: "Mit Code beitreten", syJoinGo: "Beitreten", syCodeLabel: "Familien-Code von deinem anderen Gerät",
+      syKept: "An, und bei deinem Konto gespeichert. Melde dich auf einem neuen Gerät an und tippe auf Beitreten. Den Code brauchst du nicht.", syCodeShow: "Familien-Code zeigen",
       syIs: "An. Euer Familien-Code:", syScan: "Scanne das auf deinem anderen Gerät oder tippe den Code dort unter Familien-Sync, Mit Code beitreten ein.",
       syNow: "Jetzt abgleichen", syStop: "Ausschalten", syForget: "Überall ausschalten",
       syForgetSure: "Tippe noch einmal, um den Sync auf allen Geräten auszuschalten und die Familien-Kopie zu löschen. Die Sterne auf jedem Gerät bleiben.",
@@ -454,7 +456,14 @@
       // Share sends the family link to the other device (the share sheet, or the clipboard).
       row.append(stop, sharePill(msg), now);
       end.append(forget);
-      body.append(el("p", "", t("syIs")), code, row, end);
+      // Signed in and this family's code is kept with the account: a new device needs only the sign-in, so the code and its QR
+      // code sit in a fold (still there for a device that does not sign in).
+      var acc = readAccount();
+      if (acc && acc.kp && acc.k === st.i) {
+        var more = el("details", "sync-more");
+        more.append(el("summary", "", t("syCodeShow")), code);
+        body.append(el("p", "", t("syKept")), more, row, end);
+      } else body.append(el("p", "", t("syIs")), code, row, end);
       shown(status === "off" ? "idle" : status);
       qrSvg(st.c).then(function (svg) { if (svg && code.isConnected) code.after(svg, el("p", "", t("syScan"))); });
       now.addEventListener("click", function () { loaded.then(Loopy.sync.now); });
@@ -784,6 +793,7 @@
     box.hidden = false;
     refreshTouch = function (clear) {
       saved = readTouch(); draw();
+      if (redrawSync) redrawSync();   // the Family sync part shows the code or a fold, by the account
       if (note) { msg.textContent = t(note); note = ""; }
       else if (clear) msg.textContent = "";   // back from the cache: an old "One moment…" must not stay
     };
@@ -813,17 +823,17 @@
       body.append(row);
     }
     // "Also link my email to our Family sync": only while sync is on, so the box never offers what it can't do.
-    function linkBox(checked, mineToo) {
+    function linkBox(checked, mineToo, hide) {
       var linkLab = el("label", "touch-link"), linkTick = el("input"), linkWords = el("span"), linkWhy = el("span", "touch-sub", t("stLinkWhy"));
       linkTick.type = "checkbox"; linkTick.checked = checked; linkTick.setAttribute("aria-label", t("stLink")); linkWhy.id = "touch-link-why"; linkTick.setAttribute("aria-describedby", linkWhy.id);
       linkWords.append(t("stLink"), linkWhy);
       linkLab.append(linkTick, linkWords);
-      linkLab.hidden = !st;
+      linkLab.hidden = hide || !st;
       // Sync turned on or off below while the form is open: show or hide the link box, keep what was typed.
       // The observer lets go of itself once the form is redrawn (the box is no longer in the page's form).
       function watch() {
         if (linkLab.parentNode !== body) { var i = tell.indexOf(watch); if (i >= 0) tell.splice(i, 1); return; }
-        linkLab.hidden = !st;
+        linkLab.hidden = hide || !st;
         if (mineToo && !linkTick.disabled) { var a = readAccount(); linkTick.checked = !!(st && a && a.f === st.i); }   // the family changed: the tick follows the account's link
       }
       tell.push(watch);
@@ -866,6 +876,7 @@
             var cur = readAccount();
             if (cur) { cur.k = want && r.j && /^[0-9a-f]{32}$/.test(r.j.k) ? r.j.k : ""; writeAccount(cur); }
             show();
+            if (redrawSync) redrawSync();   // the code folds away (or comes back) in Family sync
             return;
           }
           tick.checked = !want;
@@ -880,7 +891,9 @@
       av.setAttribute("aria-hidden", "true");
       txt.append(el("p", "acct-in", t("acIn")), el("p", "acct-sub", t("acSince", { mail: acc.m, date: dateText(acc.t) })));
       who.append(av, txt);
-      var lk = linkBox(!!st && acc.f === st.i, true), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-rows acct-foot"), sure = false;
+      // Keeping the family code with the account (when the server offers it) says more than the link, so a new link tick is not
+      // offered next to it. One already set stays here, to be untied.
+      var lk = linkBox(!!st && acc.f === st.i, true, !!acc.kp && !acc.f), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-rows acct-foot"), sure = false;
       row.append(out, del);   // one row that wraps, as in the child dialog
       var kb = keepBox();
       body.append(who, lk.lab, kb.lab, kb.note, el("p", "", t("acKeeps")), row);
@@ -906,7 +919,7 @@
       out.addEventListener("click", function () {
         writeAccount(null);
         send("/auth/out", { s: acc.s });
-        draw(); msg.textContent = t("acGone");
+        draw(); if (redrawSync) redrawSync(); msg.textContent = t("acGone");
       });
       del.addEventListener("click", function () {
         if (!sure) { sure = true; del.classList.add("sure"); msg.textContent = t("acDelSure"); return; }
@@ -997,12 +1010,12 @@
   // ---- The sign-in card on loopykids.de (issue #415) ----
   // loopy.js counts the answers in "loopy.gate" = { n: answers, next: ask at this many } (for the device, never per child, never
   // synced) and calls gate("soft" or "hard") when n reaches next. A grown-up is asked to sign in with Google. Soft: "Not now, keep playing" always
-  // works, and the next ask is later (15, then 40, then every 40 more). Hard (one word in loopy.js): no way past the card.
+  // works, and the next ask is EVERY (5) answers later. Hard (one word in loopy.js): no way past the card.
   // gate() does nothing more than move next 40 answers on when this device is signed in (so loopy.js looks again only then), and
-  // nothing when the card was shown already this visit (or is up now). Soft, when the page is busy (a box, a cheer, a hint or
+  // nothing when the card is up now. Soft, when the page is busy (a box, a cheer, a hint or
   // Settings is open) it waits: loopy.js calls it again after the next answer. Hard, it closes Settings and the hint, and tries
   // again in 1.5 s for a box or a cheer, so the card cannot be dodged. The card needs the internet only for the Google button.
-  var GATE = "loopy.gate", SESSION_MS = 90 * 86400000, gateStop = null, gated = false;
+  var GATE = "loopy.gate", SESSION_MS = 90 * 86400000, EVERY = 5, gateStop = null, gated = false;
   // The folder of the game on screen ("math/plus-minus/"), or "" (not a game page). startSignin checks it again.
   function here() {
     try { var u = new URL(".", location.href).href; return u.indexOf(Loopy.root) === 0 ? Loopy.last.clean(decodeURIComponent(u.slice(Loopy.root.length))) : ""; } catch (e) { return ""; }
@@ -1010,6 +1023,28 @@
   // A finished sign-in (here, or in another window: loopy.account changes) closes the card for good.
   function closeGate() { if (gateStop) gateStop(); }
   window.addEventListener("storage", function (e) { if (e.key === ACC && readAccount()) closeGate(); });
+  // The tick, the Google button and the line under them: one part for the sign-in card and the welcome sheet (loopy-hello.js).
+  // back: the folder of the game to return to after Google, or "" (the home page).
+  function signinPart(back) {
+    var t = Loopy.t, el = Loopy.el, part = el("div", "report-part"), msg = el("div", "kid-note");
+    var lab = el("label", "touch-agree"), tick = el("input"), link = el("a", "", t("stNote")), words = el("span"), go = el("button", "kid-btn quiet gbtn");
+    tick.type = "checkbox"; link.href = Loopy.root + "privacy/"; link.target = "_blank"; link.rel = "noopener";
+    words.append(t("stAgree"), link, t("stAgreeEnd"));
+    lab.append(tick, words);
+    go.type = "button"; go.append(gMark(), t("acGoogle"));
+    msg.setAttribute("aria-live", "polite"); msg.hidden = true;   // hidden while empty: it takes no gap
+    function say(key) { msg.textContent = t(key); msg.hidden = false; }
+    // Back from Google by the back button (the page came from the cache): the button works again.
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { go.disabled = false; msg.hidden = true; msg.textContent = ""; } });
+    go.addEventListener("click", function () {
+      if (navigator.onLine === false) { say("syNoNet"); return; }
+      if (!tick.checked) { say("stTick"); tick.focus(); return; }
+      go.disabled = true; say("acWait");
+      startSignin("google", back).then(null, function () { go.disabled = false; say("syError"); });
+    });
+    part.append(lab, go, msg);
+    return part;
+  }
   function save(n, next) { try { localStorage.setItem(GATE, JSON.stringify({ n: n, next: next })); } catch (e) {} }
   function gate(mode) {
     var hard = mode === "hard";
@@ -1029,35 +1064,18 @@
       if (document.querySelector("dialog[open], .loopy-cheer, .loopy-hint") || document.visibilityState === "hidden") { setTimeout(function () { gate(mode); }, 1500); return; }
     } else {
       if (document.querySelector("dialog[open], .loopy-cheer, .loopy-hint") || (sp && !sp.hidden) || document.visibilityState === "hidden") return;
-      next = Math.max(n < 15 ? 15 : n < 40 ? 40 : n + 40, n + 10);   // at least 10 more, so the note never says "1 more questions"
+      next = n + EVERY;
       save(n, next);
     }
     gated = true;
     var t = Loopy.t, el = Loopy.el, back = document.activeElement, stay = hard;
-    var dlg = el("dialog", "kid-dialog gate"), form = el("form"), h = el("h2", "", t(hard ? "gaHardHead" : "gaHead")), pic = el("span", "kid-pic", "🌟"), msg = el("div", "kid-note");
-    var lab = el("label", "touch-agree"), tick = el("input"), link = el("a", "", t("stNote")), words = el("span"), go = el("button", "kid-btn quiet gbtn");
+    var dlg = el("dialog", "kid-dialog gate"), form = el("form"), h = el("h2", "", t(hard ? "gaHardHead" : "gaHead")), pic = el("span", "kid-pic", "🌟");
     h.id = "gate-head";
     dlg.setAttribute("aria-labelledby", "gate-head");
-    tick.type = "checkbox"; link.href = Loopy.root + "privacy/"; link.target = "_blank"; link.rel = "noopener";
-    words.append(t("stAgree"), link, t("stAgreeEnd"));
-    lab.append(tick, words);
-    go.type = "button"; go.append(gMark(), t("acGoogle"));
-    msg.setAttribute("aria-live", "polite"); msg.hidden = true;   // hidden while empty: it takes no gap
-    function say(key) { msg.textContent = t(key); msg.hidden = false; }
-    // Back from Google by the back button (the page came from the cache): the button works again.
-    window.addEventListener("pageshow", function (e) { if (e.persisted) { go.disabled = false; msg.hidden = true; msg.textContent = ""; } });
-    go.addEventListener("click", function () {
-      if (navigator.onLine === false) { say("syNoNet"); return; }
-      if (!tick.checked) { say("stTick"); tick.focus(); return; }
-      go.disabled = true; say("acWait");
-      startSignin("google", here()).then(null, function () { go.disabled = false; say("syError"); });
-    });
     pic.setAttribute("aria-hidden", "true");
     h.prepend(pic, " ");   // the picture sits in the heading (aria-hidden), so a short landscape card needs no rule for it
     // Two parts, side by side on a short landscape screen: the tick and the Google button, then Not now and its note.
-    var left = el("div", "report-part");
-    left.append(lab, go, msg);
-    form.append(h, el("div", "", t(hard ? "gaHardText" : "gaText", { n: n })), left);
+    form.append(h, el("div", "", t(hard ? "gaHardText" : "gaText", { n: n })), signinPart(here()));
     if (!hard) {
       var later = el("button", "kid-btn quiet", t("gaLater")), foot = el("div", "kid-foot"), right = el("div", "report-part");
       later.type = "button";
@@ -1071,7 +1089,7 @@
     dlg.addEventListener("cancel", function (e) { if (stay) e.preventDefault(); });
     dlg.addEventListener("close", function () {
       if (stay) { if (dlg.isConnected && !dlg.open) dlg.showModal(); return; }
-      gateStop = null; dlg.remove();
+      gateStop = null; dlg.remove(); gated = false;   // soft: the next card comes after EVERY more answers, on this page too
       if (back && back !== document.body && document.contains(back) && !(/** @type {HTMLButtonElement} */ (back)).disabled) /** @type {HTMLElement} */ (back).focus({ preventScroll: true });
     });
     gateStop = function () { stay = false; if (dlg.open) dlg.close(); };
@@ -1146,6 +1164,8 @@
     settings: settings,
     // The small family code part for the welcome sheet and the row under My stars (see above).
     panel: panel,
+    // The sign-in part (tick, Google button, line) for the welcome sheet: a part to put in a form, or null when no way to sign in is on.
+    signinPart: function () { return WAYS.indexOf("google") >= 0 ? signinPart("") : null; },
     // Share the family link with the phone's share sheet or the clipboard.
     share: share,
     // Fills the "Grown-ups" part (sign in, or leave an email) of ⚙ Settings on the home page (box: an empty element).

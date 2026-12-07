@@ -4,7 +4,7 @@ description: Was loopy beim allerersten Öffnen fragt, und die Familien-Code-Zei
 sidebar:
   order: 3
 ---
-Wenn loopy zum ersten Mal in einem Browser aufgeht, fragt es drei kleine Dinge. Alles lässt sich überspringen, und es fragt nie wieder.
+Wenn loopy zum ersten Mal in einem Browser aufgeht, fragt es bis zu vier kleine Dinge. Alles lässt sich überspringen, und es fragt nie wieder.
 
 ## 1. Hallo! Wer spielt?
 
@@ -18,7 +18,11 @@ Dieser Schritt ist für Eltern. Ein Familien-Code hält die Sterne auf Handy, Ta
 - **Ich habe schon einen Code** ist für ein zweites Gerät. Tippe den Code vom ersten Gerät ein und dann auf **Beitreten**. Die Sterne der Familie kommen herüber.
 - **Später** geht weiter. Nichts ändert sich.
 
-## 3. Alles bereit!
+## 3. Für Erwachsene: mit Google anmelden
+
+Dieser Schritt ist freiwillig und nur für Eltern. Setze das Häkchen bei der Datenschutzerklärung und tippe auf **Mit Google anmelden**, um dich jetzt anzumelden, oder tippe auf **Später**. Du gehst auf Googles eigene Seite und kommst zurück. loopy bleibt kostenlos, und die Sterne bleiben in beiden Fällen auf dem Gerät. Ohne Anmeldung ändert sich nichts am Spielen. Du kannst dich auch später anmelden, in den ⚙ Einstellungen unter **Für Erwachsene**. Auf loopykids.de kann nach ein paar Fragen eine kleine Karte noch einmal fragen. Siehe [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/).
+
+## 4. Alles bereit!
 
 Tippe auf **Los geht's!**, und die Spiele sind da. Name und Bild stehen in der obersten Zeile.
 

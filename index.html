@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9lmMT1RDWlXUuVVva9Rh3tmOtXBbPna5RV5IkwrC5fs='; style-src 'self' 'sha256-885m+SVo1S2d0cu+1QPDndz6iwa3TVjmPlDowzje/b0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9lmMT1RDWlXUuVVva9Rh3tmOtXBbPna5RV5IkwrC5fs='; style-src 'self' 'sha256-Kvuo896q8rjYE3Q/PsabfftMn2NGxJqJ/C6AF5sRhcA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -290,6 +290,10 @@ footer p { margin: 0; }
 .set-sync p.sync-code, .hello-sync p.sync-code { margin: 0; font-family: "Fredoka", "Lexend", sans-serif; font-size: 1.35rem; letter-spacing: 0.06em; color: var(--ink); overflow-wrap: anywhere; }
 /* stylelint-disable-next-line loopy/no-hard-colour -- a QR code scans only as black on white, in every theme */
 .sync-qr { display: block; width: min(100%, 200px); height: auto; border-radius: 12px; background: #fff; }
+/* The family code folded away while the account keeps it (Settings, Family sync). */
+.sync-more > summary { display: flex; align-items: center; min-height: 44px; font-weight: 600; color: var(--c1); text-decoration: underline; cursor: pointer; }
+.sync-more > summary:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.sync-more[open] { display: flex; flex-direction: column; gap: var(--row-gap); }
 .sync-join { display: flex; gap: 8px; }
 .sync-join input { flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); text-transform: uppercase; }
 .sync-join input:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
@@ -312,6 +316,8 @@ footer p { margin: 0; }
 .hello-dots { display: flex; gap: 6px; justify-content: center; }
 .hello-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
 .hello-dots i.on { background: var(--c1); }
+/* The sign-in step's explaining line gives way on a short landscape screen: the heading and the tick still say what it is. */
+@media (max-height: 560px) { .hello-why { display: none; } }
 .hello-sync:empty { display: none; }
 .hello-sync { display: flex; flex-direction: column; gap: 10px; }
 .hello-sync .sync-line, .hello-sync .sync-msg { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
