@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GJ8s9CC2E5f1QXDVUcP/oy240uNgTkEWEO0fbQZ/FoA='; style-src 'self' 'sha256-JJTcs6UsHWgVSKUySfFu3EotUA5xPRvf2JGwvDltwg0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GJ8s9CC2E5f1QXDVUcP/oy240uNgTkEWEO0fbQZ/FoA='; style-src 'self' 'sha256-iWZKUE4QwACUylTxwNFZ3gMtSgw2iLujuu+z3aPgwAE='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -18,7 +18,6 @@
 <link rel="preload" href="../fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-/* A page for grown-ups: it may scroll. The week in one card, what to practise next, one card per game, the wrong answers by kind, then Clear. */
 :root {
   --bg: #fff8ec; --card: #ffffff; --ink: #1d2a3f; --muted: #5d6b82; --line: #f0e2c8;
   --c1: #2457c5; --c2: #e2622b; --c3: #1f8a4c; --c4: #b0359c; --c5: #d9a400; --chip: #fdeccc;
@@ -75,7 +74,6 @@ section[hidden] { display: none; }
   align-self: flex-start; min-height: 48px; padding: 8px 20px; border-radius: 999px; border: 2px solid var(--line);
   background: var(--chip); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer;
 }
-/* Games not played this week or last week fold into one line, so the played ones come first. */
 .quiet { grid-column: 1 / -1; border: 2px dashed var(--line); border-radius: 16px; padding: 10px 14px; }
 .quiet summary { cursor: pointer; font-weight: 600; min-height: 44px; padding: 10px 0; box-sizing: border-box; }
 .quiet p { display: flex; flex-wrap: wrap; gap: 0 18px; margin-top: 4px; }
@@ -84,7 +82,6 @@ section[hidden] { display: none; }
 .btn.sure { background: var(--bad); border-color: var(--bad); color: var(--card); }
 .btn:focus-visible, .play:focus-visible { outline: 3px solid var(--mark, var(--c2)); outline-offset: 3px; }
 
-/* The summary card: one line on the week, the trend, the chips and four small week bars. */
 .sum { border: 3px solid var(--c3); box-shadow: 0 6px 0 var(--c3); border-radius: 24px; gap: 8px; }
 .sum .big { font-family: var(--display); font-size: clamp(1.5rem, 6vw, 1.9rem); line-height: 1.15; }
 .sum .big b { color: var(--good); }
@@ -98,7 +95,6 @@ section[hidden] { display: none; }
 .bars i::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h, 0%); background: var(--c3); opacity: 0.45; }
 .bars span:last-child i::after { opacity: 1; }
 .bars small { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-/* Practise next: one row per weak spot, with a Practise button that opens the game on just that. */
 .pn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 10px 0; border-top: 2px solid var(--line); }
 .pn:first-of-type { border-top: 0; padding-top: 0; }
 .pn b { font-size: 1.05rem; }
@@ -107,7 +103,6 @@ section[hidden] { display: none; }
 .pn .go { grid-row: 1 / span 3; grid-column: 2; min-height: 44px; padding: 8px 16px; border-radius: 999px; background: var(--c1); color: var(--accent-ink, #fff); font-weight: 700; display: inline-flex; align-items: center; white-space: nowrap; text-decoration: none; }
 .pn .go.soft { background: var(--chip); color: var(--ink); border: 2px solid var(--line); }
 .pn .go:focus-visible { outline: 3px solid var(--mark, var(--c2)); outline-offset: 3px; }
-/* Wrong answers grouped by kind. */
 .topic { border-top: 2px solid var(--line); padding: 6px 0; }
 .topic:first-child { border-top: 0; }
 .topic summary { font-weight: 700; cursor: pointer; min-height: 44px; display: flex; justify-content: space-between; gap: 10px; align-items: center; }
@@ -122,7 +117,6 @@ section[hidden] { display: none; }
 .topic .miss { border-top: 0; padding: 4px 0; grid-template-columns: minmax(0, 1fr) auto auto; }
 .topic .btn { min-height: 40px; margin-top: 6px; }
 
-/* The weekly card to share or print, and its buttons. */
 .week { border: 3px solid var(--c1); box-shadow: 0 6px 0 var(--c1); border-radius: 24px; gap: 10px; }
 .week .who { display: flex; align-items: center; gap: 10px; }
 .week .who > span { font-size: 2rem; line-height: 1; }
@@ -134,10 +128,8 @@ section[hidden] { display: none; }
 .week h3 { margin: 4px 0 0; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .week ul { margin: 0; padding-left: 1.2em; }
 .week .brand { color: var(--muted); font-size: 0.85rem; text-align: center; }
-/* The real loopy logo, top right of the card, like on the worksheet. */
 .brand-logo { color: var(--ink); display: flex; margin-left: auto; align-self: flex-start; flex: 0 0 auto; }
 .brand-logo svg { height: 28px; width: auto; overflow: visible; }
-/* The loopy logo at the top of a printed page; only on paper. */
 .print-head { display: none; }
 /* stylelint-disable-next-line loopy/no-hard-colour -- paper is black on white */
 .print-head svg { height: 12mm; width: auto; overflow: visible; color: #000; }
@@ -147,19 +139,14 @@ section[hidden] { display: none; }
 .btn:disabled { opacity: 0.6; cursor: wait; }
 .sum-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .sheet-row { display: flex; gap: 8px 14px; flex-wrap: wrap; align-items: center; }
-/* The card as a picture to print (home screen app on iPhone): black on white, like on paper. */
 /* stylelint-disable loopy/no-hard-colour -- paper colours, whatever the theme */
 .week.paper { --ink: #000; --muted: #444; --chip: #fff; --card: #fff; --c1: #000; --line: #999; box-shadow: none; color: #000; background: #fff; }
 .week.paper .stat div { border: 1px solid #999; }
 /* stylelint-enable loopy/no-hard-colour */
-/* Printing: black on white, whatever the theme. Browsers leave out background colours when printing,
-   so the light text of the dark themes would print white on white, a blank page. Buttons stay off paper.
-   The weekly card's Print button prints only the card; the practice sheet prints through print.css. */
 @media print {
   html:root, html:root[data-theme] { --bg: #fff; --card: #fff; --ink: #000; --muted: #444; --line: #999; --chip: #fff; }
   html, body { background: #fff !important; color: #000; }
   .print-head { display: block; }
-  /* .wrap .bar, not .bar: a chart's bars on the practice sheet carry that class too (Graphs and Data). */
   .wrap .bar, .settings-panel, #kid-picker, .week-foot, .sheet-row, .wrap .btn, .wrap button { display: none !important; }
   section, .game { box-shadow: none; break-inside: avoid; }
   html.week-print body > :not(main), html.week-print .wrap > :not(.week) { display: none !important; }
