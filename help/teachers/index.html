@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cqCSw2jAfWMMuCuGo/7P8VeO+q2IfWSbS0O3zrlv0ZQ='; style-src 'self' 'sha256-/VRWxOUXzCYiHXMwVQBhZfF97grosEVKhMBVMJfdYlY='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Mphb9bLRG+GYA4txg4rlZb9tfrRvqQOnLHRAB8Uv5d8='; style-src 'self' 'sha256-/VRWxOUXzCYiHXMwVQBhZfF97grosEVKhMBVMJfdYlY='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../../icon.svg" type="image/svg+xml">
@@ -113,7 +113,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-o
     <ul>
       <li data-t="tcPv1">Children never need an account. Stars, levels and names stay in the browser, on the device.</li>
       <li data-t="tcPv2">No ads, no tracking, no analytics. While a child plays, the browser talks only to loopy. Even the fonts are on the loopy site.</li>
-      <li data-t="tcPv3">Family sync, an email and Sign in with Google are only for grown-ups, and only if they switch them on.</li>
+      <li data-t="tcPv3">Family sync, an email and Sign in with Google are only for grown-ups, and only if they switch them on. On loopykids.de a card may ask a grown-up to sign in. Not now, keep playing always works, so a class tablet plays on.</li>
     </ul>
     <p class="screen-only"><a href="../../privacy/" data-t="tcPvLink">Read the full privacy note</a></p>
   </section>
@@ -137,7 +137,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-o
 
   <div class="print-only print-foot" id="print-foot">
     <div id="print-qr"></div>
-    <p><b id="print-url"></b><br><span data-t="tcFoot">Free. No ads. No sign-up.</span></p>
+    <p><b id="print-url"></b><br><span data-t="tcFoot">Free. No ads. No sign-up to play.</span></p>
   </div>
 </main>
 <script>
@@ -155,7 +155,7 @@ Loopy.addStrings({
     tcPvTitle: "Privacy in short",
     tcPv1: "Children never need an account. Stars, levels and names stay in the browser, on the device.",
     tcPv2: "No ads, no tracking, no analytics. While a child plays, the browser talks only to loopy. Even the fonts are on the loopy site.",
-    tcPv3: "Family sync, an email and Sign in with Google are only for grown-ups, and only if they switch them on.",
+    tcPv3: "Family sync, an email and Sign in with Google are only for grown-ups, and only if they switch them on. On loopykids.de a card may ask a grown-up to sign in. Not now, keep playing always works, so a class tablet plays on.",
     tcPvLink: "Read the full privacy note",
     tcGoTitle: "How to start",
     tcGo1: "Open the address below, or scan the code. On a phone, add loopy to the home screen. It also works without a network.",
@@ -163,7 +163,7 @@ Loopy.addStrings({
     tcGo3: "The grown-ups' page shows what was practised this week and prints a practice sheet.",
     tcWhoTitle: "Who makes loopy",
     tcWho: "loopy is a private project of one parent in Germany, made for their own child and for any child. It is free and open source, and no company is behind it.",
-    tcAsk: "Questions? Help and feedback", tcPrint: "Print this page", tcFoot: "Free. No ads. No sign-up.", tcQrAria: "QR code with the address of loopy"
+    tcAsk: "Questions? Help and feedback", tcPrint: "Print this page", tcFoot: "Free. No ads. No sign-up to play.", tcQrAria: "QR code with the address of loopy"
   },
   de: {
     tcTitle: "Für Lehrkräfte und Eltern · loopy", tcH1: "Für Lehrkräfte und Eltern",
@@ -178,7 +178,7 @@ Loopy.addStrings({
     tcPvTitle: "Datenschutz in Kürze",
     tcPv1: "Kinder brauchen nie ein Konto. Sterne, Stufen und Namen bleiben im Browser auf dem Gerät.",
     tcPv2: "Keine Werbung, kein Tracking, keine Analyse. Beim Spielen spricht der Browser nur mit loopy. Sogar die Schriften liegen auf der loopy-Seite.",
-    tcPv3: "Familien-Sync, eine E-Mail und die Anmeldung mit Google sind nur für Erwachsene und nur, wenn sie sie einschalten.",
+    tcPv3: "Familien-Sync, eine E-Mail und die Anmeldung mit Google sind nur für Erwachsene und nur, wenn sie sie einschalten. Auf loopykids.de kann eine Karte einen Erwachsenen bitten, sich anzumelden. Jetzt nicht, weiterspielen geht immer, so spielt ein Klassen-Tablet weiter.",
     tcPvLink: "Die ganze Datenschutzerklärung lesen",
     tcGoTitle: "So fängt man an",
     tcGo1: "Öffnen Sie die Adresse unten oder scannen Sie den Code. Auf dem Handy können Sie loopy zum Startbildschirm hinzufügen. Es funktioniert auch ohne Netz.",
@@ -186,7 +186,7 @@ Loopy.addStrings({
     tcGo3: "Die Seite für Erwachsene zeigt, was diese Woche geübt wurde, und druckt ein Übungsblatt.",
     tcWhoTitle: "Wer loopy macht",
     tcWho: "loopy ist ein privates Projekt eines Elternteils in Deutschland, gemacht für das eigene Kind und für jedes Kind. Es ist kostenlos und Open Source, und keine Firma steht dahinter.",
-    tcAsk: "Fragen? Hilfe und Feedback", tcPrint: "Seite drucken", tcFoot: "Kostenlos. Ohne Werbung. Ohne Anmeldung.", tcQrAria: "QR-Code mit der Adresse von loopy"
+    tcAsk: "Fragen? Hilfe und Feedback", tcPrint: "Seite drucken", tcFoot: "Kostenlos. Ohne Werbung. Ohne Anmeldung zum Spielen.", tcQrAria: "QR-Code mit der Adresse von loopy"
   }
 });
 (function () {

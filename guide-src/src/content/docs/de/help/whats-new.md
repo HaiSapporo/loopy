@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 7. Dezember 2026
+
+- **Auf loopykids.de kann jetzt eine Karte einen Erwachsenen bitten, sich anzumelden.** Sie kommt nach 5 Fragen und später nach 15 und 40. Tippe auf **Jetzt nicht, weiterspielen**, und dein Kind spielt weiter. loopy bleibt kostenlos, ohne Anmeldung zum Spielen, und die Sterne bleiben auf dem Gerät. Anmelden ist freiwillig und nur für Erwachsene. Die alte Adresse fragt nie.
+
 ## 5. Dezember 2026
 
 - **Die Anleitung öffnet sich jetzt auch auf loopykids.de.** Links, Bilder und die Suche funktionieren auf Deutsch und Englisch. loopykids.de sorgt außerdem dafür, dass andere Webseiten loopy nicht in ihren eigenen Seiten anzeigen können.

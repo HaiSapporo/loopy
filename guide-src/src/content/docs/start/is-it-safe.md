@@ -10,7 +10,7 @@ This page is for grown-ups. It says in plain words what loopy keeps, and where.
 
 ## Nothing is sent
 
-- Children never need an account. Nobody has to sign up or log in to play. A grown-up can sign in with Google if they want to, and only then.
+- Children never need an account. Nobody has to sign up or log in to play. A grown-up can sign in with Google if they want to, and only then. On loopykids.de a card asks a grown-up to sign in after 5 questions; **Not now, keep playing** closes it, and loopy keeps one number on the device to know when to ask again. It is never sent anywhere.
 - There are no ads, no tracking and no analytics.
 - loopy's pages load no outside code, and even the fonts are stored on the loopy site. While a child plays, the browser talks only to loopy. Signing in with Google is the one time a grown-up's browser goes to Google's own page; loopy's pages still load nothing from Google.
 - The exceptions are [Family sync](/loopy/guide/stars/family-sync/) and a grown-up's own email (below). Family sync is only on if a grown-up turns it on. It sends a copy of the stars, locked on your device first, so the server can't read it, unless a signed-in grown-up chooses to keep the family code with their account (off by default; then the server can open the family copy).

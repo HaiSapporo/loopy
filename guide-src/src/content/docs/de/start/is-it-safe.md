@@ -10,7 +10,7 @@ Diese Seite ist für Erwachsene. Sie sagt in einfachen Worten, was loopy speiche
 
 ## Nichts wird gesendet
 
-- Kinder brauchen nie ein Konto. Zum Spielen muss sich niemand anmelden. Ein Erwachsener kann sich mit Google anmelden, wenn er möchte, und nur dann.
+- Kinder brauchen nie ein Konto. Zum Spielen muss sich niemand anmelden. Ein Erwachsener kann sich mit Google anmelden, wenn er möchte, und nur dann. Auf loopykids.de bittet nach 5 Fragen eine Karte einen Erwachsenen, sich anzumelden; **Jetzt nicht, weiterspielen** schließt sie, und loopy speichert eine Zahl auf dem Gerät, um zu wissen, wann es wieder fragt. Sie wird nirgends hin gesendet.
 - Es gibt keine Werbung, kein Tracking und keine Analyse.
 - Die Seiten von loopy laden keinen fremden Code, und sogar die Schriften liegen auf der loopy-Seite. Beim Spielen spricht der Browser nur mit loopy. Die Anmeldung mit Google ist die einzige Stelle, an der der Browser eines Erwachsenen zu Googles eigener Seite geht; die Seiten von loopy laden trotzdem nichts von Google.
 - Die Ausnahmen sind der [Familien-Sync](/loopy/guide/de/stars/family-sync/) und die eigene E-Mail eines Erwachsenen (unten). Der Familien-Sync ist nur an, wenn ein Erwachsener ihn einschaltet. Er sendet eine Kopie der Sterne, vorher auf deinem Gerät verschlossen, sodass der Server sie nicht lesen kann, außer ein angemeldeter Erwachsener entscheidet, den Familien-Code bei seinem Konto zu speichern (aus, bis man es ankreuzt; erst dann kann der Server die Familien-Kopie öffnen).

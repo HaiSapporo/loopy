@@ -10,7 +10,7 @@ Kurze Antworten auf die häufigsten Fragen. Die gleichen Fragen stehen auf der H
 
 ## Ist loopy kostenlos?
 
-Ja. Es gibt keine Werbung, keine Anmeldung zum Spielen und nichts zu kaufen.
+Ja. Es gibt keine Werbung, keine Anmeldung zum Spielen und nichts zu kaufen. Auf loopykids.de kann eine Karte einen Erwachsenen bitten, sich anzumelden. Das ist freiwillig: Tippe auf **Jetzt nicht, weiterspielen**, und dein Kind spielt weiter.
 
 ## Sammelt loopy Daten über mein Kind?
 
@@ -51,6 +51,10 @@ Ja. Tippe unten auf der Startseite auf **Für Lehrkräfte** oder in der Hilfe au
 ## Kann ich von neuen Spielen erfahren?
 
 Ja. In ⚙ **Einstellungen** auf der Startseite, unter **Für Erwachsene**, kreuze das Kästchen an, tippe dann deine E-Mail unter "oder E-Mail ohne Anmeldung hinterlassen" ein und tippe auf **Speichern**, oder tippe auf **Mit Google anmelden**, damit die E-Mail geprüft ist. Nur für Erwachsene. loopy behält die E-Mail, deine Sprache und die Zeit (bei Google: wann du dich zum ersten Mal und zuletzt angemeldet hast, und Googles Nummer für dich). Manche Apps, die Links in sich selbst öffnen, wie Instagram, erlaubt Google nicht. Siehst du einen Google-Fehler, öffne loopy in deinem normalen Browser. Die Anmeldung braucht auch, dass dein Browser loopy sagt, dass du von loopys eigener Seite kommst; ein Zusatz, der versteckt, woher du kommst, blockiert sie. Schalte ihn für loopy aus oder tippe stattdessen deine E-Mail ein. **Löschen** entfernt eine getippte E-Mail, und **Mein Konto löschen** eine Google-Anmeldung. Ist der Familien-Sync an, kannst du auch **Meine E-Mail auch mit unserem Familien-Sync verknüpfen** ankreuzen. Dann liegt eure Familien-Nummer auch neben der E-Mail, und der Macher von loopy sieht, welche Familien-Kopie zu deiner E-Mail gehört. Sonst wird nichts gespeichert. Mehr unter [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/). Siehst du „Diese E-Mail hat schon ein loopy-Konto mit einem anderen Google-Konto“, melde dich mit dem Google-Konto an, das du zuerst benutzt hast, oder tippe stattdessen deine E-Mail ein. Eine Nachricht geht nur bei einem neuen Spiel an die Liste, nicht bei jeder Änderung. Sie ist in deiner Sprache, von loopys eigener Absender-Adresse. Der Mail-Dienst, der sie zustellt (Resend), ist der einzige andere Ort, an den loopy deine E-Mail schickt, und loopy gibt sie nur dafür weiter, die Nachricht zuzustellen. Jede Nachricht hat unten einen Abmelde-Link: Öffne ihn und tippe auf **Keine News mehr**. Eine getippte E-Mail wird sofort gelöscht. Bei Google bleibt dein Konto, du bekommst nur keine Nachrichten mehr.
+
+## Warum fragt loopy nach einem Erwachsenen?
+
+Auf loopykids.de bittet nach 5 Fragen eine Karte einen Erwachsenen, sich mit Google anzumelden. Sie kommt später wieder (nach 15 und 40 Fragen, dann alle 40), höchstens einmal pro Besuch. Anmelden ist freiwillig. Tippe auf **Jetzt nicht, weiterspielen** oder drücke **Esc**, und dein Kind spielt weiter. loopy bleibt kostenlos, und die Sterne bleiben auf diesem Gerät. Wer sich einmal angemeldet hat, sieht die Karte nicht wieder. Zum Zählen der Fragen speichert loopy eine Zahl auf diesem Gerät. Sie wird nie gesendet und gehört nie zu einem Sterne-Code. Andere Adressen, wie die alte, fragen nie.
 
 ## Kann ich loopy wie eine App nutzen, auch offline?
 

@@ -6,7 +6,7 @@ sidebar:
 ---
 Lass einen Erwachsenen loopy öffnen. Dann wähl ein Spiel und spiel los!
 
-loopy ist eine Website. Es gibt nichts herunterzuladen oder zu installieren, und keine Anmeldung.
+loopy ist eine Website. Es gibt nichts herunterzuladen oder zu installieren, und keine Anmeldung zum Spielen. Auf loopykids.de kann eine Karte einen Erwachsenen bitten, sich anzumelden; **Jetzt nicht, weiterspielen** geht immer.
 
 ## Die Adresse
 

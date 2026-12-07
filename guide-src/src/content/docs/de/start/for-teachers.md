@@ -15,7 +15,7 @@ loopy hat eine Seite, die Sie auf einem Elternabend zeigen können. Sie ist auf 
 ## Was auf der Seite steht
 
 - **Was Kinder üben können.** Mathe und Deutsch, mit den Namen aus der Schule, zum Beispiel Schrittweise und Stellenweise.
-- **Datenschutz in Kürze.** Kinder brauchen kein Konto. Die Sterne bleiben auf dem Gerät. Keine Werbung, kein Tracking. Familien-Sync, eine E-Mail und die Anmeldung mit Google sind für Erwachsene und nur, wenn sie sie einschalten.
+- **Datenschutz in Kürze.** Kinder brauchen kein Konto. Die Sterne bleiben auf dem Gerät. Keine Werbung, kein Tracking. Familien-Sync, eine E-Mail und die Anmeldung mit Google sind für Erwachsene und nur, wenn sie sie einschalten. Auf loopykids.de kann eine Karte einen Erwachsenen bitten, sich anzumelden; **Jetzt nicht, weiterspielen** geht immer, so spielt ein Klassen-Tablet weiter.
 - **So fängt man an.** Adresse öffnen, das Alter des Kindes einstellen, loopy zum Startbildschirm hinzufügen.
 - **Wer loopy macht.** Ein privates Projekt eines Elternteils, keine Firma.
 
