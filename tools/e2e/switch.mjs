@@ -148,7 +148,8 @@ check(home && home.n === 2 && home.label === "Max's stars: 2", "after switching 
 check((await page.evaluate(() => document.querySelectorAll("[data-loopy-stars]").length)) === 2, "the My stars shelf shows the same number");
 
 console.log("6. Change a child's age from the sheet");
-const dioAge0 = await page.evaluate(() => Loopy.kids.ageOf(1));
+await page.evaluate(() => localStorage.setItem("loopy.kid.1.loopy.ageOffset", String(8 - Loopy.defaultAge())));
+const dioAge0 = await page.evaluate(() => Loopy.kids.ageOf(1)); // 8 whatever the date, so two taps on + never reach 16+
 await page.click(".kid-set-row .kid-chip");
 const ageRows = await page.locator(".kid-switch .kid-list .kid-row-age").allTextContents();
 check(ageRows.length === 2 && ageRows[0] === "Age " + dioAge0, "each row shows the child's age: " + ageRows.join(", "));

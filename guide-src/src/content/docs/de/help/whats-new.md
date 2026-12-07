@@ -10,6 +10,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 
 ## 7. Dezember 2026
 
+- **Das Alter in „Wer spielt?“ ändern.** Neben jedem Kind steht ein ✎. Tippe darauf, um Name, Bild oder Alter zu ändern, ohne in ⚙ Einstellungen zu gehen. Das höchste Alter heißt jetzt **16+**, für alle ab 16.
 - **Auf loopykids.de kann jetzt eine Karte einen Erwachsenen bitten, sich anzumelden.** Sie kommt ungefähr nach 5 Fragen und später ungefähr nach 15 und 40. Tippe auf **Jetzt nicht, weiterspielen**, und dein Kind spielt weiter. loopy bleibt kostenlos, ohne Anmeldung zum Spielen, und die Sterne bleiben auf dem Gerät. Anmelden ist freiwillig und nur für Erwachsene. Die alte Adresse fragt nie.
 
 ## 5. Dezember 2026

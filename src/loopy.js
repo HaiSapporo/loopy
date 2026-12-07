@@ -343,7 +343,7 @@ document.documentElement.classList.add("loopy-building");
   // The add and change box: a name, a picture and the age (the age picks how hard the games are).
   function open(kid) {
     var dlg = el("dialog", "kid-dialog"), pic = kid ? kid.pic : PICS[data.list.length % PICS.length];
-    var age = kid ? Loopy.kids.ageOf(kid.id) : Loopy.defaultAge ? Loopy.defaultAge() : 8, armed = null;
+    var age = kid ? Loopy.kids.ageOf(kid.id) : Loopy.defaultAge ? Loopy.defaultAge() : 8, age0 = age, armed = null;
     dlg.setAttribute("aria-labelledby", "kid-dialog-title");
     var form = el("form");
     form.method = "dialog";
@@ -414,7 +414,7 @@ document.documentElement.classList.add("loopy-building");
     form.appendChild(foot);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (kid) { Loopy.kids.edit(kid.id, input.value, pic, age); dlg.close(); location.reload(); }
+      if (kid) { Loopy.kids.edit(kid.id, input.value, pic, age === age0 ? undefined : age); dlg.close(); location.reload(); }
       else Loopy.kids.add(input.value, pic, age);
     });
     dlg.appendChild(form);

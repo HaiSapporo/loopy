@@ -10,6 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 7 December 2026
 
+- **Change a child's age from Who is playing?** Each child has a ✎ next to their name. Tap it to change the name, picture or age, without going into ⚙ Settings. The top age now reads **16+**, for everyone 16 and older.
 - **On loopykids.de, a card may now ask a grown-up to sign in.** It comes after about 5 questions, and later after about 15 and 40. Tap **Not now, keep playing** and your child plays on. loopy is still free, with no sign-up to play, and the stars stay on the device. Signing in is optional and only for grown-ups. The old address never asks.
 
 ## 5 December 2026
