@@ -25,7 +25,7 @@ You can add up to 6 children on one device.
 
 With two or more children, **Who is playing?** shows at the top of the home page on a tablet or a computer. Tap a name to switch. The page opens again for that child.
 
-On a phone the top of the home page is one small row. It holds the loopy logo, the stars of the child playing, the child (picture, name and a small ▾) and ⚙ **Settings**. On a tablet or a computer the stars sit next to ⚙ **Settings**, with the child's picture. Tap the stars to jump to **My stars**. Tap the child to open **Who is playing?** and pick who plays next. The same box has **Change name or picture** and **Add a child**.
+On a phone the top of the home page is one small row. It holds the loopy logo, the stars of the child playing, the child (picture, name and a small ▾) and ⚙ **Settings**. On a tablet or a computer the stars sit next to ⚙ **Settings**, with the child's picture. Tap the stars to jump to **My stars**. Tap the child to open **Who is playing?** and pick who plays next. Each child has a ✎ next to their name: tap it to change their name, picture or age without going into ⚙ **Settings**. The same box has **Add a child**.
 
 In a game, the child's picture and name sit next to ⚙ **Settings**, so everyone can see whose turn it is. With two or more children, tap it there too to switch. So a brother or sister can take over without going back to the home page.
 
@@ -45,4 +45,4 @@ Removing a child deletes their stars on this device. The last child cannot be re
 
 The age picks where each game starts: easier for younger children, harder for older ones. Change it any time with **−** and **+** in ⚙ **Settings**, on the home page or in a game. Each game keeps its own level for each age. See [Levels](/loopy/guide/playing/levels/).
 
-The age goes up by one by itself once a year, at the start of August, so you rarely need to change it.
+The age goes from 5 to **16+**. **16+** is for everyone 16 and older: the games have no harder level above it. The age goes up by one by itself once a year, at the start of August, so you rarely need to change it.

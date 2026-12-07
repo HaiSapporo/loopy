@@ -88,7 +88,7 @@ document.documentElement.classList.add("loopy-building");
     en: {
       theme: "Color theme", black: "Black", sunny: "Sunny", ocean: "Ocean", candy: "Candy", forest: "Forest", clean: "Clean", contrast: "High contrast",
       easyRead: "Easier to read", easyOn: "On", easyOff: "Off",
-      ageGroup: "Age", ageLabel: "Age {n}", younger: "Younger", older: "Older",
+      ageGroup: "Age", ageLabel: "Age {n}", ageTop: "Age {n}+", younger: "Younger", older: "Older",
       soundOn: "Sound on", soundOff: "Sound off", settings: "Settings", language: "Language",
       starsEarned: "Stars earned",
       b10: "First Steps", b25: "Rising Star", b50: "Super Learner", b100: "Brain Builder", b150: "Star Collector", b200: "Bright Spark", b250: "Champion",
@@ -110,7 +110,7 @@ document.documentElement.classList.add("loopy-building");
     de: {
       theme: "Farbthema", black: "Schwarz", sunny: "Sonnig", ocean: "Ozean", candy: "Bonbon", forest: "Wald", clean: "Klar", contrast: "Hoher Kontrast",
       easyRead: "Leichter lesen", easyOn: "An", easyOff: "Aus",
-      ageGroup: "Alter", ageLabel: "Alter {n}", younger: "Jünger", older: "Älter",
+      ageGroup: "Alter", ageLabel: "Alter {n}", ageTop: "Alter {n}+", younger: "Jünger", older: "Älter",
       soundOn: "Ton an", soundOff: "Ton aus", settings: "Einstellungen", language: "Sprache",
       starsEarned: "Gesammelte Sterne",
       b10: "Erste Schritte", b25: "Aufsteiger", b50: "Super-Lerner", b100: "Denk-Profi", b150: "Sternesammler", b200: "Helles Köpfchen", b250: "Champion",
@@ -175,7 +175,7 @@ document.documentElement.classList.add("loopy-building");
 
   Loopy.addStrings({
     en: {
-      kidsGroup: "Who is playing?", kidN: "Player {n}", kidAdd: "Add a child", kidEditAria: "Change name or picture",
+      kidsGroup: "Who is playing?", kidN: "Player {n}", kidAdd: "Add a child", kidEditAria: "Change name, picture or age",
       kidSwitch: "Who is playing? Now: {name}", kidPlaying: "{name} is playing",
       kidNew: "New child", kidEdit: "Change {name}", kidName: "Name", kidNameHint: "Name or nickname", kidPic: "Picture",
       kidSave: "Save", kidCancel: "Cancel", kidRemove: "Remove",
@@ -184,7 +184,7 @@ document.documentElement.classList.add("loopy-building");
       kidsMany: "Each child has their own stars, levels and place in the games.", kidChange: "Change {name}"
     },
     de: {
-      kidsGroup: "Wer spielt?", kidN: "Kind {n}", kidAdd: "Kind hinzufügen", kidEditAria: "Name oder Bild ändern",
+      kidsGroup: "Wer spielt?", kidN: "Kind {n}", kidAdd: "Kind hinzufügen", kidEditAria: "Name, Bild oder Alter ändern",
       kidSwitch: "Wer spielt? Gerade: {name}", kidPlaying: "{name} spielt",
       kidNew: "Neues Kind", kidEdit: "{name} ändern", kidName: "Name", kidNameHint: "Name oder Spitzname", kidPic: "Bild",
       kidSave: "Speichern", kidCancel: "Abbrechen", kidRemove: "Entfernen",
@@ -298,12 +298,23 @@ document.documentElement.classList.add("loopy-building");
       }
       use(id);
     },
-    edit: function (id, name, pic) {
+    // A child's age, whoever is playing: their saved years above or below the default age (see the age picker).
+    ageOf: function (id) {
+      var d = Loopy.defaultAge ? Loopy.defaultAge() : 8, off = 0;
+      try { off = parseInt(localStorage.getItem(pre(id) + "loopy.ageOffset"), 10) || 0; } catch (e) {}
+      return Math.max(5, Math.min(16, d + off));
+    },
+    edit: function (id, name, pic, age) {
       var k = find(id);
       if (!k) return;
       k.name = cleanName(name);
       if (PICS.indexOf(pic) !== -1) k.pic = pic;
       save();
+      // The age is saved only when it changed, as years from the default age, only under this child's own key.
+      if (typeof age === "number" && Loopy.defaultAge && Math.round(age) !== Loopy.kids.ageOf(id)) {
+        try { localStorage.setItem(pre(id) + "loopy.ageOffset", String(Math.round(age) - Loopy.defaultAge())); } catch (e) {}
+        kept();
+      }
     },
     // Removes the child and everything saved for them. The last child can't be removed.
     remove: function (id) {
@@ -329,10 +340,10 @@ document.documentElement.classList.add("loopy-building");
     return b;
   }
 
-  // The add and change box: a name, a picture, and the age for a new child.
+  // The add and change box: a name, a picture and the age (the age picks how hard the games are).
   function open(kid) {
     var dlg = el("dialog", "kid-dialog"), pic = kid ? kid.pic : PICS[data.list.length % PICS.length];
-    var age = Loopy.defaultAge ? Loopy.defaultAge() : 8, armed = null;
+    var age = kid ? Loopy.kids.ageOf(kid.id) : Loopy.defaultAge ? Loopy.defaultAge() : 8, age0 = age, armed = null;
     dlg.setAttribute("aria-labelledby", "kid-dialog-title");
     var form = el("form");
     form.method = "dialog";
@@ -365,22 +376,20 @@ document.documentElement.classList.add("loopy-building");
     });
     form.appendChild(pics);
 
-    if (!kid) {
-      // The same − Age 8 + stepper as the age picker.
-      var row = el("div", "age-picker");
-      row.setAttribute("role", "group");
-      row.setAttribute("aria-label", Loopy.t("ageGroup"));
-      var down = round("", Loopy.t("younger"), "−"), up = round("", Loopy.t("older"), "+"), show = el("span");
-      down.className = up.className = "";
-      show.setAttribute("aria-live", "polite");
-      var sync = function () { show.textContent = Loopy.t("ageLabel", { n: age }); down.disabled = age <= 5; up.disabled = age >= 16; };
-      down.addEventListener("click", function () { age = Math.max(5, age - 1); sync(); });
-      up.addEventListener("click", function () { age = Math.min(16, age + 1); sync(); });
-      row.appendChild(down); row.appendChild(show); row.appendChild(up);
-      sync();
-      form.appendChild(el("span", "kid-label", Loopy.t("ageGroup")));
-      form.appendChild(row);
-    }
+    // The same − Age 8 + stepper as the age picker.
+    var row = el("div", "age-picker");
+    row.setAttribute("role", "group");
+    row.setAttribute("aria-label", Loopy.t("ageGroup"));
+    var down = round("", Loopy.t("younger"), "−"), up = round("", Loopy.t("older"), "+"), show = el("span");
+    down.className = up.className = "";
+    show.setAttribute("aria-live", "polite");
+    var sync = function () { show.textContent = Loopy.ageText(age); down.disabled = age <= 5; up.disabled = age >= 16; };
+    down.addEventListener("click", function () { age = Math.max(5, age - 1); sync(); });
+    up.addEventListener("click", function () { age = Math.min(16, age + 1); sync(); });
+    row.appendChild(down); row.appendChild(show); row.appendChild(up);
+    sync();
+    form.appendChild(el("span", "kid-label", Loopy.t("ageGroup")));
+    form.appendChild(row);
 
     var foot = el("div", "kid-foot");
     var ok = el("button", "kid-btn", Loopy.t("kidSave"));
@@ -405,7 +414,7 @@ document.documentElement.classList.add("loopy-building");
     form.appendChild(foot);
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (kid) { Loopy.kids.edit(kid.id, input.value, pic); dlg.close(); location.reload(); }
+      if (kid) { Loopy.kids.edit(kid.id, input.value, pic, age === age0 ? undefined : age); dlg.close(); location.reload(); }
       else Loopy.kids.add(input.value, pic, age);
     });
     dlg.appendChild(form);
@@ -461,22 +470,27 @@ document.documentElement.classList.add("loopy-building");
     list.setAttribute("role", "group");
     list.setAttribute("aria-label", Loopy.t("kidsGroup"));
     data.list.forEach(function (k) {
-      var on = k.id === data.on, b = el("button", "kid-row");
+      // One line per child: the row that switches to them, and a round ✎ that changes their name, picture or age.
+      var on = k.id === data.on, line = el("div", "kid-line"), b = el("button", "kid-row"), age = Loopy.ageText(Loopy.kids.ageOf(k.id));
       b.type = "button";
       b.setAttribute("aria-pressed", String(on));
-      b.setAttribute("aria-label", on ? Loopy.t("kidPlaying", { name: Loopy.kids.label(k) }) : Loopy.kids.label(k));
+      b.setAttribute("aria-label", (on ? Loopy.t("kidPlaying", { name: Loopy.kids.label(k) }) : Loopy.kids.label(k)) + ", " + age);
       b.appendChild(el("span", "kid-pic", k.pic)).setAttribute("aria-hidden", "true");
-      b.appendChild(el("span", "kid-row-name", Loopy.kids.label(k))).setAttribute("aria-hidden", "true");
+      // The name with the age under it, so a long name has the whole row.
+      var text = b.appendChild(el("span", "kid-row-text"));
+      text.setAttribute("aria-hidden", "true");
+      text.appendChild(el("span", "kid-row-name", Loopy.kids.label(k)));
+      text.appendChild(el("span", "kid-row-age", age));
       if (on) b.appendChild(el("span", "kid-row-on", "✓")).setAttribute("aria-hidden", "true");
       b.addEventListener("click", function () { if (on) dlg.close(); else use(k.id); });
-      list.appendChild(b);
+      var pen = round("kid-line-edit", Loopy.t("kidChange", { name: Loopy.kids.label(k) }), "✎");
+      pen.addEventListener("click", function () { dlg.close(); open(find(k.id)); });
+      line.appendChild(b);
+      line.appendChild(pen);
+      list.appendChild(line);
     });
     form.appendChild(list);
     var foot = el("div", "kid-foot kid-switch-foot");
-    var change = el("button", "kid-btn quiet", "✎ " + Loopy.t("kidEditAria"));
-    change.type = "button";
-    change.addEventListener("click", function () { dlg.close(); open(find(data.on)); });
-    foot.appendChild(change);
     if (data.list.length < MAX) {
       var add = el("button", "kid-btn quiet", "+ " + Loopy.t("kidAdd"));
       add.type = "button";
@@ -842,6 +856,8 @@ document.documentElement.classList.add("loopy-building");
   var Loopy = window.Loopy = window.Loopy || /** @type {Loopy} */ ({});
   Loopy.defaultAge = defaultAge;
   Loopy.getAge = function () { return age; };
+  // "Age 8", and "Age 16+" at the top step: 16 stands for 16 and older, the games have no harder level above it.
+  Loopy.ageText = function (n) { return Loopy.t(n >= MAX ? "ageTop" : "ageLabel", { n: n }); };
   Loopy.setAge = function (n) {
     n = clamp(n);
     if (n === age) return;
@@ -872,7 +888,7 @@ document.documentElement.classList.add("loopy-building");
   function sync() {
     var l = document.getElementById("age-label");
     if (!l) return;
-    l.textContent = Loopy.t("ageLabel", { n: age });
+    l.textContent = Loopy.ageText(age);
     /** @type {HTMLButtonElement} */ (document.getElementById("age-down")).disabled = age <= MIN;
     /** @type {HTMLButtonElement} */ (document.getElementById("age-up")).disabled = age >= MAX;
   }

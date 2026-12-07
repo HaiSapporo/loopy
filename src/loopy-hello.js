@@ -116,7 +116,7 @@
       row.setAttribute("role", "group"); row.setAttribute("aria-label", t("ageGroup"));
       down.setAttribute("aria-label", t("younger")); up.setAttribute("aria-label", t("older"));
       out.setAttribute("aria-live", "polite");
-      var sync = function () { out.textContent = t("ageLabel", { n: age }); down.disabled = age <= 5; up.disabled = age >= 16; };
+      var sync = function () { out.textContent = Loopy.ageText(age); down.disabled = age <= 5; up.disabled = age >= 16; };
       down.addEventListener("click", function () { age = Math.max(5, age - 1); sync(); });
       up.addEventListener("click", function () { age = Math.min(16, age + 1); sync(); });
       row.append(down, out, up);
