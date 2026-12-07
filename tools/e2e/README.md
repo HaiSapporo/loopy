@@ -122,6 +122,18 @@ node tools/e2e/taskbar.mjs            # GAME=chess-puzzles for one game
 
 Chrome on Android draws a home screen app under the system's bar at the bottom and can say the bar is 0px tall. So loopy keeps a floor under every game (`--safe-bottom` in `src/loopy.css`). Headless Chrome cannot be a home screen app, so the test's server turns that rule on. Then, at 390 × 844 (a 24px gesture bar) and at 720 × 1112, 820 × 1180 and 1180 × 820 (a 48px tablet taskbar), it checks that no button, field or problem card ends under the bar, and that the page does not scroll. It came from issue #366: on an Android tablet the taskbar covered Clue and Skip in Chess Puzzles. CI runs it when a game or a shared file changes.
 
+## Sign-in card test
+
+`gate.mjs` checks the card that asks a grown-up to sign in on loopykids.de (issue #415):
+
+```sh
+node tools/e2e/gate.mjs               # ENGINE=webkit for Safari's engine
+```
+
+It makes the browser really visit `https://loopykids.de`: every request is answered from the built files on disk (nothing goes out), so the host and the secure page are real. Google and the sync server are faked the same way. No test code is in the shipped files. The hard and off modes are the shipped `loopy.js` with its one word changed on the way to the browser; the test fails if that word is not in the file exactly once, or if the shipped word is not `soft`.
+
+It checks: every answer counts, a wrong one too, and a bad saved value is the default; the card at answer 5, 15, 40 and 80, once a visit, with "10", "25" and "40 more questions"; Not now and Esc; offline; a signed-in grown-up is never asked and one older than 90 days is; other addresses (127.0.0.1, www) are never asked and write nothing; hard has no Not now and a reload brings the card back; no card while a box, a big cheer or Settings is open; a sign-in goes back to the game with a thank-you, and a bad game address stays on the home page; English and German; the eight screen sizes with no scroll and buttons of 44px; axe on the open card.
+
 ## Switch test
 
 `switch.mjs` checks that switching the child in the middle of a game keeps every child's own stars, answer log and "last game":
