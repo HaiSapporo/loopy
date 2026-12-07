@@ -1296,7 +1296,7 @@ document.documentElement.classList.add("loopy-building");
     g = { n: Loopy.whole(g && g.n, 1e9) + (count ? 1 : 0), next: Loopy.whole(g && g.next, 1e9) || 5 };
     try { if (count) localStorage.setItem("loopy.gate", JSON.stringify(g)); } catch (e) { return; }
     // After the answer's feedback has shown.
-    if (g.n >= g.next) setTimeout(function () { Loopy.load("sync").then(function () { Loopy.sync.gate(GATE); }, function () {}); }, 1500);
+    if (g.n >= g.next) setTimeout(function () { Loopy.load("sync").then(function () { Loopy.sync.gate(/** @type {"soft" | "hard"} */ (GATE)); }, function () {}); }, 1500);
   }
 
   var Loopy = window.Loopy = window.Loopy || /** @type {Loopy} */ ({});
@@ -1377,7 +1377,8 @@ document.documentElement.classList.add("loopy-building");
   // two: a link in the top row (<a class="star-chip" href="#stars">, next to the child chip) that jumps
   // to the My stars shelf, and the one on the shelf. Every chip shows the same number.
   function build() {
-    if (GATE === "hard" && document.getElementById("last5")) gate();   // a reload does not get past a hard card
+    // A reload does not get past a hard card: any game page (its folder is in Loopy.GAMES, so Today's 10 and the class test too) asks at once.
+    if (GATE === "hard" && RegExp("/(" + Loopy.GAMES.join("|") + ")/").test(location.pathname)) gate();
     var many = Loopy.kids.list().length > 1, k = many ? Loopy.kids.current() : null;
     document.querySelectorAll("#star-chip, .star-chip").forEach(function (chip) {
       chip.classList.add("star-chip");

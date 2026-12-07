@@ -234,6 +234,17 @@ console.log("3. Esc, offline");
   await w.ctx.close();
 }
 {
+  // Another window signs in: the card here closes for good.
+  const w = await open({ seed: { "loopy.gate": { n: 4, next: 5 } } });
+  await go(w);
+  await answer(w, true);
+  await shows(w);
+  await w.page.evaluate(a => { localStorage.setItem("loopy.account", JSON.stringify(a)); window.dispatchEvent(new StorageEvent("storage", { key: "loopy.account" })); }, account());
+  await w.page.waitForTimeout(200);
+  check(!(await card(w).count()), "a sign-in in another window closes the card");
+  await w.ctx.close();
+}
+{
   const w = await open({ seed: { "loopy.gate": { n: 4, next: 5 } } });
   await go(w);
   await answer(w, true);
@@ -267,10 +278,15 @@ console.log("4. Who is asked");
 {
   const fresh = { ...account(), t: Date.now() - DAY };
   const w = await open({ seed: { "loopy.account": fresh, "loopy.gate": { n: 4, next: 5 } } });
+  await w.ctx.addInitScript(() => { const t = window.setTimeout; window.__late = 0; window.setTimeout = (f, ms, ...a) => { if (ms === 1500) window.__late++; return t(f, ms, ...a); }; });   // counts the card's 1.5 s timer
   await go(w);
-  await answers(w, 3);
+  await answer(w, true);
   await sleep(w);
   check(!(await card(w).count()), "signed in: never asked");
+  check(JSON.stringify(await gateKey(w)) === '{"n":5,"next":45}', "signed in: next moved 40 answers on: " + JSON.stringify(await gateKey(w)));
+  await answers(w, 38);
+  await sleep(w);
+  check((await w.page.evaluate(() => window.__late)) === 1, "signed in: the card's timer ran once in the first 40 more answers: " + await w.page.evaluate(() => window.__late));
   await w.ctx.close();
   const old = await open({ seed: { "loopy.account": { ...account(), t: Date.now() - 91 * DAY }, "loopy.gate": { n: 4, next: 5 } } });
   await go(old);
@@ -315,6 +331,8 @@ console.log("5. Hard and off");
   const t = await text(w);
   check(/Time for a grown-up/.test(t) && /That was 5 questions/.test(t), "hard: its own words");
   check(!(await card(w).getByRole("button", { name: /Not now/ }).count()) && !/ask again/i.test(t), "hard: no Not now and no ask-again note");
+  await w.page.evaluate(() => { const g = document.querySelector("dialog.gate button.gbtn"); g.disabled = true; window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); window.__g = g; });
+  check(await w.page.evaluate(() => !window.__g.disabled), "the Google button works again when the page comes back from the cache");
   await w.page.keyboard.press("Escape");
   await w.page.waitForTimeout(200);
   check(await card(w).isVisible(), "hard: Esc does not close it");
@@ -326,6 +344,26 @@ console.log("5. Hard and off");
   check(await shows(w, 6000), "hard: a reload brings the card back, with no answer");
   check((await gateKey(w)).n === 5, "hard: opening the page counts nothing");
   await w.ctx.close();
+  // Hard does not wait for Settings or the first-time hint: it closes them and shows the card.
+  const hs = await open({ mode: "hard", seed: { "loopy.gate": { n: 4, next: 5 } } });
+  await go(hs);
+  await hs.page.click("#settings-toggle");
+  await answer(hs, true);
+  check(await shows(hs), "hard: the card comes with Settings open");
+  check(await hs.page.evaluate(() => document.getElementById("settings-panel").hidden && document.getElementById("settings-toggle").getAttribute("aria-expanded") === "false"), "hard: Settings was closed");
+  await hs.ctx.close();
+  const hh = await open({ mode: "hard", seed: { "loopy.gate": { n: 5, next: 5 } } });
+  await go(hh);
+  await hh.page.waitForSelector(".loopy-hint", { timeout: 3000 }).catch(() => {});
+  check(await shows(hh, 6000) && !(await hh.page.locator(".loopy-hint").count()), "hard: the card comes over the first-time hint, which is gone");
+  await hh.ctx.close();
+  // Today's 10 and the class test have no Last 5 pill, and still count as game pages.
+  for (const g of ["mix/daily-mix/", "mix/class-test/"]) {
+    const m = await open({ mode: "hard", seed: { "loopy.gate": { n: 5, next: 5 } } });
+    await go(m, g);
+    check(await shows(m, 6000), `hard: a reload on ${g} brings the card back`);
+    await m.ctx.close();
+  }
   const off = await open({ mode: "off" });
   await go(off);
   await answers(off, 12);

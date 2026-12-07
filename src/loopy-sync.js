@@ -628,10 +628,10 @@
   });
   // The sign-in card on loopykids.de (issue #415), see gate() below.
   Loopy.addStrings({
-    en: { gaHead: "Ask a grown-up to sign in?", gaText: "Signing in is optional. loopy stays free and your stars stay on this device.",
+    en: { gaHead: "Ask a grown-up to sign in?", gaText: "Signing in is optional. loopy stays free and your stars stay on this device. We email you only when there is a new game.",
       gaLater: "Not now, keep playing", gaAgain: "We ask again after {n} more questions.",
       gaHardHead: "Time for a grown-up", gaHardText: "That was {n} questions, and your stars are saved. To keep playing, a grown-up signs in. loopy stays free." },
-    de: { gaHead: "Erwachsenen zum Anmelden fragen?", gaText: "Anmelden ist freiwillig. loopy bleibt kostenlos und die Sterne bleiben auf diesem Gerät.",
+    de: { gaHead: "Erwachsenen zum Anmelden fragen?", gaText: "Anmelden ist freiwillig. loopy bleibt kostenlos und die Sterne bleiben auf diesem Gerät. Wir schreiben dir nur, wenn es ein neues Spiel gibt.",
       gaLater: "Jetzt nicht, weiterspielen", gaAgain: "Wir fragen nach {n} weiteren Fragen noch einmal.",
       gaHardHead: "Zeit für einen Erwachsenen", gaHardText: "Das waren {n} Fragen, und deine Sterne sind gespeichert. Zum Weiterspielen meldet sich ein Erwachsener an. loopy bleibt kostenlos." }
   });
@@ -997,30 +997,39 @@
   // loopy.js counts the answers in "loopy.gate" = { n: answers, next: ask at this many } (for the device, never per child, never
   // synced) and calls gate("soft" or "hard") when n reaches next. A grown-up is asked to sign in with Google. Soft: "Not now, keep playing" always
   // works, and the next ask is later (15, then 40, then every 40 more). Hard (one word in loopy.js): no way past the card.
-  // gate() does nothing when this device is signed in, when the card was shown already this visit (or is up now), or when the
-  // page is busy (a box, a cheer, a hint or Settings is open): loopy.js calls it again after the next answer. The card needs the
-  // internet only for the Google button.
+  // gate() does nothing more than move next 40 answers on when this device is signed in (so loopy.js looks again only then), and
+  // nothing when the card was shown already this visit (or is up now). Soft, when the page is busy (a box, a cheer, a hint or
+  // Settings is open) it waits: loopy.js calls it again after the next answer. Hard, it closes Settings and the hint, and tries
+  // again in 1.5 s for a box or a cheer, so the card cannot be dodged. The card needs the internet only for the Google button.
   var GATE = "loopy.gate", SESSION_MS = 90 * 86400000, gateStop = null, gated = false;
   // The folder of the game on screen ("math/plus-minus/"), or "" (not a game page). startSignin checks it again.
   function here() {
     try { var u = new URL(".", location.href).href; return u.indexOf(Loopy.root) === 0 ? Loopy.last.clean(decodeURIComponent(u.slice(Loopy.root.length))) : ""; } catch (e) { return ""; }
   }
-  // Another window or a finished sign-in closes the card for good.
+  // A finished sign-in (here, or in another window: loopy.account changes) closes the card for good.
   function closeGate() { if (gateStop) gateStop(); }
+  window.addEventListener("storage", function (e) { if (e.key === ACC && readAccount()) closeGate(); });
+  function save(n, next) { try { localStorage.setItem(GATE, JSON.stringify({ n: n, next: next })); } catch (e) {} }
   function gate(mode) {
     var hard = mode === "hard";
-    var acc = readAccount();
-    if ((acc && Date.now() - acc.t < SESSION_MS) || gated || typeof HTMLDialogElement !== "function") return;
-    var sp = document.getElementById("settings-panel");
-    if (document.querySelector("dialog[open], .loopy-cheer, .loopy-hint") || (sp && !sp.hidden) || document.visibilityState === "hidden") return;
+    if (gated || typeof HTMLDialogElement !== "function") return;
     // Read the key again: another window may have asked meanwhile and moved next.
     var g = null;
     try { g = JSON.parse(localStorage.getItem(GATE)); } catch (e) {}
     var n = Loopy.whole(g && g.n, 1e9), next = Loopy.whole(g && g.next, 1e9) || 5;
     if (n < next) return;   // another window asked already
-    if (!hard) {
-      next = n < 15 ? 15 : n < 40 ? 40 : n + 40;
-      try { localStorage.setItem(GATE, JSON.stringify({ n: n, next: next })); } catch (e) {}
+    var acc = readAccount();
+    // Signed in: look again in 40 answers (and so at the end of the 90 days), not at every answer.
+    if (acc && Date.now() - (acc.n || acc.t) < SESSION_MS) { save(n, n + 40); return; }
+    var sp = document.getElementById("settings-panel");
+    if (hard) {
+      if (sp && !sp.hidden) { sp.hidden = true; var gear = document.getElementById("settings-toggle"); if (gear) gear.setAttribute("aria-expanded", "false"); }
+      if (Loopy.hint && Loopy.hint.hide) Loopy.hint.hide();
+      if (document.querySelector("dialog[open], .loopy-cheer, .loopy-hint") || document.visibilityState === "hidden") { setTimeout(function () { gate(mode); }, 1500); return; }
+    } else {
+      if (document.querySelector("dialog[open], .loopy-cheer, .loopy-hint") || (sp && !sp.hidden) || document.visibilityState === "hidden") return;
+      next = Math.max(n < 15 ? 15 : n < 40 ? 40 : n + 40, n + 10);   // at least 10 more, so the note never says "1 more questions"
+      save(n, next);
     }
     gated = true;
     var t = Loopy.t, el = Loopy.el, back = document.activeElement, stay = hard;
@@ -1034,6 +1043,8 @@
     go.type = "button"; go.append(gMark(), t("acGoogle"));
     msg.setAttribute("aria-live", "polite"); msg.hidden = true;   // hidden while empty: it takes no gap
     function say(key) { msg.textContent = t(key); msg.hidden = false; }
+    // Back from Google by the back button (the page came from the cache): the button works again.
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { go.disabled = false; msg.hidden = true; msg.textContent = ""; } });
     go.addEventListener("click", function () {
       if (navigator.onLine === false) { say("syNoNet"); return; }
       if (!tick.checked) { say("stTick"); tick.focus(); return; }
@@ -1042,13 +1053,17 @@
     });
     pic.setAttribute("aria-hidden", "true");
     h.prepend(pic, " ");   // the picture sits in the heading (aria-hidden), so a short landscape card needs no rule for it
-    form.append(h, el("div", "", t(hard ? "gaHardText" : "gaText", { n: n })), lab, go, msg);
+    // Two parts, side by side on a short landscape screen: the tick and the Google button, then Not now and its note.
+    var left = el("div", "report-part");
+    left.append(lab, go, msg);
+    form.append(h, el("div", "", t(hard ? "gaHardText" : "gaText", { n: n })), left);
     if (!hard) {
-      var later = el("button", "kid-btn quiet", t("gaLater")), foot = el("div", "kid-foot");
+      var later = el("button", "kid-btn quiet", t("gaLater")), foot = el("div", "kid-foot"), right = el("div", "report-part");
       later.type = "button";
       later.addEventListener("click", function () { dlg.close(); });
       foot.append(later);
-      form.append(foot, el("div", "kid-note", t("gaAgain", { n: next - n })));
+      right.append(foot, el("div", "kid-note", t("gaAgain", { n: next - n })));
+      form.append(right);
     }
     dlg.appendChild(form);
     // Hard: Esc is refused, and a card that still got closed (a second Esc in Chrome) opens again.

@@ -475,6 +475,7 @@ button, a, label, summary { touch-action: manipulation; -webkit-tap-highlight-co
   .report-dialog, .gate { width: min(96vw, 760px); max-height: 96vh; padding: 14px 16px; }
   .report-dialog form, .gate form { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; align-items: start; }
   .report-dialog h2, .gate h2 { grid-column: 1 / -1; font-size: 1.3rem; }
+  .gate form > :nth-child(2) { grid-column: 1 / -1; }
   .report-part { gap: 8px; }
   .report-pic img { height: 64px; }
 }
