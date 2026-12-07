@@ -463,20 +463,28 @@ button, a, label, summary { touch-action: manipulation; -webkit-tap-highlight-co
 .report-toggle:focus-visible, .report-dialog a:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 .report-dialog { width: min(94vw, 440px); padding: 16px; }
 .report-dialog form { gap: 10px; }
-.report-kinds { display: flex; flex-direction: column; gap: 6px; }
-.report-kinds button {
-  min-height: 44px; padding: 8px 14px; border-radius: 14px; border: 3px solid #0000; background: var(--chip);
-  color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer;
+/* "What is wrong?": the list of six. A native <select> with the look of .kid-field input (2px line, 12px radius, bg, ink), 44px high, and a caret made of two gradients, so it follows every theme (High contrast too). */
+.report-select {
+  appearance: none; font: inherit; font-size: 1.1rem; min-height: 44px; padding: 0 40px 0 12px; border-radius: 12px; border: 2px solid var(--line); color: var(--ink); cursor: pointer;
+  background: linear-gradient(45deg, #0000 50%, var(--ink) 50%) calc(100% - 20px) 50% / 7px 7px no-repeat, linear-gradient(135deg, var(--ink) 50%, #0000 50%) calc(100% - 13px) 50% / 7px 7px no-repeat, var(--bg);
 }
-.report-kinds button[aria-pressed="true"] { border-color: var(--c1); background: var(--card); }
+.report-select:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 .report-pick { margin: 0; font-weight: 700; }
 .report-pick:empty { display: none; }
 .report-pic { display: flex; align-items: center; gap: 10px; }
 .report-pic p { margin: 0; color: var(--muted); font-size: 0.9rem; }
 .report-pic img { height: 96px; width: auto; max-width: 50%; border-radius: 10px; border: 2px solid var(--line); }
+.report-side { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
 .report-warn { margin: 0; color: var(--muted); font-size: 0.85rem; border-left: 4px solid var(--line); padding-left: 10px; }
 .report-dialog .kid-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .report-part { display: flex; flex-direction: column; gap: 10px; }
+/* The two steps of the box. Step 2: who it goes to, the one tick, "Sending as" (or a typed email, "or", Google), the result line and the buttons. */
+.report-step { display: flex; flex-direction: column; gap: 10px; }
+.report-as { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.report-result { color: var(--ink); font-weight: 700; }
+.report-result.ok { color: var(--good); }
+.report-result:empty { display: none; }
+.report-dialog [hidden] { display: none; }
 /* Short landscape screens: the two parts side by side, so the box needs no scrolling. */
 @media (max-height: 560px) and (orientation: landscape) {
   .report-dialog, .gate { width: min(96vw, 760px); max-height: 96vh; padding: 14px 16px; }
@@ -485,6 +493,11 @@ button, a, label, summary { touch-action: manipulation; -webkit-tap-highlight-co
   .gate form > :nth-child(2) { grid-column: 1 / -1; }
   .report-part { gap: 8px; }
   .report-pic img { height: 64px; }
+}
+/* Short landscape screens: each step is two columns of its own, across the box's two (the heading above them is the first row). */
+@media (max-height: 560px) and (orientation: landscape) {
+  .report-step { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; align-items: start; }
+  .report-step.sent > .report-part { grid-column: 1 / -1; }
 }
 .touch-agree { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 0.95rem; line-height: 1.35; cursor: pointer; }
 .touch-agree > span { padding-top: 2px; } /* half the 24px box minus half a 0.95rem line: centres the box on the first line of words, not a size-class gap */

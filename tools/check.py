@@ -147,7 +147,7 @@ CHECKS = [
      SITE, BROWSER, "A child is never stuck on the soft card. Never loosen the test; change the switch in src/loopy.js only on purpose.", "Sign-in card test fails"),
     ("offline", "node tools/e2e/offline.mjs", "after an update the offline copy saves the new pages, never an old one",
      SITE, BROWSER, "See the recipe.", "Offline copy keeps an old page"),
-    ("sync", "node tools/e2e/sync.mjs", "Family sync keeps two devices in step and sends nothing when off",
+    ("sync", "node tools/e2e/sync.mjs", "Family sync keeps two devices in step and sends nothing when off; Report a problem sends only when Send is tapped",
      SITE, BROWSER, "See sync/README.md.", "Family sync fails"),
     ("guide", f"npm run build --prefix guide-src && {PY} tools/csp.py --check && {PY} tools/check_external.py && node guide-src/scripts/check.mjs",
      "the guide builds; its policies, links, search and accessibility are right",

@@ -757,7 +757,14 @@
     if (!m) { if (readSignin()) finish(false); return; }
     var word = m[1];
     // Back on the game the gate card was on: thank the grown-up, but only if this device really is signed in (a made-up link does nothing).
-    if (word === "back") { if (readAccount() && Loopy.rewards) Loopy.rewards.celebrate(Loopy.t("acDone"), "", false, undefined, true); return; }
+    // A report box that was on its way to Google (loopy.report in sessionStorage) opens again at its second step instead, with no thank-you.
+    if (word === "back") {
+      var cheer = function () { if (readAccount() && Loopy.rewards) Loopy.rewards.celebrate(Loopy.t("acDone"), "", false, undefined, true); };
+      var draft = null;
+      try { draft = sessionStorage.getItem("loopy.report"); } catch (e) {}
+      if (draft) Loopy.load("report").then(function () { if (!Loopy.report.resume()) cheer(); }, cheer); else cheer();
+      return;
+    }
     if (word === "done") { if (readSignin()) finish(true); else announce("acElse"); return; }
     // A word that is not "done" says what to show and leaves a live sign-in alone: it ends by itself (the server
     // answers 404 once its row is gone, or after 10 minutes), so a stale or made-up link cannot cancel a real one.
@@ -1023,14 +1030,17 @@
   // A finished sign-in (here, or in another window: loopy.account changes) closes the card for good.
   function closeGate() { if (gateStop) gateStop(); }
   window.addEventListener("storage", function (e) { if (e.key === ACC && readAccount()) closeGate(); });
-  // The tick, the Google button and the line under them: one part for the sign-in card and the welcome sheet (loopy-hello.js).
-  // back: the folder of the game to return to after Google, or "" (the home page).
-  function signinPart(back) {
+  // The tick, the Google button and the line under them: one part for the sign-in card, the welcome sheet (loopy-hello.js) and
+  // the report box. back: the folder of the game to return to after Google, or "" (the home page). own: a tick that is
+  // already on the page (the report box has one tick for Send and for Google): the part then makes no tick of its own.
+  function signinPart(back, own) {
     var t = Loopy.t, el = Loopy.el, part = el("div", "report-part"), msg = el("div", "kid-note");
-    var lab = el("label", "touch-agree"), tick = el("input"), link = el("a", "", t("stNote")), words = el("span"), go = el("button", "kid-btn quiet gbtn");
-    tick.type = "checkbox"; link.href = Loopy.root + "privacy/"; link.target = "_blank"; link.rel = "noopener";
-    words.append(t("stAgree"), link, t("stAgreeEnd"));
-    lab.append(tick, words);
+    var lab = el("label", "touch-agree"), tick = own || el("input"), link = el("a", "", t("stNote")), words = el("span"), go = el("button", "kid-btn quiet gbtn");
+    if (!own) {
+      tick.type = "checkbox"; link.href = Loopy.root + "privacy/"; link.target = "_blank"; link.rel = "noopener";
+      words.append(t("stAgree"), link, t("stAgreeEnd"));
+      lab.append(tick, words);
+    }
     go.type = "button"; go.append(gMark(), t("acGoogle"));
     msg.setAttribute("aria-live", "polite"); msg.hidden = true;   // hidden while empty: it takes no gap
     function say(key) { msg.textContent = t(key); msg.hidden = false; }
@@ -1042,7 +1052,8 @@
       go.disabled = true; say("acWait");
       startSignin("google", back).then(null, function () { go.disabled = false; say("syError"); });
     });
-    part.append(lab, go, msg);
+    if (!own) part.append(lab);
+    part.append(go, msg);
     return part;
   }
   function save(n, next) { try { localStorage.setItem(GATE, JSON.stringify({ n: n, next: next })); } catch (e) {} }
@@ -1165,7 +1176,13 @@
     // The small family code part for the welcome sheet and the row under My stars (see above).
     panel: panel,
     // The sign-in part (tick, Google button, line) for the welcome sheet: a part to put in a form, or null when no way to sign in is on.
-    signinPart: function () { return WAYS.indexOf("google") >= 0 ? signinPart("") : null; },
+    // Options: back: true comes back to the game on screen (the home page otherwise); tick: a checkbox the page already has, so
+    // the part adds none (the report box).
+    signinPart: function (o) { return WAYS.indexOf("google") >= 0 ? signinPart(o && o.back ? here() : "", o && o.tick) : null; },
+    // The signed-in grown-up of this device, { m: email, s: session }, or null. The session is for the sync server only.
+    account: function () { var a = readAccount(); return a ? { m: a.m, s: a.s } : null; },
+    // The server said 401 for session s (Report a problem): this device forgets it, as Settings does.
+    forget: function (s) { if (sessionOf() === s) writeAccount(null); },
     // Share the family link with the phone's share sheet or the clipboard.
     share: share,
     // Fills the "Grown-ups" part (sign in, or leave an email) of ⚙ Settings on the home page (box: an empty element).
