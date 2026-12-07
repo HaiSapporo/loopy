@@ -74,6 +74,7 @@ export function fakeD1() {
     if (/^DELETE FROM identities WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const [k, r] of identities) if (!accounts.has(r.a)) { identities.delete(k); n++; } return { changes: n }; }
     if (/^DELETE FROM sessions WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const [h, r] of sessions) if (!accounts.has(r.a)) { sessions.delete(h); n++; } return { changes: n }; }
     if (/^DELETE FROM identities WHERE a = \?$/.test(sql)) { let n = 0; for (const [k, r] of identities) if (r.a === a[0]) { identities.delete(k); n++; } return { changes: n }; }
+    if (/^SELECT id, m FROM accounts WHERE id = \?$/.test(sql)) { const r = accounts.get(a[0]); return { first: r ? { id: a[0], m: r.m } : null }; }
     if (/^SELECT id, m, t, f FROM accounts WHERE id = \?$/.test(sql)) { const r = accounts.get(a[0]); return { first: r ? { id: a[0], m: r.m, t: r.t, f: r.f } : null }; }
     if (/^SELECT id, m, t, f FROM accounts WHERE m = \?$/.test(sql)) { for (const [id, r] of accounts) if (r.m === a[0]) return { first: { id, m: r.m, t: r.t, f: r.f } }; return { first: null }; }
     if (/^SELECT COUNT\(\*\) AS n FROM accounts$/.test(sql)) return { first: { n: accounts.size } };

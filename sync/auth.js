@@ -412,7 +412,7 @@ export async function sessionAccount(db, s) {
   if (typeof s !== "string" || !KEY.test(s)) return null;
   const ses = await db.prepare("SELECT a, e FROM sessions WHERE h = ?").bind(await sha("loopy-session:" + s)).first();
   if (!ses || ses.e <= Date.now()) return null;
-  const acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE id = ?").bind(ses.a).first();
+  const acc = await db.prepare("SELECT id, m FROM accounts WHERE id = ?").bind(ses.a).first();
   return acc ? { id: acc.id, m: acc.m } : null;
 }
 

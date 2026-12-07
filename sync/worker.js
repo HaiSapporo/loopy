@@ -29,7 +29,7 @@
 //   GET/POST /g/bye         unsubscribe: GET shows a button and deletes nothing, POST (the button, or a mail app's
 //                           one-click) deletes the typed email and keeps a signed-in account out of the next sends
 //   GET  /report/puzzle     "Report a problem" by mail: a small sum to do first, then
-//   POST /report           one note (and a picture if ticked) goes to the owner's inbox. Off (503) until the Worker
+//   POST /report            one note (and a picture if ticked) goes to the owner's inbox. Off (503) until the Worker
 //                           secrets and vars are set. The routes, caps and answers are listed at the top of sync/report.js
 //   /auth/...               "Sign in with Google" for grown-ups: an account is a checked email, kept in the GROWNUPS
 //                           database. The routes are listed at the top of sync/auth.js. Deleting a family copy
@@ -37,9 +37,9 @@
 //
 // All are "simple" requests (GET, or POST with text/plain), so browsers send no extra preflight request.
 // Too many requests from one address answer 429: 60 a minute for the copies and /stats, 6 a minute for /g
-// 20 for /auth, 6 for /auth/<p>/start and 6 for /report (wrangler.toml, [[ratelimits]]). A family's devices on one Wi-Fi make a few a minute. A flood from one
-// address then reaches neither database: no reads or writes of the copies (D1's daily allowance), no junk
-// rows in the Stay in touch list. The check runs inside this Worker, so each 429 still counts as one of the
+// 20 for /auth, 6 for /auth/<p>/start and 6 for /report (wrangler.toml, [[ratelimits]]). A family's devices on one Wi-Fi make a few a
+// minute. A flood from one address then reaches neither database: no reads or writes of the copies (D1's daily
+// allowance), no junk rows in the Stay in touch list. The check runs inside this Worker, so each 429 still counts as one of the
 // free plan's 100,000 requests a day; keeping a flood off that allowance needs a rule in front of the Worker
 // (a zone rate-limit rule, once loopy has its own domain). Nothing is lost: a device that gets 429 for a
 // family copy keeps everything in its own browser and tries again later.
@@ -192,12 +192,12 @@ export default {
     if (chunks.length) await env.DB.batch(chunks.map(c => env.DB.prepare("DELETE FROM families WHERE t < ? AND id IN " + marks(c)).bind(cut, ...c)));
     if (env.GROWNUPS) await env.GROWNUPS.prepare("DELETE FROM grownups WHERE t < ?").bind(now - KEEP_MAIL_DAYS * 86400000).run();
     if (env.GROWNUPS) await nightly(env.GROWNUPS, now);
-    // The "Report a problem" counts of earlier days (sync/report.js): a row is only needed on its own day.
-    if (env.GROWNUPS) await env.GROWNUPS.prepare("DELETE FROM report_day WHERE d < ?").bind(new Date(now).toISOString().slice(0, 10)).run();
     const c = await env.DB.prepare("SELECT COUNT(*) AS f, COALESCE(SUM(t > ?), 0) AS a7, COALESCE(SUM(t > ?), 0) AS a30, COALESCE(SUM(length(b)), 0) AS bytes FROM families")
       .bind(now - 7 * 86400000, now - 30 * 86400000).first();
     await env.DB.prepare("INSERT INTO stats (day, families, active7, active30, bytes) VALUES (?, ?, ?, ?, ?) ON CONFLICT(day) DO UPDATE SET families = excluded.families, active7 = excluded.active7, active30 = excluded.active30, bytes = excluded.bytes")
       .bind(new Date(now).toISOString().slice(0, 10), c ? c.f : 0, c ? c.a7 : 0, c ? c.a30 : 0, c ? c.bytes : 0).run();
+    // The "Report a problem" counts of earlier days (sync/report.js); last, so a failure here cannot skip the stats row.
+    if (env.GROWNUPS) await env.GROWNUPS.prepare("DELETE FROM report_day WHERE d < ?").bind(new Date(now).toISOString().slice(0, 10)).run();
   }
 };
 

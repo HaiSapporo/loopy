@@ -1082,6 +1082,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   const mm = mails[0];
   ok(mm.url === "https://api.resend.com/emails" && JSON.stringify(mm.body.to) === JSON.stringify([TO]) && mm.body.reply_to === "mum@example.com" && mm.body.from === "loopy <reports@mail.example>", "report: it goes to REPORT_TO only, with the grown-up's email as reply_to");
   ok(mm.body.subject === "[loopy problem] math/plus-minus: The answer seems wrong", "report: the subject names the page and the English kind (" + mm.body.subject + ")");
+  ok(/\n\nNote:\n7 \+ 5 shows 11\./.test(mm.body.text), "report: a fixed Note: line comes before the note, so a fake From: line inside it is plainly part of the note");
   ok(/From: mum@example\.com \(email not checked: do not mail it automatically\)/.test(mm.body.text) && /Language: English/.test(mm.body.text) && !/\*\*/.test(mm.body.text) && /7 \+ 5 shows 11\./.test(mm.body.text) && /Attached: loopy-plus-minus\.png \(1 KB\)/.test(mm.body.text), "report: the text says the email is not checked, the language, the note without ** and the picture");
   ok(mm.body.html === undefined && !("cc" in mm.body) && !("bcc" in mm.body), "report: plain text only, no html, cc or bcc");
   ok(mm.body.attachments.length === 1 && mm.body.attachments[0].filename === "loopy-plus-minus.png" && mm.body.attachments[0].content === PNG, "report: the picture is attached as loopy-<game>.png");
@@ -1109,6 +1110,14 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   for (const [what, extra] of shapes) { const x = await go(note("sh@example.com", extra)); ok(x.n === 400 && (x.j.why === "shape" || x.j.why === "email"), "report: " + what + ": 400"); }
   ok((await go(note("sh@example.com", { p: PNG + "A".repeat(400000) }))).n === 413, "report: a picture over 400,000 characters: 413");
   ok((await rq("POST", "/report", undefined, renv, ORIGIN, "x".repeat(700000))).n === 413, "report: a body over 600 KB: 413");
+  {
+    const stream = n => new ReadableStream({ start(c) { const chunk = new Uint8Array(100000).fill(120); for (let i = 0; i < n; i++) c.enqueue(chunk); c.close(); } });
+    const big = await worker.fetch(new Request("https://sync.test/report", { method: "POST", body: stream(7), duplex: "half", headers: { Origin: ORIGIN, "Content-Type": "text/plain" } }), renv);
+    ok(big.status === 413 && (await big.json()).why === "big", "report: a 700 KB stream with no Content-Length: 413");
+  }
+  ok((await rq("POST", "/report", undefined, renv, ORIGIN, "\u00e9".repeat(310000))).n === 413, "report: 310,000 two-byte letters (620,000 bytes): 413");
+  ok((await go(note("sh@example.com", { t: "  ", p: "" }))).n === 400 && (await go(note("sh@example.com", { t: "" }))).n === 400, "report: an empty note with no picture: 400");
+  ok((await go(note("sh@example.com", { p: PNG.slice(0, -3) + "=A=" }))).n === 400 && (await go(note("sh@example.com", { p: PNG + "===" }))).n === 400, "report: an = anywhere but the very end (or three of them): 400");
   ok((await rq("POST", "/report", undefined, renv, ORIGIN, "not json")).n === 400 && (await rq("POST", "/report", undefined, renv, ORIGIN, "[]")).n === 400, "report: not JSON, or not an object: 400");
   ok(mails.length === before, "report: no bad request sent a mail");
 
@@ -1133,6 +1142,22 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(r.n === 429 && r.j.why === "day" && mails.length === 40, "report: the 41st: 429 day");
   r = await rq("GET", "/report/puzzle");
   ok(r.n === 429 && r.j.why === "day", "report: with the day full the puzzle says so too");
+
+  // A puzzle works once, also over UTC midnight (its used-mark has no day in the key)
+  {
+    const RealDate = Date; let fake = RealDate.parse("2031-05-05T23:58:00Z");
+    globalThis.Date = class extends RealDate { constructor(...x) { super(...(x.length ? x : [fake])); } static now() { return fake; } };
+    try {
+      rdb.reportDay.clear(); const m0 = mails.length;
+      const q = await fresh();
+      r = await rq("POST", "/report", { ...note("night@example.com"), ...q });
+      ok(r.n === 200 && mails.length === m0 + 1, "report: a puzzle at 23:58 works");
+      fake = RealDate.parse("2031-05-06T00:03:00Z");
+      r = await rq("POST", "/report", { ...note("night@example.com"), ...q });
+      ok(r.n === 409 && r.j.why === "used" && mails.length === m0 + 1, "report: the same puzzle at 00:03 the next day: 409 used");
+    } finally { globalThis.Date = RealDate; }
+    rdb.reportDay.clear();
+  }
 
   // The mail service says no
   rdb.reportDay.clear(); mails.length = 0;

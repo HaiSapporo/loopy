@@ -21,7 +21,7 @@
 // grown-up's email as Reply-To. Never HTML. The picture is attached as loopy-<game>.png.
 //
 // Counts live in report_day (sync/reports.sql), one row per day and key, and the nightly job deletes old rows:
-//   <day>|p:<hash of c>  1   a puzzle works once (409 after)
+//   p:<hash of c>        1   a puzzle works once (409 after, even over midnight; no day in the key, its d is the day it was used)
 //   <day>|m:<HMAC of the email> or <day>|a:<account id>   5   one sender a day
 //   <day>|typed  30   typed emails in all, so a flood of typed ones leaves room for signed-in grown-ups
 //   <day>|all    40   everything (the free mail plan allows 100 a day, and news needs room)
@@ -39,7 +39,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const GAME = /^[a-z0-9-]{1,40}\/[a-z0-9-]{1,40}$/;
 const PUZZLE = /^(\d{10,16})\.([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{43})$/;
 const PNG_START = "iVBORw0KGgo";
-const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
+const BAD64 = /[^A-Za-z0-9+/=]/;   // one cheap pass; the "=" rule is checked apart, so no backtracking on 400 KB
 const MAX_BODY = 600 * 1024;
 const MAX_NOTE = 3000;
 const MAX_PICTURE = 400000;
@@ -104,9 +104,13 @@ function shape(b) {
   if (b.p !== undefined && b.p !== "") {
     if (typeof b.p !== "string") return { err: "shape" };
     if (b.p.length > MAX_PICTURE) return { err: "big" };
-    if (!b.p.startsWith(PNG_START) || !BASE64.test(b.p)) return { err: "shape" };
+    let e = b.p.length;
+    while (e > 0 && e > b.p.length - 2 && b.p[e - 1] === "=") e--;   // up to two "=" at the very end
+    const core = b.p.slice(0, e);
+    if (!b.p.startsWith(PNG_START) || BAD64.test(core) || core.includes("=")) return { err: "shape" };
     p = b.p;
   }
+  if (b.t.trim() === "" && !p) return { err: "shape" };   // nothing to say
   return { c: b.c, n: b.n, k: b.k, g: b.g, t: b.t, l: b.l, s: b.s, m, p };
 }
 
@@ -116,7 +120,8 @@ async function take(db, k, day, cap) {
   return !!r.meta && r.meta.changes === 1;
 }
 async function giveBack(db, keys) {
-  for (const k of keys) { try { await db.prepare("UPDATE report_day SET n = n - 1 WHERE k = ? AND n > 0").bind(k).run(); } catch (e) { /* the count stays; it ends tonight */ } }
+  // keys is emptied first, so a later throw cannot give the same count back twice
+  for (const k of keys.splice(0)) { try { await db.prepare("UPDATE report_day SET n = n - 1 WHERE k = ? AND n > 0").bind(k).run(); } catch (e) { /* the count stays; it ends tonight */ } }
 }
 
 function mail(env, o, from) {
@@ -126,6 +131,7 @@ function mail(env, o, from) {
     "From: " + from.m + (from.checked ? " (Google-checked)" : " (email not checked: do not mail it automatically)"),
     "Language: " + (o.l === "de" ? "German" : "English"),
     "",
+    "Note:",
     o.t.replace(/\*\*/g, "").trim()
   ];
   if (o.p) lines.push("", "Attached: " + name + " (" + Math.max(1, Math.round(bytes / 1024)) + " KB)");
@@ -136,6 +142,21 @@ function mail(env, o, from) {
   };
   if (o.p) out.attachments = [{ filename: name, content: o.p }];
   return out;
+}
+
+// Reads the body up to max bytes; null when it is bigger (the reader is cancelled), whatever Content-Length said.
+async function readCapped(req, max) {
+  if (!req.body) return "";
+  const reader = req.body.getReader(), dec = new TextDecoder();
+  let n = 0, out = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > max) { try { await reader.cancel(); } catch (e) { /* already closed */ } return null; }
+    out += dec.decode(value, { stream: true });
+  }
+  return out + dec.decode();
 }
 
 export async function report(req, url, env, head, send) {
@@ -159,8 +180,8 @@ export async function report(req, url, env, head, send) {
   }
 
   if (Number(req.headers.get("Content-Length") || 0) > MAX_BODY) return send(413, { why: "big" });
-  const raw = await req.text();
-  if (raw.length > MAX_BODY) return send(413, { why: "big" });
+  const raw = await readCapped(req, MAX_BODY);
+  if (raw === null) return send(413, { why: "big" });
   let body;
   try { body = JSON.parse(raw); } catch (e) { return send(400, { why: "shape" }); }
   const o = shape(body);
@@ -182,7 +203,7 @@ export async function report(req, url, env, head, send) {
     }
     const hash = await sha("loopy-report-puzzle:" + o.c);
     // The order matters: a puzzle works once, then the sender's own cap, then the shared caps.
-    if (!await take(db, day + "|p:" + hash, day, 1)) return send(409, { why: "used" });
+    if (!await take(db, "p:" + hash, day, 1)) return send(409, { why: "used" });
     if (!await take(db, day + "|" + who, day, CAP_YOU)) return send(429, { why: "you" });
     keys.push(day + "|" + who);
     if (!from.checked) {
@@ -197,6 +218,7 @@ export async function report(req, url, env, head, send) {
     if (r.s === "quota") {
       // The mail service's own daily or monthly quota is used: close the day here too, and give back this sender.
       await giveBack(db, keys.filter(k => !k.endsWith("|all")));
+      keys.length = 0;   // all given back or kept on purpose: nothing left for the catch below
       await db.prepare("INSERT INTO report_day (k, d, n) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET n = MAX(n, ?)").bind(day + "|all", day, CAP_ALL, CAP_ALL).run();
       return send(429, { why: "day" });
     }
