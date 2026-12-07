@@ -406,6 +406,16 @@ export async function auth(req, url, env, head, send) {
   }
 }
 
+// A session to its account, for sync/report.js: { id, m } or null. The same check POST /auth/me makes (a known,
+// unexpired session of an account that still exists). It changes nothing; the nightly job removes old sessions.
+export async function sessionAccount(db, s) {
+  if (typeof s !== "string" || !KEY.test(s)) return null;
+  const ses = await db.prepare("SELECT a, e FROM sessions WHERE h = ?").bind(await sha("loopy-session:" + s)).first();
+  if (!ses || ses.e <= Date.now()) return null;
+  const acc = await db.prepare("SELECT id, m, t, f FROM accounts WHERE id = ?").bind(ses.a).first();
+  return acc ? { id: acc.id, m: acc.m } : null;
+}
+
 // Once a day (called by the scheduled job in worker.js): expired sign-ins and sessions go, and accounts with
 // no sign-in for 2 years, with their identities and sessions.
 // Eleven statements in one batch however many accounts are old (the free plan allows about 50 queries a run);

@@ -28,23 +28,27 @@
 //                           secrets are set. The routes and the secrets are listed at the top of sync/news.js
 //   GET/POST /g/bye         unsubscribe: GET shows a button and deletes nothing, POST (the button, or a mail app's
 //                           one-click) deletes the typed email and keeps a signed-in account out of the next sends
+//   GET  /report/puzzle     "Report a problem" by mail: a small sum to do first, then
+//   POST /report           one note (and a picture if ticked) goes to the owner's inbox. Off (503) until the Worker
+//                           secrets and vars are set. The routes, caps and answers are listed at the top of sync/report.js
 //   /auth/...               "Sign in with Google" for grown-ups: an account is a checked email, kept in the GROWNUPS
 //                           database. The routes are listed at the top of sync/auth.js. Deleting a family copy
 //                           (above) and the nightly job also clear an account's family link
 //
 // All are "simple" requests (GET, or POST with text/plain), so browsers send no extra preflight request.
 // Too many requests from one address answer 429: 60 a minute for the copies and /stats, 6 a minute for /g
-// 20 for /auth and 6 for /auth/<p>/start (wrangler.toml, [[ratelimits]]). A family's devices on one Wi-Fi make a few a minute. A flood from one
+// 20 for /auth, 6 for /auth/<p>/start and 6 for /report (wrangler.toml, [[ratelimits]]). A family's devices on one Wi-Fi make a few a minute. A flood from one
 // address then reaches neither database: no reads or writes of the copies (D1's daily allowance), no junk
 // rows in the Stay in touch list. The check runs inside this Worker, so each 429 still counts as one of the
 // free plan's 100,000 requests a day; keeping a flood off that allowance needs a rule in front of the Worker
 // (a zone rate-limit rule, once loopy has its own domain). Nothing is lost: a device that gets 429 for a
 // family copy keeps everything in its own browser and tries again later.
 // Once a day the scheduled job (wrangler.toml) deletes old copies (not written for 400 days), old
-// emails (saved 2 years ago), old sign-in rows, sessions and accounts with their kept family code (no sign-in for 2 years), kept codes of copies that expired, and writes one row of counts into the stats table.
+// emails (saved 2 years ago), old sign-in rows, sessions and accounts with their kept family code (no sign-in for 2 years), kept codes of copies that expired, the report counts of earlier days, and writes one row of counts into the stats table.
 
 import { auth, busy, nightly, sha } from "./auth.js";
 import { news } from "./news.js";
+import { report } from "./report.js";
 
 const ID = /^[0-9a-f]{32}$/;
 const KEY = /^[A-Za-z0-9_-]{43}$/;
@@ -89,7 +93,8 @@ export default {
       { status, headers: body === undefined ? head : { ...head, "Content-Type": "application/json" } });
 
     const isAuth = url.pathname.startsWith("/auth/");
-    if (await tooMany(url.pathname === "/g" ? env.LIMIT_MAIL : isAuth ? (/^\/auth\/[^/]+\/start$/.test(url.pathname) ? env.LIMIT_AUTH_START : env.LIMIT_AUTH) : env.LIMIT, req)) return isAuth ? busy(env, url, head, send) : send(429);
+    const isReport = url.pathname === "/report" || url.pathname === "/report/puzzle";
+    if (await tooMany(url.pathname === "/g" ? env.LIMIT_MAIL : isAuth ? (/^\/auth\/[^/]+\/start$/.test(url.pathname) ? env.LIMIT_AUTH_START : env.LIMIT_AUTH) : isReport ? env.LIMIT_REPORT : env.LIMIT, req)) return isAuth ? busy(env, url, head, send) : send(429);
     if (isAuth) return auth(req, url, env, head, send);
 
     if (url.pathname === "/stats") {
@@ -98,6 +103,7 @@ export default {
       return send(200, r.results || []);
     }
     if (url.pathname === "/g") return grownup(req, url, env, send);
+    if (isReport) return report(req, url, env, head, send);   // before /f/; they fall under LIMIT_REPORT
     if (url.pathname === "/g/send" || url.pathname === "/g/bye") return news(req, url, env, head, send);   // before /f/; they fall under LIMIT
 
     const m = /^\/f\/([^/]+)$/.exec(url.pathname);
@@ -186,6 +192,8 @@ export default {
     if (chunks.length) await env.DB.batch(chunks.map(c => env.DB.prepare("DELETE FROM families WHERE t < ? AND id IN " + marks(c)).bind(cut, ...c)));
     if (env.GROWNUPS) await env.GROWNUPS.prepare("DELETE FROM grownups WHERE t < ?").bind(now - KEEP_MAIL_DAYS * 86400000).run();
     if (env.GROWNUPS) await nightly(env.GROWNUPS, now);
+    // The "Report a problem" counts of earlier days (sync/report.js): a row is only needed on its own day.
+    if (env.GROWNUPS) await env.GROWNUPS.prepare("DELETE FROM report_day WHERE d < ?").bind(new Date(now).toISOString().slice(0, 10)).run();
     const c = await env.DB.prepare("SELECT COUNT(*) AS f, COALESCE(SUM(t > ?), 0) AS a7, COALESCE(SUM(t > ?), 0) AS a30, COALESCE(SUM(length(b)), 0) AS bytes FROM families")
       .bind(now - 7 * 86400000, now - 30 * 86400000).first();
     await env.DB.prepare("INSERT INTO stats (day, families, active7, active30, bytes) VALUES (?, ?, ?, ?, ?) ON CONFLICT(day) DO UPDATE SET families = excluded.families, active7 = excluded.active7, active30 = excluded.active30, bytes = excluded.bytes")
