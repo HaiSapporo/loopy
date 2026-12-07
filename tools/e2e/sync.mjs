@@ -545,6 +545,13 @@ check("Nothing is kept until the box is ticked", env.DB.kept.size === 0, "");
 await F.page.locator(".touch-keep input").check();
 check("Ticking keeps the code on the server, sealed (the text holds no part of the code)", await until(() => env.DB.kept.size === 1) && ![...env.DB.kept.values()].some(r => r.f !== famNow.i || r.x.includes(famNow.c) || r.x.includes(famNow.c.slice(0, 4))), String(env.DB.kept.size));
 check("and this device remembers which family", await until(async () => (await account(F.page)).k === famNow.i), "");
+// Signed in and the code is kept: Family sync folds the code away (one line says a new device only signs in), and the
+// older "link my email" tick is not offered next to the keep tick.
+check("Kept with the account: Family sync says a new device only signs in, and the code is in a closed fold", await until(async () => /sign in and tap Join/.test(await F.page.locator(".set-sync").innerText())
+  && await F.page.locator(".set-sync details.sync-more:not([open])").count() === 1 && !(await F.page.locator(".set-sync .sync-code").isVisible())), "");
+await F.page.locator(".set-sync details.sync-more summary").click();
+check("Show the family code opens the fold to the code and its QR code", await until(async () => (await F.page.locator(".set-sync .sync-code").innerText()).trim() === famNow.c && await F.page.locator(".set-sync .sync-qr").isVisible()), "");
+check("The 'link my email' tick is not offered while keeping is on and nothing is linked", await F.page.locator(".touch-link:not(.touch-keep)").isHidden(), "");
 await F.page.goto(BASE + "math/plus-minus/");
 await until(() => F.page.evaluate(() => !!(window.Loopy && Loopy.sync)));
 const famRowE = () => env.DB.rows.get(famNow.i).e, wasE = famRowE();
@@ -659,7 +666,7 @@ check("and it stays in its own family", await P.page.evaluate(() => JSON.parse(l
   await until(async () => (await askBox(Y, "Join your family's sync?").count()) === 1);
   await Y.page.evaluate(() => { window.__marker = 1; });
   await Y.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
-  check("Join with nothing new to bring ('ok') shows the family code in Family sync without a reload", await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await Y.page.locator(".set-sync .sync-code").innerText().catch(() => "")).trim()))
+  check("Join with nothing new to bring ('ok') shows the family code in Family sync without a reload", await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await Y.page.locator(".set-sync .sync-code").textContent().catch(() => "")).trim()))
     && await Y.page.evaluate(() => window.__marker === 1) && await Y.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i) === famX, "");
   // clean up the second account so the later steps see one account
   const id2 = [...env.DB.accounts].find(([, a]) => a.m === "ok.path@example.com")[0];

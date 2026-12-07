@@ -3,7 +3,9 @@
 // The welcome sheet: three small steps on the very first visit. 1 "Hi! Who is playing?" (name, picture,
 // age of the child the device already has, so nothing is added twice). 2 "For grown-ups: keep the stars
 // on every device": Make a family code (the code and its QR code appear right there), I already have a
-// code (the Join box), or Later. 3 "All set!" and Let's play. Skip on every step; Esc or a tap outside
+// code (the Join box), or Later. 3 "For grown-ups: sign in with Google", optional, Later (the tick, the button and the
+// line come from loopy-sync.js, which also draws the sign-in card; the way back from Google is the one of Settings).
+// 4 "All set!" and Let's play. Steps 2 to 3 only where there is a sync server (Loopy.syncHost). Skip on every step; Esc or a tap outside
 // closes it too. It is shown once per browser: "loopy.hello" = { w: 1, n: "day Not now was tapped" },
 // device-wide like loopy.lang. It never shows on a device that has anything saved, and never when a
 // link with #family= or #load= opened the page.
@@ -19,6 +21,8 @@
       hiMake: "Make a family code", hiHave: "I already have a code", hiJoin: "Join with a code",
       hiReady: "All set, {name}!", hiReadyNo: "All set!",
       hiReadyText: "Your stars, badges and levels are safe on this device. Grown-ups find the family code under ⚙ Settings.",
+      hiSign: "Sign in with Google?",
+      hiSignText: "Optional. loopy stays free and your stars stay on this device. We email you only when there is a new game.",
       hiPlay: "Let's play!", hiNotNow: "Not now", hiOn: "Turn on",
       hiRowText: "With a family code the stars are on the tablet and on Mum's or Dad's phone too. Nothing is sent until you turn it on.",
       hiRowDone: "Done. The code is also under ⚙ Settings, Family sync." },
@@ -28,6 +32,8 @@
       hiMake: "Familien-Code erstellen", hiHave: "Ich habe schon einen Code", hiJoin: "Mit Code beitreten",
       hiReady: "Alles bereit, {name}!", hiReadyNo: "Alles bereit!",
       hiReadyText: "Deine Sterne, Abzeichen und Stufen sind auf diesem Gerät sicher. Erwachsene finden den Familien-Code unter ⚙ Einstellungen.",
+      hiSign: "Mit Google anmelden?",
+      hiSignText: "Freiwillig. loopy bleibt kostenlos und die Sterne bleiben auf diesem Gerät. Wir schreiben dir nur, wenn es ein neues Spiel gibt.",
       hiPlay: "Los geht's!", hiNotNow: "Nicht jetzt", hiOn: "Einschalten",
       hiRowText: "Mit einem Familien-Code sind die Sterne auch auf dem Tablet und dem Handy von Mama oder Papa. Nichts wird gesendet, bis du ihn einschaltest.",
       hiRowDone: "Fertig. Der Code steht auch unter ⚙ Einstellungen, Familien-Sync." }
@@ -72,7 +78,7 @@
 
   // ---- the welcome sheet ----
   function welcome() {
-    var kid = Loopy.kids.current(), PICS = Loopy.kids.PICS, steps = Loopy.syncHost ? 3 : 2, changed = false;
+    var kid = Loopy.kids.current(), PICS = Loopy.kids.PICS, steps = Loopy.syncHost ? 4 : 2, changed = false;
     var dlg = el("dialog", "kid-dialog hello"), form = el("form");
     form.method = "dialog";
     dlg.setAttribute("aria-labelledby", "hello-title");
@@ -125,7 +131,7 @@
       form.appendChild(row);
       var foot = el("div", "kid-foot"), skip = btn(t("hiSkip"), "kid-btn quiet"), next = el("button", "kid-btn", t("hiNext"));
       next.type = "submit";
-      skip.addEventListener("click", function () { steps === 3 ? show(two) : show(three); });
+      skip.addEventListener("click", function () { steps === 4 ? show(two) : show(four); });
       foot.append(skip, next);
       form.appendChild(foot);
       form.appendChild(dots(1, steps));
@@ -134,7 +140,7 @@
         var name = Loopy.kids.cleanName(input.value);
         if (name !== kid.name || pic !== kid.pic) { Loopy.kids.edit(kid.id, name, pic); kid = Loopy.kids.current(); changed = true; }
         Loopy.setAge(age);
-        steps === 3 ? show(two) : show(three);
+        steps === 4 ? show(two) : show(four);
       };
       input.focus();
     }
@@ -142,7 +148,7 @@
     // 2. For grown-ups: the family code.
     function two() {
       form.onsubmit = function (e) { e.preventDefault(); };
-      form.appendChild(stepTag(2, 3, true));
+      form.appendChild(stepTag(2, steps, true));
       form.appendChild(el("h2", "", t("hiKeep")));
       var head = el("div", "hello-head");
       head.append(shield(), el("p", "kid-note", t("hiKeepText")));
@@ -152,7 +158,7 @@
       next.hidden = true;
       col.append(make, have);
       foot.append(later, next);
-      form.append(col, box, foot, dots(2, 3));
+      form.append(col, box, foot, dots(2, steps));
       var done = function (r) {
         // "changed": the family's stars came here, and loopy-sync.js reloads the page.
         if (r === "on" || r === "ok") { col.hidden = true; later.hidden = true; next.hidden = false; next.focus(); }
@@ -160,12 +166,31 @@
       };
       make.addEventListener("click", function () { make.disabled = have.disabled = true; syncPart(box, "create", done); });
       have.addEventListener("click", function () { make.disabled = have.disabled = true; col.hidden = true; syncPart(box, "join", done); });
-      later.addEventListener("click", function () { show(three); });
-      next.addEventListener("click", function () { show(three); });
+      later.addEventListener("click", toSign);
+      next.addEventListener("click", toSign);
     }
 
-    // 3. All set.
-    function three() {
+    // 3. For grown-ups: sign in with Google (optional). The part comes from loopy-sync.js; if that cannot load, or sign-in is
+    // off, the step is left out. Leaving for Google ends the sheet: it was marked as seen at the start, so it does not come back.
+    function toSign() {
+      Loopy.load("sync").then(function () {
+        var part = Loopy.sync.signinPart();
+        if (!part) { show(four); return; }
+        show(function () { sign(part); });
+      }, function () { show(four); });
+    }
+    function sign(part) {
+      form.onsubmit = function (e) { e.preventDefault(); };
+      form.appendChild(stepTag(3, steps, true));
+      form.appendChild(el("h2", "", t("hiSign")));
+      var foot = el("div", "kid-foot hello-foot"), later = btn(t("hiLater"), "kid-btn quiet");
+      later.addEventListener("click", function () { show(four); });
+      foot.append(later);
+      form.append(el("p", "kid-note hello-why", t("hiSignText")), part, foot, dots(3, steps));
+    }
+
+    // 4. All set.
+    function four() {
       form.onsubmit = function (e) { e.preventDefault(); close(); };
       form.appendChild(stepTag(steps, steps));
       form.appendChild(el("h2", "", kid.name ? t("hiReady", { name: kid.name }) : t("hiReadyNo")));

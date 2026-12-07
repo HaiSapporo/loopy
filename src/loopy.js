@@ -1303,7 +1303,7 @@ document.documentElement.classList.add("loopy-building");
   // The sign-in card on loopykids.de (issue #415). GATE: "off", "soft" (Not now keeps playing) or "hard" (no way past it). GATE_HOST:
   // where it runs (that one name, not www). "loopy.gate" = { n: answers, next: ask at this many } is for the device (not per child, never synced) and is written
   // straight back, so two tabs need no watch. The card is in loopy-sync.js, which loads only when it is due; its gate() checks the
-  // sign-in, whether the page is busy and whether it already asked this visit, and does nothing if so (the next answer tries again).
+  // sign-in, whether the page is busy and whether the card is up, and does nothing if so (the next answer tries again).
   var GATE = "soft", GATE_HOST = "loopykids.de";
   // Without count nothing is counted: a hard game page that opens with a card due asks at once, so a reload does not get past it.
   function gate(count, g) {   // count: 1 for an answer, nothing for a hard game page opening; g: the saved numbers

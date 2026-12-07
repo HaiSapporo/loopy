@@ -143,7 +143,7 @@ CHECKS = [
      "A test that starts with an empty browser must set loopy.hello.", "First visit test fails"),
     ("taskbar", "node tools/e2e/taskbar.mjs", "every game as a home screen app: nothing under a phone's or tablet's bottom bar",
      SITE, BROWSER, "Read var(--safe-bottom) from src/loopy.css, never raw env().", "Taskbar test fails"),
-    ("gate", "node tools/e2e/gate.mjs", "on loopykids.de a card asks a grown-up to sign in (5, 15, 40 answers): Not now always works, nothing breaks anywhere else",
+    ("gate", "node tools/e2e/gate.mjs", "on loopykids.de a card asks a grown-up to sign in (every 5 answers): Not now always works, nothing breaks anywhere else",
      SITE, BROWSER, "A child is never stuck on the soft card. Never loosen the test; change the switch in src/loopy.js only on purpose.", "Sign-in card test fails"),
     ("offline", "node tools/e2e/offline.mjs", "after an update the offline copy saves the new pages, never an old one",
      SITE, BROWSER, "See the recipe.", "Offline copy keeps an old page"),

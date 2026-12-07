@@ -3,14 +3,14 @@
 //   npm ci --prefix tools/a11y --ignore-scripts   (once: the same two packages as the play test)
 //   node tools/e2e/gate.mjs                       (exit code 1 if anything fails; ENGINE=webkit for Safari's engine)
 //
-// loopy.js counts every answer on loopykids.de in "loopy.gate" and, at answer 5, 15, 40 and then every 40 more (at most
-// once a visit), loopy-sync.js asks a grown-up to sign in. The test makes the browser really visit https://loopykids.de:
+// loopy.js counts every answer on loopykids.de in "loopy.gate" and, at answer 5 and then every 5 more (a card at a
+// time), loopy-sync.js asks a grown-up to sign in. The test makes the browser really visit https://loopykids.de:
 // context.route() answers every request from the built files on disk (nothing goes out), so location.hostname is
 // loopykids.de and the page is a secure context. Google and the sync server are faked the same way. No test code is in the
 // shipped files: the hard and off modes are the shipped loopy.js with its one word changed on the way to the browser.
 //
 //   1. The counter: every answer counts, a wrong one too; a bad saved value is the default.
-//   2. The card at 5, then 15, 40, 80: only on a new visit, once a visit, with the right "ask again" number.
+//   2. The card at 5, then 10, 15, 20: every 5 answers, on the same page too, one at a time, with the right "ask again" number.
 //   3. Not now and Esc, focus back; offline: Google says so, Not now works; a part that fails to load asks again at the next answer.
 //   4. Signed in: never asked. A sign-in older than 90 days: asked. Other addresses: never, and no key written.
 //   5. Hard: no Not now, Esc keeps the card, a reload brings it back. Off: nothing.
@@ -169,7 +169,7 @@ console.log("1. The counter");
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-console.log("2. The card at 5, 15, 40 and 80");
+console.log("2. The card at 5, 10, 15 and 20");
 {
   const w = await open();
   await go(w);
@@ -181,22 +181,28 @@ console.log("2. The card at 5, 15, 40 and 80");
   check(await shows(w), "the card comes after the 5th answer, a wrong one");
   const t = await text(w);
   check(/Ask a grown-up to sign in\?/.test(t) && /optional/.test(t) && /free/.test(t), "it asks, says signing in is optional and loopy stays free");
-  check(/We ask again after 10 more questions\./.test(t), '"10 more questions" at the first card');
+  check(/We ask again after 5 more questions\./.test(t), '"5 more questions" at the first card');
   check(await card(w).getAttribute("aria-labelledby") === "gate-head" && (await card(w).locator("#gate-head").count()) === 1, "the card is named by its heading");
   check(await card(w).locator("a").getAttribute("href") === HOST + "/privacy/", "the privacy link goes to the privacy note");
-  check(JSON.stringify(await gateKey(w)) === '{"n":5,"next":15}', "next moved to 15 when the card opened: " + JSON.stringify(await gateKey(w)));
+  check(JSON.stringify(await gateKey(w)) === '{"n":5,"next":10}', "next moved to 10 when the card opened: " + JSON.stringify(await gateKey(w)));
   check(await card(w).locator("svg").count() === 1, "the Google button has the G mark");
   await card(w).getByRole("button", { name: "Not now, keep playing" }).click();
   await w.page.waitForTimeout(150);
   check(!(await card(w).count()), "Not now closes it");
   check(await w.page.evaluate(() => document.activeElement === window.__focus), "the focus goes back to the key it was on");
-  await answers(w, 10);
+  await answers(w, 4);
   await sleep(w);
-  check(!(await card(w).count()), "only once a visit: no second card although 15 is passed");
-  check((await gateKey(w)).n === 15 && (await gateKey(w)).next === 15, "answers are still counted after Not now");
+  check(!(await card(w).count()), "after Not now, nothing at 4 more answers");
+  check((await gateKey(w)).n === 9 && (await gateKey(w)).next === 10, "answers are still counted after Not now: " + JSON.stringify(await gateKey(w)));
+  await answer(w, true);
+  check(await shows(w), "the card comes again after 5 more answers, on the same page");
+  check(/We ask again after 5 more questions\./.test(await text(w)) && (await gateKey(w)).next === 15, "and next moves to 15: " + JSON.stringify(await gateKey(w)));
+  await card(w).getByRole("button", { name: "Not now, keep playing" }).click();
+  await w.page.waitForTimeout(150);
+  check(!(await card(w).count()), "Not now closes the second card too");
   await w.ctx.close();
 }
-for (const [n, expect, again, next] of [[14, 15, 25, 40], [39, 40, 40, 80], [79, 80, 40, 120]]) {
+for (const [n, expect, again, next] of [[14, 15, 5, 20], [39, 40, 5, 45], [79, 80, 5, 85]]) {
   const w = await open({ seed: { "loopy.gate": { n: n - 1, next: expect } } });
   await go(w);
   await answer(w, true);   // one short of the number
@@ -215,7 +221,7 @@ for (const [n, expect, again, next] of [[14, 15, 25, 40], [39, 40, 40, 80], [79,
   const w = await open({ seed: { "loopy.gate": { n: 4, next: 5 } } });
   await go(w);
   await answer(w, true);
-  await w.page.evaluate(() => localStorage.setItem("loopy.gate", JSON.stringify({ n: 5, next: 15 })));
+  await w.page.evaluate(() => localStorage.setItem("loopy.gate", JSON.stringify({ n: 5, next: 10 })));
   await sleep(w);
   check(!(await card(w).count()), "another window already asked (next moved on): no card here");
   await w.ctx.close();
@@ -477,8 +483,8 @@ for (const bad of ["//evil.example/", "../x/", "https://evil.example/", "/math/p
 // ---------------------------------------------------------------------------------------------------------------------
 console.log("8. English and German, the eight sizes");
 const WORDS = {
-  en: { head: "Ask a grown-up to sign in?", later: "Not now, keep playing", google: "Sign in with Google", again: /We ask again after 10 more questions\./, hardHead: "Time for a grown-up", hardMail: "We email you only when there is a new game." },
-  de: { head: "Erwachsenen zum Anmelden fragen?", later: "Jetzt nicht, weiterspielen", google: "Mit Google anmelden", again: /Wir fragen nach 10 weiteren Fragen noch einmal\./, hardHead: "Zeit für einen Erwachsenen", hardMail: "Wir schreiben dir nur, wenn es ein neues Spiel gibt." },
+  en: { head: "Ask a grown-up to sign in?", later: "Not now, keep playing", google: "Sign in with Google", again: /We ask again after 5 more questions\./, hardHead: "Time for a grown-up", hardMail: "We email you only when there is a new game." },
+  de: { head: "Erwachsenen zum Anmelden fragen?", later: "Jetzt nicht, weiterspielen", google: "Mit Google anmelden", again: /Wir fragen nach 5 weiteren Fragen noch einmal\./, hardHead: "Zeit für einen Erwachsenen", hardMail: "Wir schreiben dir nur, wenn es ein neues Spiel gibt." },
 };
 for (const lang of ["en", "de"]) {
   const W = WORDS[lang];

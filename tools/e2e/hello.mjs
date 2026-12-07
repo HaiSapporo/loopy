@@ -4,7 +4,8 @@
 //   node tools/e2e/hello.mjs                      (exit code 1 if anything fails)
 //
 //   1. A browser with nothing from loopy opens the home page: the welcome sheet "Hi! Who is playing?" is up.
-//      Name Mia, picture 🦄, age 7, Next. Step 2 is for grown-ups (the family code); Later. Step 3: Let's play!
+//      Name Mia, picture 🦄, age 7, Next. Step 2 is for grown-ups (the family code); Later. Step 3 is for grown-ups
+//      too (sign in with Google, optional, nothing leaves until the tick and the button); Later. Step 4: Let's play!
 //      The top row then shows Mia, the age is 7, and the one child was renamed, not doubled.
 //   2. Open the home page again: no sheet (seen once). The family code row is under My stars, because no
 //      family code is set. Not now hides it; a reload keeps it hidden for today.
@@ -73,7 +74,17 @@ check(await sheet(A.page).locator("h2").innerText() === "Keep the stars on every
 check(await sheet(A.page).getByRole("button", { name: "Make a family code" }).isVisible() && await sheet(A.page).getByRole("button", { name: "I already have a code" }).isVisible(), "step 2 offers Make a family code and I already have a code");
 check(!(await A.page.evaluate(() => performance.getEntriesByType("resource").some(e => e.name.endsWith("/loopy-sync.js")))), "loopy-sync.js is not loaded until a grown-up taps");
 await sheet(A.page).getByRole("button", { name: "Later" }).click();
-check(await sheet(A.page).locator("h2").innerText() === "All set, Mia!", "step 3 greets the child by name");
+await sheet(A.page).locator("h2", { hasText: "Sign in with Google?" }).waitFor();   // loopy-sync.js loads first
+check(await sheet(A.page).locator("h2").innerText() === "Sign in with Google?", "step 3 offers Sign in with Google, for grown-ups");
+check(/step 3 of 4/i.test(await sheet(A.page).locator(".tag").innerText()) && await sheet(A.page).locator(".hello-dots i").count() === 4, "it says Step 3 of 4, with four dots");
+check(await sheet(A.page).getByRole("button", { name: "Sign in with Google" }).isVisible() && await sheet(A.page).locator("input[type=checkbox]").isVisible() && /Optional/.test(await sheet(A.page).innerText()), "the Google button, the privacy tick and the word Optional are there");
+await sheet(A.page).getByRole("button", { name: "Sign in with Google" }).click();
+check(/tick the box/i.test(await sheet(A.page).innerText()) && await sheet(A.page).count() === 1, "the button without the tick sends nothing and says so");
+check(await sheet(A.page).evaluate(d => d.scrollHeight <= d.clientHeight + 1), "the step does not scroll inside the sheet at 390x844");
+await sheet(A.page).getByRole("button", { name: "Later" }).click();
+check(await sheet(A.page).locator("h2").innerText() === "All set, Mia!", "step 4 greets the child by name");
+check(/step 4 of 4/i.test(await sheet(A.page).locator(".tag").innerText()), "and says Step 4 of 4");
+check(!(await A.page.evaluate(() => localStorage.getItem("loopy.account") || localStorage.getItem("loopy.signin"))), "nothing about a sign-in was saved");
 await Promise.all([A.page.waitForEvent("load"), sheet(A.page).getByRole("button", { name: "Let's play!" }).click()]);
 const k = await kids(A.page);
 check(k.list.length === 1 && k.list[0].name === "Mia" && k.list[0].pic === "🦄", "the one child was renamed, not doubled: " + JSON.stringify(k.list));

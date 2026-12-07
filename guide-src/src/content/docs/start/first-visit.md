@@ -4,7 +4,7 @@ description: What loopy asks the very first time it opens, and the family code r
 sidebar:
   order: 3
 ---
-The first time loopy opens in a browser, it asks three small things. Everything can be skipped, and it never asks again.
+The first time loopy opens in a browser, it asks up to four small things. Everything can be skipped, and it never asks again.
 
 ## 1. Hi! Who is playing?
 
@@ -18,7 +18,11 @@ This step is for a parent. A family code keeps the stars the same on the phone, 
 - **I already have a code** is for a second device. Type the code from the first device and tap **Join**. The family's stars come over.
 - **Later** moves on. Nothing changes.
 
-## 3. All set!
+## 3. For grown-ups: sign in with Google
+
+This step is optional, and only for a parent. Tick the privacy box and tap **Sign in with Google** to sign in now, or tap **Later**. You go to Google's own page and come back. loopy stays free and the stars stay on the device either way. Not signing in changes nothing about playing. You can also sign in later under ⚙ Settings, **For grown-ups**. On loopykids.de a small card may ask again after some questions. See [Settings on the home page](/loopy/guide/settings/home-settings/).
+
+## 4. All set!
 
 Tap **Let's play!** and the games are there. The name and picture show in the top row.
 
