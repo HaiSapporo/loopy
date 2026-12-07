@@ -71,8 +71,8 @@
     "forks.yml: New forks and stars since the last run",
     "lighthouse.yml: Lighthouse",
     "lighthouse.yml: Install Lighthouse (the exact version from tools/lighthouse/package-lock.json, the one the checks use)",
-    "lighthouse.yml: Score the home page, a game and the guide on a phone",
-    "lighthouse.yml: Every score is 90 or more",
+    "lighthouse.yml: Score the home page, a game and the guide on a phone (a warm-up run, then three runs each)",
+    "lighthouse.yml: The median of every score is 90 or more",
     "lighthouse.yml: lighthouse-reports",
     "news.yml: Send news",
     "news.yml: The news tool works",
@@ -184,5 +184,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "86053ce"
+  "learned_at": "a8e4abf"
 }
