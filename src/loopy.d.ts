@@ -182,6 +182,8 @@ interface LoopySync {
   panel(box: HTMLElement, mode: "create" | "join"): void;
   share(): void;
   touch(box: HTMLElement): void;
+  /** The sign-in card of loopykids.de (loopy.js calls it when one is due). It does nothing when signed in, busy or already asked this visit. */
+  gate(mode: string): void;
   [member: string]: any;
 }
 

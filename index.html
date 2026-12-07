@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9lmMT1RDWlXUuVVva9Rh3tmOtXBbPna5RV5IkwrC5fs='; style-src 'self' 'sha256-vPx+uMp6ode2eizLfMqLocWV9FM9nwTV1PnggPlr81o='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9lmMT1RDWlXUuVVva9Rh3tmOtXBbPna5RV5IkwrC5fs='; style-src 'self' 'sha256-885m+SVo1S2d0cu+1QPDndz6iwa3TVjmPlDowzje/b0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -261,24 +261,13 @@ footer p { margin: 0; }
 .sync-join input.touch-mail { text-transform: none; }
 .touch-form { display: flex; flex-direction: column; gap: var(--row-gap); }
 .touch-form .kid-foot { margin-top: 0; }
-.touch-agree, .touch-link { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 0.95rem; line-height: 1.35; cursor: pointer; }
-.touch-agree > span, .touch-link > span { padding-top: 2px; } /* half the 24px box minus half a 0.95rem line: centres the box on the first line of words, not a size-class gap */
-.touch-agree input, .touch-link input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--c1); }
-.touch-agree a { color: var(--c1); }
-.touch-agree a:focus-visible, .touch-agree input:focus-visible, .touch-link input:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.touch-link { display: flex; gap: 10px; align-items: flex-start; color: var(--ink); font-size: 0.95rem; line-height: 1.35; cursor: pointer; }
+.touch-link > span { padding-top: 2px; } /* half the 24px box minus half a 0.95rem line: centres the box on the first line of words, not a size-class gap */
+.touch-link input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--c1); }
+.touch-link input:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 /* The second tick box, "Also link my email to our Family sync", shows only while Family sync is on. Its why-line is small and muted. */
 .touch-link[hidden] { display: none; }
 .touch-link .touch-sub { display: block; margin-top: 4px; /* a line break under the words, not a size-class gap */ color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
-/* Sign in with Google: a quiet button (the theme's own colours and size) with Google's own "G" mark, whose four colours are a brand picture and stay the same in every theme. The signed-in row shows an initial and the email. */
-.kid-btn.quiet.gbtn { display: flex; align-items: center; justify-content: center; gap: var(--row-gap); width: 100%; background: var(--key); }
-.gbtn:disabled { opacity: 0.6; cursor: default; }
-.gbtn-g { flex: none; height: 1.5em; width: 1.5em; }
-/* stylelint-disable loopy/no-hard-colour -- Google's brand colours for its "G" mark, the same in every theme */
-.gbtn-g .g-y { fill: #ffc107; }
-.gbtn-g .g-r { fill: #ff3d00; }
-.gbtn-g .g-g { fill: #4caf50; }
-.gbtn-g .g-b { fill: #1976d2; }
-/* stylelint-enable loopy/no-hard-colour */
 .set-touch p.touch-or:not(.set-head) { text-align: center; }
 .acct-row { display: flex; align-items: center; gap: var(--row-gap); }
 /* 44px matches the shared 44px tap size. */

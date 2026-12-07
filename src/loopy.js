@@ -720,7 +720,8 @@ document.documentElement.classList.add("loopy-building");
 (function () {
   Loopy.syncHost = "loopy-sync.loopy-1e2.workers.dev";
   var on = false;
-  try { on = !!Loopy.syncHost && /"i":"[0-9a-f]{32}"/.test(localStorage.getItem("loopy.sync") || ""); } catch (e) {}
+  // Also the way back from the sign-in card (#signin=back): loopy-sync.js says thank you.
+  try { on = !!Loopy.syncHost && /"i":"[0-9a-f]{32}"|^#signin=back/.test(location.hash + (localStorage.getItem("loopy.sync") || "")); } catch (e) {}
   if (!on) return;
   var go = function () {
     var load = function () { Loopy.load("sync").catch(function () {}); };
@@ -1205,6 +1206,7 @@ document.documentElement.classList.add("loopy-building");
   // tap hints that fill the line between problems are not read out every time.
   var said = null;
   function announce(right) {
+    gate(1);   // every answer, right or wrong, comes through here: count it for the sign-in card
     if (!said) {
       said = document.createElement("div");
       said.className = "loopy-sr";
@@ -1280,6 +1282,21 @@ document.documentElement.classList.add("loopy-building");
     el.style.scale = "0.6";
     el.style.opacity = "0";
     setTimeout(function () { el.remove(); bump(chip); }, 750);
+  }
+
+  // The sign-in card on loopykids.de (issue #415). GATE: "off", "soft" (Not now keeps playing) or "hard" (no way past it). GATE_HOST:
+  // where it runs (that one name, not www). "loopy.gate" = { n: answers, next: ask at this many } is for the device (not per child, never synced) and is written
+  // straight back, so two tabs need no watch. The card is in loopy-sync.js, which loads only when it is due; its gate() checks the
+  // sign-in, whether the page is busy and whether it already asked this visit, and does nothing if so (the next answer tries again).
+  var GATE = "soft", GATE_HOST = "loopykids.de";
+  // Without count nothing is counted: a hard game page that opens with a card due asks at once, so a reload does not get past it.
+  function gate(count, g) {   // count: 1 for an answer, nothing for a hard game page opening; g: the saved numbers
+    if (GATE === "off" || location.hostname !== GATE_HOST || window.top !== window) return;
+    try { g = JSON.parse(localStorage.getItem("loopy.gate")); } catch (e) {}
+    g = { n: Loopy.whole(g && g.n, 1e9) + (count ? 1 : 0), next: Loopy.whole(g && g.next, 1e9) || 5 };
+    try { if (count) localStorage.setItem("loopy.gate", JSON.stringify(g)); } catch (e) { return; }
+    // After the answer's feedback has shown.
+    if (g.n >= g.next) setTimeout(function () { Loopy.load("sync").then(function () { Loopy.sync.gate(GATE); }, function () {}); }, 1500);
   }
 
   var Loopy = window.Loopy = window.Loopy || /** @type {Loopy} */ ({});
@@ -1360,6 +1377,7 @@ document.documentElement.classList.add("loopy-building");
   // two: a link in the top row (<a class="star-chip" href="#stars">, next to the child chip) that jumps
   // to the My stars shelf, and the one on the shelf. Every chip shows the same number.
   function build() {
+    if (GATE === "hard" && document.getElementById("last5")) gate();   // a reload does not get past a hard card
     var many = Loopy.kids.list().length > 1, k = many ? Loopy.kids.current() : null;
     document.querySelectorAll("#star-chip, .star-chip").forEach(function (chip) {
       chip.classList.add("star-chip");
