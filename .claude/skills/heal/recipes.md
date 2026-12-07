@@ -142,6 +142,7 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 ## Lighthouse run is red
 - Looks like: the monthly "Lighthouse" run: "N score(s) under 90", with the page and the category in the step log.
 - Cause: a page got heavier or slower (new pictures, more script before the first paint), or an accessibility rule the a11y check does not cover.
+- Noise first: since 7 Dec 2026 the run warms Chrome up and takes the median of three, so a red line shows "(runs 72, 99, 100)"-style scores. A median under 90 is real. (A single first run once gave the home page 79 while every PR run gave 100.)
 - Fix: download the reports kept with the run and open the page's HTML report; it lists what cost the points. Size: `python3 tools/review.py` (100 KB per page). Fix in `src/`, rebuild, and run the workflow again (Actions → Lighthouse → Run workflow) after the merge. (25 Oct 2026)
 
 ## Family sync usage job is red

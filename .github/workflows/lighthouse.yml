@@ -1,6 +1,9 @@
 # Once a month, Lighthouse scores the live site the way a phone on slow data sees it: the home page, one
-# game and the guide. The run goes red when a score drops under 90, so a slow page shows up before a parent
-# notices. The reports are kept with the run. Run it any time: Actions → Lighthouse → Run workflow.
+# game and the guide. Each page is scored three times and the median counts, after one throw-away run that
+# warms up Chrome: a first run on a fresh runner can lose 20 points for no fault of the page (the home page
+# scored 79 on 2 Dec while every pull request run scored 100). The run goes red when a median is under 90,
+# so a slow page shows up before a parent notices. All reports are kept with the run. Run it any time:
+# Actions → Lighthouse → Run workflow.
 name: Lighthouse
 
 on:
@@ -24,33 +27,49 @@ jobs:
           package-manager-cache: false
       - name: Install Lighthouse (the exact version from tools/lighthouse/package-lock.json, the one the checks use)
         run: npm ci --prefix tools/lighthouse --ignore-scripts --no-audit --no-fund
-      - name: Score the home page, a game and the guide on a phone
+      - name: Score the home page, a game and the guide on a phone (a warm-up run, then three runs each)
         env:
           SITE: https://amalrajvinoth.github.io/loopy
         run: |
-          mkdir -p "$RUNNER_TEMP/reports"
+          mkdir -p "$RUNNER_TEMP/reports" "$RUNNER_TEMP/warmup"
+          lh=tools/lighthouse/node_modules/.bin/lighthouse
+          # The first Chrome start on a runner is slow. Its run is thrown away.
+          "$lh" "$SITE/" --quiet --only-categories=performance \
+            --chrome-flags="--headless=new --no-sandbox" \
+            --output=json --output-path="$RUNNER_TEMP/warmup/warmup" || true
           for page in "home:" "make-10:math/make-10/" "guide:guide/"; do
             name="${page%%:*}"; path="${page#*:}"
-            tools/lighthouse/node_modules/.bin/lighthouse "$SITE/$path" --quiet \
-              --only-categories=performance,accessibility,best-practices \
-              --chrome-flags="--headless=new --no-sandbox" \
-              --output=json --output=html --output-path="$RUNNER_TEMP/reports/$name"
+            for n in 1 2 3; do
+              "$lh" "$SITE/$path" --quiet \
+                --only-categories=performance,accessibility,best-practices \
+                --chrome-flags="--headless=new --no-sandbox" \
+                --output=json --output=html --output-path="$RUNNER_TEMP/reports/$name-$n"
+            done
           done
-      - name: Every score is 90 or more
+      - name: The median of every score is 90 or more
         run: |
           node -e '
             const fs = require("fs"), dir = process.env.RUNNER_TEMP + "/reports";
-            let bad = 0;
+            const pages = {};
             for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".report.json")).sort()) {
               const r = JSON.parse(fs.readFileSync(dir + "/" + f, "utf8"));
-              const row = Object.values(r.categories).map(c => {
-                const score = Math.round(c.score * 100);
-                if (score < 90) bad++;
-                return c.title + " " + score + (score < 90 ? " (under 90)" : "");
-              });
-              console.log(f.replace(".report.json", "") + ": " + row.join(", "));
+              const name = f.replace(/-\d\.report\.json$/, "");
+              for (const c of Object.values(r.categories)) {
+                const cat = ((pages[name] = pages[name] || {})[c.title] = (pages[name][c.title] || []));
+                cat.push(Math.round(c.score * 100));
+              }
             }
-            if (bad) { console.log("::error::" + bad + " score(s) under 90. Open the reports kept with this run to see why."); process.exit(1); }
+            const median = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+            let bad = 0;
+            for (const name of Object.keys(pages).sort()) {
+              const row = Object.entries(pages[name]).map(([title, scores]) => {
+                const m = median(scores);
+                if (m < 90) bad++;
+                return title + " " + m + " (runs " + scores.join(", ") + ")" + (m < 90 ? " (under 90)" : "");
+              });
+              console.log(name + ": " + row.join(", "));
+            }
+            if (bad) { console.log("::error::" + bad + " median score(s) under 90. Open the reports kept with this run to see why."); process.exit(1); }
           '
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
