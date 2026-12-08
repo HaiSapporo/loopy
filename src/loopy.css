@@ -233,14 +233,6 @@
   --good: #8ce99a; --good-bg: #1d3b26; --bad: #ff8787; --bad-bg: #3f1f22; --on-accent: #0f1f17;
   --face: #fbfff9; --rim: #08130d; color-scheme: dark;
 }
-/* Clean: a calm, grown-up look. Off-white page, white cards, slate text, one indigo accent and quiet versions of the
-   other four, so the home tiles still take turns without shouting. Every text pair passes WCAG AA. */
-:root[data-theme="clean"] {
-  --bg: #f4f6f9; --card: #fff; --ink: #1b2430; --muted: #5b6675; --line: #d9dee6; --chip: #e8ecf1; --key: #fff;
-  --c1: #2f55d4; --c2: #c2410c; --c3: #0f7a5a; --c4: #6d4fc2; --c5: #9a6700;
-  --good: #0f7a5a; --good-bg: #e3f3ec; --bad: #b42318; --bad-bg: #fbe9e7; --on-accent: #fff;
-  --face: #fff; --rim: #1b2430; color-scheme: light;
-}
 /* Meadow: a fresh light look from the values cards. Pale mint page, white cards, deep green-black text; green, blue,
    teal, dark green and gold accents, each a step darker than the card art so every text pair passes WCAG AA. */
 :root[data-theme="meadow"] {

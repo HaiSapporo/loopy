@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 8 December 2026
+
+- **A new look called Meadow takes the place of Clean.** A calm, fresh light theme with a pale mint page, white cards, deep green text and green, blue and gold colours. If you picked Clean, loopy opens in Meadow by itself, also from an old backup.
+
 ## 7 December 2026
 
 - **A grown-up can sign in with Google on the very first visit.** It is a new, optional step in the welcome, after the family code. Tap **Later** to skip it. Settings are simpler too: when the family code is kept with your account, Family sync says a new device only needs to sign in, and the code waits behind **Show the family code**.

@@ -22,7 +22,7 @@
   var GKEY = /^(?:(?:bm|bs|cc|cd|clockquiz|cp|ct|em|wy|mi|np|wf|ra|eb|fc|gd|mk|mw|pm100|pr|pz|qf|sb|sh|si|so|sq|ss|st|tg|to|ts|tt|wd|wi|wm|wt)\.[A-Za-z]{1,16}(?:\.a\d{1,2})?|loopy\.(?:last|seen|levels|tiles))$/;
   var KEYS = { rewards: "loopy.rewards", daily: "loopy.daily", log: "loopy.log", recent: "loopy.recent",
     age: "loopy.ageOffset", read: "loopy.readAloud", theme: "loopy.theme", font: "loopy.font", sound: "loopy.sound", lang: "loopy.lang" };
-  var CHOICES = { read: ["on", "off"], theme: ["black", "sunny", "ocean", "candy", "forest", "clean", "meadow", "contrast"], font: ["easy", "normal"], sound: ["on", "off"], lang: ["en", "de"] };
+  var CHOICES = { read: ["on", "off"], theme: ["black", "sunny", "ocean", "candy", "forest", "meadow", "contrast"], font: ["easy", "normal"], sound: ["on", "off"], lang: ["en", "de"] };
   // Theme, reading font, sound and language are for the whole device; the rest belongs to child id.
   var DEVICE = { theme: true, font: true, sound: true, lang: true };
   var keyOf = function (k, id) { return DEVICE[k] ? KEYS[k] : Loopy.kids.key(id, KEYS[k]); };
@@ -30,7 +30,9 @@
   var read = function (k, id) { try { return JSON.parse(get(k, id)); } catch (e) { return null; } };
   var put = function (k, v, id) { try { localStorage.setItem(keyOf(k, id), typeof v === "string" ? v : JSON.stringify(v)); } catch (e) {} };
   var cleanAge = function (n) { return typeof n === "number" && isFinite(n) && Math.abs(n) <= 11 ? Math.round(n) : null; };
-  var choice = function (k, v) { return CHOICES[k].indexOf(v) !== -1 ? v : null; };
+  // Old values that still import: Clean became Meadow (2026-12).
+  var RENAMED = { theme: { clean: "meadow" } };
+  var choice = function (k, v) { if (RENAMED[k] && RENAMED[k][v]) v = RENAMED[k][v]; return CHOICES[k].indexOf(v) !== -1 ? v : null; };
   var can = typeof CompressionStream === "function" && typeof DecompressionStream === "function";
 
   function b64(bytes) {
@@ -186,7 +188,7 @@
     });
     // A code with one child: that child plays next.
     if (kids.length === 1 && last && !quiet) Loopy.kids.pick(last);
-    ["theme", "font", "sound", "lang"].forEach(function (k) { if (get(k) === null && choice(k, d[k])) put(k, d[k]); });
+    ["theme", "font", "sound", "lang"].forEach(function (k) { var v = choice(k, d[k]); if (get(k) === null && v) put(k, v); });
     return true;
   }
   // Codes from before: { s: stars, b: { game: best } }.

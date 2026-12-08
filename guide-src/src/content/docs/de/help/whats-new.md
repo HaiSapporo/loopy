@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 8. Dezember 2026
+
+- **Ein neues Aussehen namens Wiese ersetzt Klar.** Ein ruhiges, frisches helles Thema mit hellmintfarbener Seite, weißen Karten, dunkelgrüner Schrift und Grün, Blau und Gold. Wer Klar gewählt hatte, sieht loopy jetzt von selbst in Wiese, auch aus einer alten Sicherung.
+
 ## 7. Dezember 2026
 
 - **Ein Erwachsener kann sich schon beim allerersten Besuch mit Google anmelden.** Das ist ein neuer, freiwilliger Schritt in der Begrüßung, nach dem Familien-Code. Tippe auf **Später**, um ihn zu überspringen. Die Einstellungen sind auch einfacher: Ist der Familien-Code bei deinem Konto gespeichert, sagt der Familien-Sync, dass ein neues Gerät sich nur anmelden muss, und der Code wartet hinter **Familien-Code zeigen**.
