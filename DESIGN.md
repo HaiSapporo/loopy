@@ -32,6 +32,7 @@ themes:
   candy:  { bg: "#fff0f6", card: "#ffffff", ink: "#3a1d3f", c1: "#c2257a", scheme: light }
   forest: { bg: "#0f1f17", card: "#183024", ink: "#effaf2", c1: "#8ce99a", scheme: dark }
   clean:  { bg: "#f4f6f9", card: "#ffffff", ink: "#1b2430", c1: "#2f55d4", scheme: light }
+  meadow: { bg: "#f6f9f7", card: "#ffffff", ink: "#12332b", c1: "#13744f", scheme: light }
   contrast: { bg: "#000000", card: "#000000", ink: "#ffffff", muted: "#e6e6e6", line: "#ffffff", c1: "#8cc8ff", hour: "#3d84ff", minute: "#e65c00", scheme: dark }
 
 typography:
@@ -133,7 +134,7 @@ Every page uses theme variables. Never hard-code a color in a game. Use a variab
 
 ### Themes
 
-There are six color themes and one high contrast theme. Black is the default. The child picks one in Settings. It is saved in the browser.
+There are seven color themes and one high contrast theme. Black is the default. The child picks one in Settings. It is saved in the browser.
 
 | Theme | Page (`--bg`) | Card (`--card`) | Text (`--ink`) | Main accent (`--c1`) | Mode |
 | --- | --- | --- | --- | --- | --- |
@@ -143,9 +144,12 @@ There are six color themes and one high contrast theme. Black is the default. Th
 | Candy | #fff0f6 | #ffffff | #3a1d3f | #c2257a | light |
 | Forest | #0f1f17 | #183024 | #effaf2 | #8ce99a | dark |
 | Clean | #f4f6f9 | #ffffff | #1b2430 | #2f55d4 | light |
+| Meadow | #f6f9f7 | #ffffff | #12332b | #13744f | light |
 | High contrast | #000000 | #000000 | #ffffff | #8cc8ff | dark |
 
 **Clean** is the calm, grown-up look: an off-white page, white cards, slate text and one indigo accent. The other accents are quiet versions, so the home tiles still take turns: burnt orange `c2` #c2410c, teal `c3` #0f7a5a, violet `c4` #6d4fc2 and dark gold `c5` #9a6700. Text on an accent is white. The shapes do not change: the same cards, frames and drop shadows as every other theme.
+
+**Meadow** is a fresh, light look taken from a set of values cards: a pale mint page, white cards and deep green-black text (#12332b). Its accents are the cards' colours, each a step darker so every text pair passes WCAG AA, also on `chip`: green `c1` #13744f, blue `c2` #17679f, teal `c3` and `good` #1f6b5a, dark green `c4` #12332b and gold `c5` #82600f. Text on an accent is white. The Soft tile style, with its tinted picture discs, looks most like the cards.
 
 **High contrast** is for kids with low vision. Every text and button passes WCAG AA (checked with axe on every page). On top of its colors:
 
@@ -378,7 +382,7 @@ Age, language, color theme, sound and levels go behind the ⚙ button, on the ho
 
 - **Age picker:** a chip pill with round minus and plus buttons and the age in the middle.
 - **Language picker:** EN and DE in a chip pill. The chosen one gets the card color.
-- **Theme picker:** seven round 36px swatches (Clean is off-white with an indigo dot; the last is High contrast, black with a white dot). The chosen one gets an ink border.
+- **Theme picker:** eight round 36px swatches (Clean is off-white with an indigo dot, Meadow pale mint with a green dot; the last is High contrast, black with a white dot). The chosen one gets an ink border.
 - **Easier to read:** a chip pill right after the theme picker, styled like Read aloud: an "Aa" icon, "Easier to read", and an On or Off tag. loopy.js adds it to every page that has a theme picker.
 - **Game tiles** (home page only, after Easier to read): a label over five 36px squares with a 3px `line` border and radius 10px, 44px to tap through `::after` like the swatches. Each is a tiny drawing of its style in `c1`. The chosen one gets an ink border.
 - **Level picker:** a segmented row of buttons in a chip box. The chosen one is raised on the card color.

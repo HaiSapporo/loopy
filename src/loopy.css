@@ -241,6 +241,14 @@
   --good: #0f7a5a; --good-bg: #e3f3ec; --bad: #b42318; --bad-bg: #fbe9e7; --on-accent: #fff;
   --face: #fff; --rim: #1b2430; color-scheme: light;
 }
+/* Meadow: a fresh light look from the values cards. Pale mint page, white cards, deep green-black text; green, blue,
+   teal, dark green and gold accents, each a step darker than the card art so every text pair passes WCAG AA. */
+:root[data-theme="meadow"] {
+  --bg: #f6f9f7; --card: #fff; --ink: #12332b; --muted: #4f6a62; --line: #d5e3dd; --chip: #e6f2ed; --key: #fff;
+  --c1: #13744f; --c2: #17679f; --c3: #1f6b5a; --c4: #12332b; --c5: #82600f;
+  --good: #1f6b5a; --good-bg: #e3f3ec; --bad: #b42318; --bad-bg: #fbe9e7; --on-accent: #fff;
+  --face: #fff; --rim: #12332b; color-scheme: light;
+}
 /* The sign of a sum on the card (+ − × ÷ · :) in the accent colour, so a child reads the operation first; the German
    times dot is small in Lexend, so it is drawn a step bigger (DESIGN.md "Problem card"). Loopy.sum() writes the spans. */
 .problem-card .op { color: var(--accent); }
