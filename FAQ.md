@@ -48,7 +48,7 @@ On the home page, open "Move my stars to another device". The quickest way: poin
 
 The link holds the stars itself, after the `#`. That part of a link never reaches the website, so nothing is sent anywhere. The QR code is drawn on your device too.
 
-To keep a backup, tap **Save backup**. loopy makes a small file (`loopy-stars-2026-10-19.json`) that lands in Downloads or in Files on an iPhone. Keep it in iCloud Drive or Google Drive and it survives a lost phone or cleared browser data. **Open backup** loads it on any device, and asks first.
+To keep a backup, tap **Save backup**. loopy makes a small file (`loopy-stars-2026-10-19.json`) that lands in Downloads or in Files on an iPhone. Keep it in iCloud Drive or Google Drive and it survives a lost phone or cleared browser data. **Open backup** loads it on any device, and asks first. Signed in with Family sync on, the box with these buttons is hidden: tap **Sign out** in ⚙ **Settings**, **For grown-ups**, to show it. Family sync stays on.
 
 The code carries stars, badges, best scores, the day streak, the answers on the grown-ups' page, the Last 5 dots, the age, the game levels and settings, and the last game played (so "Carry on" works on the other device). Loading a code only adds. It never takes stars or answers away, and loading the same code twice counts nothing twice. Codes from before still work: they move stars and best scores.
 

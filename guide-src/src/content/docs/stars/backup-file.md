@@ -31,7 +31,7 @@ The file holds the children's names, stars and progress. Keep it private, like a
 
 ## Open backup
 
-1. On any device, open loopy and go to **Move my stars to another device**.
+1. On any device, open loopy and go to **Move my stars to another device**. If it is hidden, tap **Sign out** in ⚙ **Settings**, under **For grown-ups**. Family sync stays on.
 2. Tap **Open backup**.
 3. Pick the file.
 4. loopy asks "Load Mia's stars here?". Tap **Load**.

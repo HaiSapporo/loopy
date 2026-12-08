@@ -31,7 +31,7 @@ Die Datei enthält die Namen, Sterne und den Fortschritt der Kinder. Halte sie p
 
 ## Sicherung öffnen
 
-1. Öffne loopy auf einem beliebigen Gerät und geh zu **Sterne auf ein anderes Gerät bringen**.
+1. Öffne loopy auf einem beliebigen Gerät und geh zu **Sterne auf ein anderes Gerät bringen**. Ist der Punkt ausgeblendet, tippe in ⚙ **Einstellungen** unter **Für Erwachsene** auf **Abmelden**. Der Familien-Sync bleibt an.
 2. Tippe auf **Sicherung öffnen**.
 3. Wähle die Datei.
 4. loopy fragt "Die Sterne von Mia hier laden?". Tippe auf **Laden**.
