@@ -128,6 +128,11 @@ await wait(4000);
 check("Sync off: loopy-sync.js is never loaded", off.seen.sync === 0, off.seen.sync + " loads");
 check("Sync off: nothing is sent to the sync server", off.seen.server === 0, off.seen.server + " requests");
 await off.page.goto(BASE);
+// "Move my stars to another device": shown when signed out, without the signed-in hint.
+// The hidden attribute, not isVisible(): with Settings open the shelf may be out of view.
+const moveBox = page => page.evaluate(() => !document.querySelector(".transfer").hidden);
+const moveHint = page => page.evaluate(() => !document.getElementById("move-sync").hidden);
+check("Signed out with sync off, the home page shows Move my stars, without the signed-in hint", await moveBox(off.page) && !(await moveHint(off.page)), "");
 await openSettings(off.page);
 check("Settings has a Family sync part", await until(async () => /Family sync/i.test(await syncText(off.page))), "");
 check("Opening Settings sends nothing either", off.seen.server === 0, off.seen.server + " requests");
@@ -411,6 +416,8 @@ check("The account is in no stars code", !(await S1.page.evaluate(() => Loopy.ba
 await S1.page.reload();
 await openSettings(S1.page);
 check("A reload keeps the grown-up signed in", await until(async () => /Signed in with Google/.test(await grownText(S1.page))), "");
+check("Signed in with sync off, Move my stars stays and says to turn on Family sync", await moveBox(S1.page) && await moveHint(S1.page) && /Turn on Family sync/.test(await S1.page.locator("#move-sync").textContent()),
+  JSON.stringify([await moveBox(S1.page), await moveHint(S1.page), await S1.page.locator("#move-sync").textContent()]));
 
 // A second device: the same Google account gives the same loopy account.
 const S2 = await device("S2");
@@ -426,6 +433,7 @@ check("Both devices' sessions point at the same account id", !!accOne && accOne 
 // Sign out here leaves the other device signed in.
 await S1.page.getByRole("button", { name: "Sign out" }).click();
 check("Sign out clears this device", await until(async () => await S1.page.evaluate(() => localStorage.getItem("loopy.account") === null) && /Sign in with Google/.test(await grownText(S1.page))), "");
+check("and the signed-in hint under Move my stars goes at once", await until(async () => !(await moveHint(S1.page))) && await moveBox(S1.page), "");
 check("and the server drops only that session", await until(() => env.DB.sessions.size === 1), env.DB.sessions.size + " sessions");
 await S2.page.reload();
 await openSettings(S2.page);
@@ -518,6 +526,10 @@ check("Family sync turns on for the link test", await until(async () => /^[0-9A-
 await F.page.locator(".touch-agree input").check();
 await tapGoogle(F);
 check("Signed in with sync on", await until(async () => /Signed in with Google/.test(await grownText(F.page))), "");
+check("Signed in with sync on, Move my stars is hidden", await until(async () => !(await moveBox(F.page))), "");
+await F.page.reload();
+check("and stays hidden after a reload, before loopy-sync.js loads", !(await moveBox(F.page)), "");
+await openSettings(F.page);
 const fam = await F.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i), mine = () => [...env.DB.accounts.values()][0];
 await F.page.locator(".touch-link:not(.touch-keep) input").check();
 check("The link tick links the account to the family", await until(() => mine().f === fam), String(mine().f));
@@ -529,6 +541,7 @@ await forgetF.click();
 await forgetF.click();
 check("Turn off everywhere clears the account's link on the server and here", await until(async () => mine().f === null && (await account(F.page)).f === ""), String(mine().f));
 check("and the link tick is hidden while sync is off", await until(() => F.page.locator(".touch-link:not(.touch-keep)").isHidden()), "");
+check("With sync off again, Move my stars comes back at once, with the signed-in hint", await until(async () => await moveBox(F.page) && await moveHint(F.page)), "");
 
 // Keep the family code with the account (issue #378): off by default, a tick while signed in and sync is on, then a
 // new device that signs in is asked once. The server key is a fake one made here.

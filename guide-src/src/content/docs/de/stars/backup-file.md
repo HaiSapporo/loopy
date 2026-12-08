@@ -11,7 +11,7 @@ Eine Sicherungsdatei hält eine Kopie der Sterne außerhalb des Browsers. Sie ü
 ## Sicherung speichern
 
 1. Scroll auf der Startseite nach unten zu **Meine Sterne**.
-2. Öffne **Sterne auf ein anderes Gerät bringen**.
+2. Öffne **Sterne auf ein anderes Gerät bringen**. Bist du angemeldet und der Familien-Sync ist an, ist dieser Punkt ausgeblendet: Der Familien-Sync hält die Sterne dann schon auf jedem Gerät, das beigetreten ist. Um ihn zu zeigen, tippe in ⚙ **Einstellungen** unter **Für Erwachsene** auf **Abmelden**. Der Familien-Sync bleibt an.
 3. Ab zwei Kindern wähle **Alle** oder ein Kind.
 4. Tippe auf **Sicherung speichern**.
 
@@ -31,7 +31,7 @@ Die Datei enthält die Namen, Sterne und den Fortschritt der Kinder. Halte sie p
 
 ## Sicherung öffnen
 
-1. Öffne loopy auf einem beliebigen Gerät und geh zu **Sterne auf ein anderes Gerät bringen**.
+1. Öffne loopy auf einem beliebigen Gerät und geh zu **Sterne auf ein anderes Gerät bringen**. Ist der Punkt ausgeblendet, tippe in ⚙ **Einstellungen** unter **Für Erwachsene** auf **Abmelden**. Der Familien-Sync bleibt an.
 2. Tippe auf **Sicherung öffnen**.
 3. Wähle die Datei.
 4. loopy fragt "Die Sterne von Mia hier laden?". Tippe auf **Laden**.

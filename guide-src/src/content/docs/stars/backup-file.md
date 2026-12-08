@@ -11,7 +11,7 @@ A backup file keeps a copy of the stars outside the browser. It survives a lost 
 ## Save backup
 
 1. On the home page, scroll down to **My stars**.
-2. Open **Move my stars to another device**.
+2. Open **Move my stars to another device**. Signed in with Family sync on, this box is hidden: Family sync already keeps the stars on every device that joined. To show it, tap **Sign out** in ⚙ **Settings**, under **For grown-ups**. Family sync stays on.
 3. With two or more children, pick **Everyone** or one child.
 4. Tap **Save backup**.
 
@@ -31,7 +31,7 @@ The file holds the children's names, stars and progress. Keep it private, like a
 
 ## Open backup
 
-1. On any device, open loopy and go to **Move my stars to another device**.
+1. On any device, open loopy and go to **Move my stars to another device**. If it is hidden, tap **Sign out** in ⚙ **Settings**, under **For grown-ups**. Family sync stays on.
 2. Tap **Open backup**.
 3. Pick the file.
 4. loopy asks "Load Mia's stars here?". Tap **Load**.

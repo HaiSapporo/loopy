@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 8 December 2026
+
+- **Signed in with Family sync on? No more Move my stars box.** Your stars already go by themselves to every device that joined your family, so the home page leaves it out. Signed in without Family sync, the box stays and says how to turn sync on. Without an account, nothing changes.
+
 ## 7 December 2026
 
 - **A grown-up can sign in with Google on the very first visit.** It is a new, optional step in the welcome, after the family code. Tap **Later** to skip it. Settings are simpler too: when the family code is kept with your account, Family sync says a new device only needs to sign in, and the code waits behind **Show the family code**.

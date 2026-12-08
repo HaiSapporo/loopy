@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 8. Dezember 2026
+
+- **Angemeldet mit Familien-Sync? Kein Punkt „Sterne auf ein anderes Gerät bringen“ mehr.** Die Sterne kommen schon von selbst auf jedes Gerät, das eurer Familie beigetreten ist, darum lässt die Startseite ihn weg. Bist du angemeldet ohne Familien-Sync, bleibt der Punkt und sagt, wie du den Sync einschaltest. Ohne Konto ändert sich nichts.
+
 ## 7. Dezember 2026
 
 - **Ein Erwachsener kann sich schon beim allerersten Besuch mit Google anmelden.** Das ist ein neuer, freiwilliger Schritt in der Begrüßung, nach dem Familien-Code. Tippe auf **Später**, um ihn zu überspringen. Die Einstellungen sind auch einfacher: Ist der Familien-Code bei deinem Konto gespeichert, sagt der Familien-Sync, dass ein neues Gerät sich nur anmelden muss, und der Code wartet hinter **Familien-Code zeigen**.
