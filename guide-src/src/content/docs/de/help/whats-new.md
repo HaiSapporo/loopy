@@ -10,7 +10,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 
 ## 8. Dezember 2026
 
-- **Angemeldet mit Familien-Sync? Kein Punkt „Sterne auf ein anderes Gerät bringen“ mehr.** Die Sterne kommen schon von selbst auf deine anderen Geräte, darum lässt die Startseite ihn weg. Bist du angemeldet ohne Familien-Sync, bleibt der Punkt und sagt, wie du den Sync einschaltest. Ohne Konto ändert sich nichts.
+- **Angemeldet mit Familien-Sync? Kein Punkt „Sterne auf ein anderes Gerät bringen“ mehr.** Die Sterne kommen schon von selbst auf jedes Gerät, das eurer Familie beigetreten ist, darum lässt die Startseite ihn weg. Bist du angemeldet ohne Familien-Sync, bleibt der Punkt und sagt, wie du den Sync einschaltest. Ohne Konto ändert sich nichts.
 
 ## 7. Dezember 2026
 

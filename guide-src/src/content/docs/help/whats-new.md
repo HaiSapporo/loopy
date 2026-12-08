@@ -10,7 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 8 December 2026
 
-- **Signed in with Family sync on? No more Move my stars box.** Your stars already go to your other devices by themselves, so the home page leaves it out. Signed in without Family sync, the box stays and says how to turn sync on. Without an account, nothing changes.
+- **Signed in with Family sync on? No more Move my stars box.** Your stars already go by themselves to every device that joined your family, so the home page leaves it out. Signed in without Family sync, the box stays and says how to turn sync on. Without an account, nothing changes.
 
 ## 7 December 2026
 

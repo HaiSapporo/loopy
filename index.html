@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sG8F/L6Iqf5CK5O9w7c5lnZfFkn2mcwiL0+Jo7sydzU='; style-src 'self' 'sha256-Kvuo896q8rjYE3Q/PsabfftMn2NGxJqJ/C6AF5sRhcA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-K9s6DtM+uAGUnbnnw5aljJtT1UDllwID2hnKCqdFJl8='; style-src 'self' 'sha256-Kvuo896q8rjYE3Q/PsabfftMn2NGxJqJ/C6AF5sRhcA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -415,7 +415,7 @@ footer p { margin: 0; }
 Loopy.addStrings({
   en: {
     tagline: "Learn. Play. Repeat.", myStars: "My stars", seeBadges: "See all badges and day streak", moveStars: "Move my stars to another device",
-    moveSync: "You are signed in. Turn on Family sync in ⚙ Settings, For grown-ups, and stars move to your other devices by themselves.",
+    moveSync: "You are signed in. Turn on Family sync in ⚙ Settings, For grown-ups, and stars move by themselves to every device that joins your family.",
     moveHow: "This code holds your stars, badges, day streak, progress, game levels and where you left off. Scan the picture with the other device, send the link, or copy the code and paste it there. Save backup keeps a copy in a file.", yourCode: "Your stars code", copy: "Copy",
     moveKidStars: "Move stars to another device", copyLink: "Copy link", linkCopied: "Link copied! Open it on the other device.",
     sendLink: "Send", qrLabel: "QR code with your stars link", qrScan: "Or point the other device's camera at this code.",
@@ -483,7 +483,7 @@ Loopy.addStrings({
   },
   de: {
     tagline: "Lernen. Spielen. Wiederholen.", myStars: "Meine Sterne", seeBadges: "Alle Abzeichen und die Tage-Serie zeigen", moveStars: "Sterne auf ein anderes Gerät bringen",
-    moveSync: "Du bist angemeldet. Schalte in ⚙ Einstellungen, Für Erwachsene, den Familien-Sync ein, dann kommen die Sterne von selbst auf deine anderen Geräte.",
+    moveSync: "Du bist angemeldet. Schalte in ⚙ Einstellungen, Für Erwachsene, den Familien-Sync ein, dann kommen die Sterne von selbst auf jedes Gerät, das eurer Familie beitritt.",
     moveHow: "Dieser Code enthält deine Sterne, Abzeichen, Tage in Folge, deinen Fortschritt, die Stufen in den Spielen und wo du aufgehört hast. Scanne das Bild mit dem anderen Gerät, sende den Link, oder kopiere den Code und füge ihn dort ein. Sicherung speichern legt eine Kopie in einer Datei ab.", yourCode: "Dein Sterne-Code", copy: "Kopieren",
     moveKidStars: "Sterne auf ein anderes Gerät bringen", copyLink: "Link kopieren", linkCopied: "Link kopiert! Öffne ihn auf dem anderen Gerät.",
     sendLink: "Senden", qrLabel: "QR-Code mit deinem Sterne-Link", qrScan: "Oder richte die Kamera des anderen Geräts auf diesen Code.",
@@ -927,7 +927,7 @@ document.addEventListener("DOMContentLoaded", () => {
 })();
 
 // "Move my stars to another device" is hidden while a grown-up is signed in (loopy.account) and Family sync is on
-// (loopy.sync): the stars already go to the family's other devices by themselves. Signed in without sync, the box
+// (loopy.sync): the stars already go by themselves to every device that joined the family. Signed in without sync, the box
 // stays and says how to turn sync on. Signed out, it is as before. Only the two keys are read, so loopy-sync.js is
 // not loaded for this. A #load= link and its "Load these stars?" question still work with the box hidden.
 (function moveGate() {
@@ -937,8 +937,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const gate = () => {
     let acc = null, sync = null;
     try { acc = obj(localStorage.getItem("loopy.account")); sync = obj(localStorage.getItem("loopy.sync")); } catch (e) { /* storage blocked: show the box */ }
-    const signedIn = !!acc && typeof acc.s === "string" && /^[A-Za-z0-9_-]{43}$/.test(acc.s);
-    const syncOn = !!sync && typeof sync.c === "string" && /^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$/.test(sync.c);
+    // The same checks as loopy-sync.js (acctOf and read): a half-written record keeps the box.
+    const str = (v, re) => typeof v === "string" && re.test(v);
+    const signedIn = !!acc && str(acc.p, /^[a-z]{2,20}$/) && str(acc.s, /^[A-Za-z0-9_-]{43}$/) && str(acc.m, /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/) && acc.m.length <= 254;
+    const syncOn = !!sync && str(sync.c, /^[0-9A-HJKMNP-TV-Z]{4}(-[0-9A-HJKMNP-TV-Z]{4}){3}$/) && str(sync.i, /^[0-9a-f]{32}$/)
+      && str(sync.w, /^[A-Za-z0-9_-]{43}$/) && str(sync.k, /^[A-Za-z0-9+/]{43}=$/);
     const hide = signedIn && syncOn;
     if (hide && box.open) box.open = false;
     box.hidden = hide;

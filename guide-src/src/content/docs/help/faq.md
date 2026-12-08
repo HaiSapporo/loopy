@@ -34,7 +34,7 @@ In this browser, in two stores. Clearing browser data or a private window can lo
 
 ## How do I move stars to another device?
 
-Open **Move my stars to another device** on the home page. Scan the QR code, send the link, or copy the code. Signed in with Google and Family sync on? Then this box is hidden, because your stars already go to your other devices by themselves. See [Move my stars](/loopy/guide/stars/move-stars/).
+Open **Move my stars to another device** on the home page. Scan the QR code, send the link, or copy the code. Signed in with Google and Family sync on? Then this box is hidden, because your stars already go by themselves to every device that joined your family. See [Move my stars](/loopy/guide/stars/move-stars/).
 
 ## loopy has a new address. Are my child's stars safe?
 

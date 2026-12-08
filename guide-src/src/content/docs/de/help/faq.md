@@ -34,7 +34,7 @@ In diesem Browser, in zwei Speichern. Gelöschte Browserdaten oder ein privates 
 
 ## Wie bringe ich Sterne auf ein anderes Gerät?
 
-Öffne auf der Startseite **Sterne auf ein anderes Gerät bringen**. Scanne den QR-Code, schick den Link oder kopiere den Code. Mit Google angemeldet und der Familien-Sync ist an? Dann ist dieser Punkt ausgeblendet, denn die Sterne kommen schon von selbst auf deine anderen Geräte. Mehr unter [Sterne auf ein anderes Gerät bringen](/loopy/guide/de/stars/move-stars/).
+Öffne auf der Startseite **Sterne auf ein anderes Gerät bringen**. Scanne den QR-Code, schick den Link oder kopiere den Code. Mit Google angemeldet und der Familien-Sync ist an? Dann ist dieser Punkt ausgeblendet, denn die Sterne kommen schon von selbst auf jedes Gerät, das eurer Familie beigetreten ist. Mehr unter [Sterne auf ein anderes Gerät bringen](/loopy/guide/de/stars/move-stars/).
 
 ## loopy hat eine neue Adresse. Sind die Sterne meines Kindes sicher?
 
