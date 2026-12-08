@@ -10,6 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 8 December 2026
 
+- **A new look called Meadow takes the place of Clean.** A calm, fresh light theme with a pale mint page, white cards, deep green text and green, blue and gold colours. If you picked Clean, loopy opens in Meadow by itself. An old backup with Clean picks Meadow on a device that has no colour chosen yet.
 - **Signed in with Family sync on? No more Move my stars box.** Your stars already go by themselves to every device that joined your family, so the home page leaves it out. Signed in without Family sync, the box stays and says how to turn sync on. Without an account, nothing changes.
 
 ## 7 December 2026

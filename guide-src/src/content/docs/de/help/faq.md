@@ -66,7 +66,7 @@ Ja, in den meisten Spielen. Schalte in den ⚙ Einstellungen des Spiels **Vorles
 
 ## Kann loopy leichter zu sehen oder zu lesen sein?
 
-Ja. In den ⚙ Einstellungen ändern die runden Farben das Aussehen. **Klar** ist ein ruhiges, helles. Wähle die Farbe **Hoher Kontrast** oder schalte **Leichter lesen** ein. Mehr unter [Sprache und Aussehen](/loopy/guide/de/setup/language-and-look/).
+Ja. In den ⚙ Einstellungen ändern die runden Farben das Aussehen. **Wiese** ist ein ruhiges, helles. Wähle die Farbe **Hoher Kontrast** oder schalte **Leichter lesen** ein. Mehr unter [Sprache und Aussehen](/loopy/guide/de/setup/language-and-look/).
 
 ## Kann ich ändern, wie die Spielknöpfe aussehen?
 

@@ -10,6 +10,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 
 ## 8. Dezember 2026
 
+- **Ein neues Aussehen namens Wiese ersetzt Klar.** Ein ruhiges, frisches helles Thema mit hellmintfarbener Seite, weißen Karten, dunkelgrüner Schrift und Grün, Blau und Gold. Wer Klar gewählt hatte, sieht loopy jetzt von selbst in Wiese. Eine alte Sicherung mit Klar wählt Wiese auf einem Gerät, auf dem noch keine Farbe gewählt ist.
 - **Angemeldet mit Familien-Sync? Kein Punkt „Sterne auf ein anderes Gerät bringen“ mehr.** Die Sterne kommen schon von selbst auf jedes Gerät, das eurer Familie beigetreten ist, darum lässt die Startseite ihn weg. Bist du angemeldet ohne Familien-Sync, bleibt der Punkt und sagt, wie du den Sync einschaltest. Ohne Konto ändert sich nichts.
 
 ## 7. Dezember 2026
