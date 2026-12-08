@@ -32,7 +32,11 @@
   var cleanAge = function (n) { return typeof n === "number" && isFinite(n) && Math.abs(n) <= 11 ? Math.round(n) : null; };
   // Old values that still import: Clean became Meadow (2026-12).
   var RENAMED = { theme: { clean: "meadow" } };
-  var choice = function (k, v) { if (RENAMED[k] && RENAMED[k][v]) v = RENAMED[k][v]; return CHOICES[k].indexOf(v) !== -1 ? v : null; };
+  var choice = function (k, v) {
+    if (typeof v !== "string") return null;
+    if (RENAMED[k] && Object.prototype.hasOwnProperty.call(RENAMED[k], v)) v = RENAMED[k][v];
+    return CHOICES[k].indexOf(v) !== -1 ? v : null;
+  };
   var can = typeof CompressionStream === "function" && typeof DecompressionStream === "function";
 
   function b64(bytes) {

@@ -145,7 +145,7 @@ There are six color themes and one high contrast theme. Black is the default. Th
 | Meadow | #f6f9f7 | #ffffff | #12332b | #13744f | light |
 | High contrast | #000000 | #000000 | #ffffff | #8cc8ff | dark |
 
-**Meadow** is a fresh, light look taken from a set of values cards: a pale mint page, white cards and deep green-black text (#12332b). It replaced Clean (a saved "clean", or one in an old backup, opens as Meadow). Its accents are the cards' colours, each a step darker so every text pair passes WCAG AA, also on `chip`: green `c1` #13744f, blue `c2` #17679f, teal `c3` and `good` #1f6b5a, dark green `c4` #12332b and gold `c5` #82600f. Text on an accent is white. The Soft tile style, with its tinted picture discs, looks most like the cards.
+**Meadow** is a fresh, light look taken from a set of values cards: a pale mint page, white cards and deep green-black text (#12332b). It replaced Clean (a saved "clean" opens as Meadow; an old backup with "clean" sets Meadow on a device with no colour picked yet). Its accents are the cards' colours, each a step darker so every text pair passes WCAG AA, also on `chip`: green `c1` #13744f, blue `c2` #17679f, teal `c3` and `good` #1f6b5a, dark green `c4` #12332b and gold `c5` #82600f. Text on an accent is white. The Soft tile style, with its tinted picture discs, looks most like the cards.
 
 **High contrast** is for kids with low vision. Every text and button passes WCAG AA (checked with axe on every page). On top of its colors:
 
