@@ -11,7 +11,7 @@ Eine Sicherungsdatei hält eine Kopie der Sterne außerhalb des Browsers. Sie ü
 ## Sicherung speichern
 
 1. Scroll auf der Startseite nach unten zu **Meine Sterne**.
-2. Öffne **Sterne auf ein anderes Gerät bringen**.
+2. Öffne **Sterne auf ein anderes Gerät bringen**. Bist du angemeldet und der Familien-Sync ist an, ist dieser Punkt ausgeblendet: Der Familien-Sync hält die Sterne dann schon auf allen deinen Geräten.
 3. Ab zwei Kindern wähle **Alle** oder ein Kind.
 4. Tippe auf **Sicherung speichern**.
 

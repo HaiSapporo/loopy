@@ -11,7 +11,7 @@ A backup file keeps a copy of the stars outside the browser. It survives a lost 
 ## Save backup
 
 1. On the home page, scroll down to **My stars**.
-2. Open **Move my stars to another device**.
+2. Open **Move my stars to another device**. Signed in with Family sync on, this box is hidden: Family sync already keeps the stars on all your devices.
 3. With two or more children, pick **Everyone** or one child.
 4. Tap **Save backup**.
 
