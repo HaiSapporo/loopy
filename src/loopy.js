@@ -1166,6 +1166,8 @@ document.documentElement.classList.add("loopy-building");
     out.brave = out.brave || g.brave;
     return clean(out);
   }
+  try { data = clean(JSON.parse(window.Loopy.store.get(KEY))); } catch (e) {}
+  function save() { window.Loopy.store.set(KEY, JSON.stringify(data)); }
   // Another window earned stars: take its numbers in, and keep the higher one of anything both know.
   function take(text) {
     data = join(data, JSON.parse(text));
