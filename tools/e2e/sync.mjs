@@ -827,15 +827,69 @@ const X = await device("X"), Y = await device("Y");
   await openSettings(X.page);
   check("and the grown-up is signed in", await until(async () => /Signed in with Google/.test(await grownText(X.page))), "");
 }
+// 12. Stars earned on two devices at the same time add up: each device counts its own stars, so the family copy
+// never keeps just the bigger total. A copy read twice adds nothing, and an old copy (no counts per device) only lifts the total.
+const M = await device("M"), N = await device("N");
+{
+  skew += 11000;
+  await M.page.goto(BASE + "math/plus-minus/");
+  await earn(M.page, 2);
+  await M.page.goto(BASE);
+  await openSettings(M.page);
+  await M.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+  const mOn = await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await M.page.locator(".sync-code").innerText()).trim()));
+  const mCode = mOn ? (await M.page.locator(".sync-code").innerText()).trim() : "";
+  skew += 11000;
+  await N.page.goto(BASE + "#family=" + mCode.replace(/-/g, ""));
+  await N.page.getByRole("dialog").getByRole("button", { name: "Join" }).click();
+  check("(setup) a third family: both devices start with 2 stars", await until(async () => await stars(N.page) === 2), String(await stars(N.page).catch(() => "?")));
+  const famId = await M.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i);
+  const leaveGame = p => p.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  // Both open a game before either saves, so neither has the other's stars when it earns its own.
+  skew += 11000;
+  await M.page.goto(BASE + "math/plus-minus/");
+  await N.page.goto(BASE + "math/plus-minus/");
+  await until(async () => await M.page.evaluate(() => !!(window.Loopy && Loopy.sync)) && await N.page.evaluate(() => !!(window.Loopy && Loopy.sync)));
+  await earn(M.page, 4);
+  await earn(N.page, 3);
+  let was = env.DB.rows.get(famId).e;
+  await leaveGame(M.page);
+  check("(setup) M saves its 4 new stars first", await until(() => env.DB.rows.get(famId).e !== was), "");
+  skew += 11000;
+  was = env.DB.rows.get(famId).e;
+  await leaveGame(N.page);
+  check("(setup) N, saving second, reads M's copy and saves the two together", await until(() => env.DB.rows.get(famId).e !== was), "");
+  skew += 11000;
+  await N.page.goto(BASE);
+  check("Stars earned on two devices at once add up on the second: 2 + 4 + 3", await until(async () => await stars(N.page) === 9), String(await stars(N.page).catch(() => "?")));
+  await M.page.goto(BASE);
+  check("and on the first", await until(async () => await stars(M.page) === 9), String(await stars(M.page).catch(() => "?")));
+  const twice = await M.page.evaluate(async () => {
+    const code = await Loopy.backup.exportCode();
+    await Loopy.backup.importCode(code, { quiet: true });
+    await Loopy.backup.importCode(code, { quiet: true });
+    return JSON.parse(Loopy.store.get("loopy.rewards")).stars;
+  });
+  check("The same copy read twice adds nothing", twice === 9, String(twice));
+  const old = await M.page.evaluate(() => {
+    const R = Loopy.rewards, mine = R.join(null, { stars: 0, b: 2, c: { aaaaaaaaaa: 4, bbbbbbbbbb: 3 } });
+    // An old copy that already holds those stars and 1 more from a device not updated yet; one that has fewer.
+    return [R.join(mine, { stars: 10 }).stars, R.join(mine, { stars: 5 }).stars, R.join({ stars: 7 }, null).stars];
+  });
+  check("An old copy without counts per device only lifts the total, and old saved stars are kept", old.join() === "10,9,7", old.join());
+}
 globalThis.fetch = realFetch;
 
-const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd, X, Y].flatMap(d => d.seen.other);
+const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, M, N].flatMap(d => d.seen.other);
 check("Nothing goes anywhere but the site and the sync server", others.length === 0, others.slice(0, 3).join(" "));
 await A.ctx.close();
 await B.ctx.close();
 await R.ctx.close();
 await J.ctx.close();
-for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd, X, Y]) await d.ctx.close();
+for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, M, N]) await d.ctx.close();
 
 console.log("| Check | Result | Got |\n| --- | --- | --- |");
 for (const r of rows) console.log(`| ${r.join(" | ")} |`);

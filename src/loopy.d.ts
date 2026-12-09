@@ -64,6 +64,8 @@ interface LoopyRewards {
   /** { stars, best: {game: streak}, played, brave, ... } as saved for the child. */
   get(): any;
   clean(raw: any): any;
+  /** Two copies of a child's rewards made one: stars add up device by device, nothing is counted twice. */
+  join(mine: any, got: any): any;
   last(): any;
   badgeFor(stars: number): any;
   nextBadge(stars: number): any;
