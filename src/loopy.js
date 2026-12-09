@@ -1124,13 +1124,11 @@ document.documentElement.classList.add("loopy-building");
   var MAX_STARS = 1000000, GAMES = window.Loopy.GAMES;
   var num = function (n) { return window.Loopy.whole(n, MAX_STARS); };
   // This device's id for c, made at its first star and kept for the whole device in "loopy.device".
-  var MAX_DEV = 64, DEV = /^[0-9a-z]{10}$/, device = null;
+  var MAX_DEV = 64, DEV = /^[0-9a-z]{6,12}$/, device = null;
   function me() {
-    if (device) return device;
-    try { device = localStorage.getItem("loopy.device"); } catch (e) {}
-    if (!DEV.test(device || "")) {
-      device = "";
-      crypto.getRandomValues(new Uint8Array(10)).forEach(function (n) { device += (n % 36).toString(36); });
+    try { device = device || localStorage.getItem("loopy.device"); } catch (e) {}
+    if (!DEV.test(device)) {
+      device = Math.random().toString(36).slice(2, 12);
       try { localStorage.setItem("loopy.device", device); } catch (e) {}
     }
     return device;
@@ -1146,33 +1144,28 @@ document.documentElement.classList.add("loopy-building");
     var p = Array.isArray(raw.played) ? raw.played : [];
     GAMES.forEach(function (g) { if (g !== "daily-mix" && p.indexOf(g) !== -1) out.played.push(g); });
     out.brave = raw.brave === true;
-    // At most MAX_DEV devices, the biggest counts; the stars of any left out stay in the total (b grows below).
-    var c = perDevice(raw.c) ? raw.c : {}, sum = 0;
-    Object.keys(c).filter(function (k) { return DEV.test(k) && num(c[k]) > 0; })
-      .sort(function (x, y) { return num(c[y]) - num(c[x]) || (x < y ? -1 : 1); }).slice(0, MAX_DEV)
-      .forEach(function (k) { out.c[k] = num(c[k]); sum += out.c[k]; });
-    // Saved before stars per device: every star so far is the base.
-    out.b = perDevice(raw.c) ? num(raw.b) : out.stars;
-    if (out.b + sum < out.stars) out.b = out.stars - sum;
+    // At most MAX_DEV devices; the stars of any left out stay in the total, as b grows to keep it.
+    var c = perDevice(raw.c) ? raw.c : null, sum = 0;
+    Object.keys(c || {}).slice(0, MAX_DEV).forEach(function (k) { var n = num(c[k]); if (DEV.test(k) && n) { out.c[k] = n; sum += n; } });
+    // Saved before stars per device (no c): every star so far is the base. stars never drops below what was saved.
+    out.b = Math.max(c ? num(raw.b) : 0, out.stars - sum);
     out.stars = Math.min(out.b + sum, MAX_STARS);
     return out;
   }
   // Two copies of a child's rewards made one (see the top). mine is what this device has, got the other copy.
+  // A copy without c only lifts the total to its own stars (clean grows b for that).
   function join(mine, got) {
     var out = clean(mine), g = clean(got);
     if (got && perDevice(got.c)) {
       out.b = Math.max(out.b, g.b);
       Object.keys(g.c).forEach(function (k) { out.c[k] = Math.max(out.c[k] || 0, g.c[k]); });
     }
-    var total = out.b + Object.keys(out.c).reduce(function (n, k) { return n + out.c[k]; }, 0);
-    out.stars = Math.max(total, g.stars);
+    out.stars = g.stars;
     GAMES.forEach(function (k) { if (g.best[k] > (out.best[k] || 0)) out.best[k] = g.best[k]; });
-    g.played.forEach(function (k) { if (out.played.indexOf(k) === -1) out.played.push(k); });
+    out.played = out.played.concat(g.played);
     out.brave = out.brave || g.brave;
     return clean(out);
   }
-  try { data = clean(JSON.parse(window.Loopy.store.get(KEY))); } catch (e) {}
-  function save() { window.Loopy.store.set(KEY, JSON.stringify(data)); }
   // Another window earned stars: take its numbers in, and keep the higher one of anything both know.
   function take(text) {
     data = join(data, JSON.parse(text));
