@@ -877,9 +877,12 @@ const M = await device("M"), N = await device("N");
   const old = await M.page.evaluate(() => {
     const R = Loopy.rewards, mine = R.join(null, { stars: 0, b: 2, c: { aaaaaaaaaa: 4, bbbbbbbbbb: 3 } });
     // An old copy that already holds those stars and 1 more from a device not updated yet; one that has fewer.
-    return [R.join(mine, { stars: 10 }).stars, R.join(mine, { stars: 5 }).stars, R.join({ stars: 7 }, null).stars];
+    // 64 devices with a star each (the most kept), joined with a copy from a 65th device: no star is lost.
+    const many = { stars: 64, b: 0, c: {} };
+    for (let i = 0; i < 64; i++) many.c["dev" + String(i).padStart(4, "0")] = 1;
+    return [R.join(mine, { stars: 10 }).stars, R.join(mine, { stars: 5 }).stars, R.join({ stars: 7 }, null).stars, R.join(many, { stars: 1, b: 0, c: { zzzzzzzzzz: 1 } }).stars];
   });
-  check("An old copy without counts per device only lifts the total, and old saved stars are kept", old.join() === "10,9,7", old.join());
+  check("An old copy without counts per device only lifts the total, old saved stars are kept, and a 65th device loses no star", old.join() === "10,9,7,65", old.join());
 }
 globalThis.fetch = realFetch;
 

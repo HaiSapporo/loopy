@@ -1117,7 +1117,7 @@ document.documentElement.classList.add("loopy-building");
   var STREAKS = [5, 10, 15, 20, 30, 50];
   var STAR_PATH = "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z";
 
-  var data = { stars: 0, best: {}, played: [], brave: false }, upOwed = false;
+  var data = { stars: 0, best: {}, played: [], brave: false, b: 0, c: {} }, upOwed = false;
   var cheeredBest = {}; // one "new best" cheer per run
   var owed = []; // badges earned on the same answer as another card, cheered on the next right answer
   var last = null; // the last answer on this page, for "Report a problem"
@@ -1128,7 +1128,7 @@ document.documentElement.classList.add("loopy-building");
   function me() {
     try { device = device || localStorage.getItem("loopy.device"); } catch (e) {}
     if (!DEV.test(device)) {
-      device = Math.random().toString(36).slice(2, 12);
+      device = (Math.random().toString(36) + "000000").slice(2, 12);
       try { localStorage.setItem("loopy.device", device); } catch (e) {}
     }
     return device;
@@ -1144,9 +1144,11 @@ document.documentElement.classList.add("loopy-building");
     var p = Array.isArray(raw.played) ? raw.played : [];
     GAMES.forEach(function (g) { if (g !== "daily-mix" && p.indexOf(g) !== -1) out.played.push(g); });
     out.brave = raw.brave === true;
-    // At most MAX_DEV devices; the stars of any left out stay in the total, as b grows to keep it.
+    // At most MAX_DEV devices: this one and the biggest counts. The stars of any left out stay in the total, as b grows to keep it.
     var c = perDevice(raw.c) ? raw.c : null, sum = 0;
-    Object.keys(c || {}).slice(0, MAX_DEV).forEach(function (k) { var n = num(c[k]); if (DEV.test(k) && n) { out.c[k] = n; sum += n; } });
+    Object.keys(c || {}).filter(function (k) { return DEV.test(k) && num(c[k]); })
+      .sort(function (x, y) { return (y === device ? 1 : 0) - (x === device ? 1 : 0) || num(c[y]) - num(c[x]); }).slice(0, MAX_DEV)
+      .forEach(function (k) { out.c[k] = num(c[k]); sum += out.c[k]; });
     // Saved before stars per device (no c): every star so far is the base. stars never drops below what was saved.
     out.b = Math.max(c ? num(raw.b) : 0, out.stars - sum);
     out.stars = Math.min(out.b + sum, MAX_STARS);
@@ -1160,7 +1162,9 @@ document.documentElement.classList.add("loopy-building");
       out.b = Math.max(out.b, g.b);
       Object.keys(g.c).forEach(function (k) { out.c[k] = Math.max(out.c[k] || 0, g.c[k]); });
     }
-    out.stars = g.stars;
+    // The whole total before clean, so a count left out past MAX_DEV still stays in it.
+    out.stars = Object.keys(out.c).reduce(function (n, k) { return n + out.c[k]; }, out.b);
+    out.stars = Math.max(out.stars, g.stars);
     GAMES.forEach(function (k) { if (g.best[k] > (out.best[k] || 0)) out.best[k] = g.best[k]; });
     out.played = out.played.concat(g.played);
     out.brave = out.brave || g.brave;
@@ -1388,6 +1392,7 @@ document.documentElement.classList.add("loopy-building");
       var before = badgeFor(data.stars), had = EXTRA.map(hasExtra);
       var id = me();
       data.c[id] = (data.c[id] || 0) + 1;
+      data.stars++;
       data = clean(data);
       if (streak <= 1) cheeredBest[game] = false;
       var newBest = streak > (data.best[game] || 0);
