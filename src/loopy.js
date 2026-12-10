@@ -557,7 +557,7 @@ document.documentElement.classList.add("loopy-building");
     else b.classList.add("pic-only");
     if (many) {
       b.classList.add("many");
-      b.innerHTML += '<svg class="kid-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      b.innerHTML += '<svg class="kid-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
     }
     if (can) {
       /** @type {HTMLButtonElement} */ (b).type = "button";
@@ -806,7 +806,7 @@ document.documentElement.classList.add("loopy-building");
   try { on = localStorage.getItem(KEY) === "easy"; } catch (e) {}
   var root = document.documentElement;
   if (on) root.setAttribute("data-font", "easy");
-  var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19 8 5l5 14M4.8 14h6.4"/><circle cx="17.5" cy="15.5" r="3.5"/><path d="M21 12v7"/></svg>';
+  var ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 16 2.5-7.3a1 1 1 0 1 1.9 0L22 16"/><path d="M15.7 14h5.6"/><path d="m2 16 4-9.7a.5.5 0 0 1 .9 0L11 16"/><path d="M3.3 13h6.4"/></svg>';
   function sync(b, state) {
     b.setAttribute("aria-pressed", String(on));
     state.textContent = Loopy.t(on ? "easyOn" : "easyOff");
@@ -930,12 +930,12 @@ document.documentElement.classList.add("loopy-building");
       rest();
     } catch (e) {}
   }
-  var ON_ICON = '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
-  var OFF_ICON = '<path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  var ON_ICON = '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4A.7.7 0 0 0 11 19.3z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/>';
+  var OFF_ICON = '<path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4A.7.7 0 0 0 11 19.3z"/><path d="m16.5 14.5 5-5"/><path d="m16.5 9.5 5 5"/>';
   function sync() {
     var b = document.getElementById("sound-toggle");
     if (!b) return;
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">' + (on ? ON_ICON : OFF_ICON) + "</svg>";
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + (on ? ON_ICON : OFF_ICON) + "</svg>";
     b.setAttribute("aria-pressed", String(on));
     b.setAttribute("aria-label", Loopy.t(on ? "soundOn" : "soundOff"));
     b.title = Loopy.t(on ? "soundOn" : "soundOff");
@@ -974,7 +974,7 @@ document.documentElement.classList.add("loopy-building");
   var can = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
   var choice = null, opts = null, btn = null, toggle = null, tapped = false, talking = null;
   var v = Loopy.store.get(KEY); if (v === "on" || v === "off") choice = v;
-  var SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  var SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4A.7.7 0 0 0 11 19.3z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.7"/></svg>';
 
   Loopy.addStrings({
     en: { readAloud: "Read aloud", readOn: "On", readOff: "Off", readQuestion: "Read the question aloud", whatIs: "What is {q}?", orWord: "or" },
@@ -1097,7 +1097,12 @@ document.documentElement.classList.add("loopy-building");
 // More badges: for the best streak (10, 20, 50 in a row, in any game), for how many different games
 // were played (5, 10, all), and "Brave" for 10 in a row on a level above the age's start level.
 // Progress is kept in this browser's localStorage (no account, nothing sent anywhere) as
-// { stars, best: { game: best streak }, played: [game, ...], brave: true }.
+// { stars, best: { game: best streak }, played: [game, ...], brave: true, b, c }.
+// Stars per device (since Dec 2026): c is { device id: stars earned on that device }, b the stars from before,
+// and stars is always b + every c. Joining two copies (Family sync, a stars code, another tab) takes the bigger
+// b and, device by device, the bigger count, so stars earned on two devices at the same time add up, and the
+// same copy read twice adds nothing. A copy without c (saved before, or by a device not updated yet) only
+// lifts the total to its own number, as the bigger number won before.
 (function () {
   var KEY = "loopy.rewards";
   // Star badges: [stars, color number]. The name is the string "b" + stars.
@@ -1110,17 +1115,28 @@ document.documentElement.classList.add("loopy-building");
   var EXTRA = [["streak", 10, "s10", 4], ["streak", 20, "s20", 2], ["streak", 50, "s50", 1], ["games", 5, "e5", 3], ["games", 10, "e10", 5], ["games", 15, "eAll", 2], ["brave", 1, "brave", 1]]
     .map(function (b) { return { kind: b[0], n: b[1], key: b[2], color: "--c" + b[3] }; });
   var STREAKS = [5, 10, 15, 20, 30, 50];
-  var STAR_PATH = "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z";
+  var STAR_PATH = "M11.5 2.3a.5.5 0 0 1 .9 0l2.3 4.7a2.1 2.1 0 0 0 1.6 1.2l5.2.8a.5.5 0 0 1 .3.9l-3.7 3.6a2.1 2.1 0 0 0-.6 1.9l.9 5.1a.5.5 0 0 1-.8.6l-4.6-2.4a2.1 2.1 0 0 0-2 0L6.4 21a.5.5 0 0 1-.8-.6l.9-5.1a2.1 2.1 0 0 0-.6-1.9L2.2 9.8a.5.5 0 0 1 .3-.9l5.2-.8a2.1 2.1 0 0 0 1.6-1.2z";
 
-  var data = { stars: 0, best: {}, played: [], brave: false }, upOwed = false;
+  var data = { stars: 0, best: {}, played: [], brave: false, b: 0, c: {} }, upOwed = false;
   var cheeredBest = {}; // one "new best" cheer per run
   var owed = []; // badges earned on the same answer as another card, cheered on the next right answer
   var last = null; // the last answer on this page, for "Report a problem"
   var MAX_STARS = 1000000, GAMES = window.Loopy.GAMES;
   var num = function (n) { return window.Loopy.whole(n, MAX_STARS); };
+  // This device's id for c, made at its first star and kept for the whole device in "loopy.device".
+  var MAX_DEV = 64, DEV = /^[0-9a-z]{6,12}$/, device = null;
+  function me() {
+    try { device = device || localStorage.getItem("loopy.device"); } catch (e) {}
+    if (!DEV.test(device)) {
+      device = (Math.random().toString(36) + "000000").slice(2, 12);
+      try { localStorage.setItem("loopy.device", device); } catch (e) {}
+    }
+    return device;
+  }
+  var perDevice = function (c) { return !!c && typeof c === "object" && !Array.isArray(c); };
   // Only known games and sane numbers are kept, whatever the stored text says.
   function clean(raw) {
-    var out = { stars: 0, best: {}, played: [], brave: false };
+    var out = { stars: 0, best: {}, played: [], brave: false, b: 0, c: {} };
     if (!raw || typeof raw !== "object") return out;
     out.stars = num(raw.stars);
     var b = raw.best && typeof raw.best === "object" ? raw.best : {};
@@ -1128,18 +1144,37 @@ document.documentElement.classList.add("loopy-building");
     var p = Array.isArray(raw.played) ? raw.played : [];
     GAMES.forEach(function (g) { if (g !== "daily-mix" && p.indexOf(g) !== -1) out.played.push(g); });
     out.brave = raw.brave === true;
+    // At most MAX_DEV devices: this one and the biggest counts. The stars of any left out stay in the total, as b grows to keep it.
+    var c = perDevice(raw.c) ? raw.c : null, sum = 0;
+    Object.keys(c || {}).filter(function (k) { return DEV.test(k) && num(c[k]); })
+      .sort(function (x, y) { return (y === device ? 1 : 0) - (x === device ? 1 : 0) || num(c[y]) - num(c[x]); }).slice(0, MAX_DEV)
+      .forEach(function (k) { out.c[k] = num(c[k]); sum += out.c[k]; });
+    // Saved before stars per device (no c): every star so far is the base. stars never drops below what was saved.
+    out.b = Math.max(c ? num(raw.b) : 0, out.stars - sum);
+    out.stars = Math.min(out.b + sum, MAX_STARS);
     return out;
+  }
+  // Two copies of a child's rewards made one (see the top). mine is what this device has, got the other copy.
+  // A copy without c only lifts the total to its own stars (clean grows b for that).
+  function join(mine, got) {
+    var out = clean(mine), g = clean(got);
+    if (got && perDevice(got.c)) {
+      out.b = Math.max(out.b, g.b);
+      Object.keys(g.c).forEach(function (k) { out.c[k] = Math.max(out.c[k] || 0, g.c[k]); });
+    }
+    // The whole total before clean, so a count left out past MAX_DEV still stays in it.
+    out.stars = Object.keys(out.c).reduce(function (n, k) { return n + out.c[k]; }, out.b);
+    out.stars = Math.max(out.stars, g.stars);
+    GAMES.forEach(function (k) { if (g.best[k] > (out.best[k] || 0)) out.best[k] = g.best[k]; });
+    out.played = out.played.concat(g.played);
+    out.brave = out.brave || g.brave;
+    return clean(out);
   }
   try { data = clean(JSON.parse(window.Loopy.store.get(KEY))); } catch (e) {}
   function save() { window.Loopy.store.set(KEY, JSON.stringify(data)); }
   // Another window earned stars: take its numbers in, and keep the higher one of anything both know.
   function take(text) {
-    var got = clean(JSON.parse(text)), mine = data;
-    got.stars = Math.max(got.stars, mine.stars);
-    GAMES.forEach(function (g) { if (mine.best[g] > (got.best[g] || 0)) got.best[g] = mine.best[g]; });
-    mine.played.forEach(function (g) { if (got.played.indexOf(g) === -1) got.played.push(g); });
-    got.brave = got.brave || mine.brave;
-    data = got;
+    data = join(data, JSON.parse(text));
     updateChips();
   }
   window.Loopy.store.watch(KEY, take);
@@ -1321,7 +1356,7 @@ document.documentElement.classList.add("loopy-building");
   Loopy.rewards = {
     BADGES: BADGES, STAR_PATH: STAR_PATH,
     get: function () { return data; },
-    clean: clean, // used by Loopy.backup
+    clean: clean, join: join, // used by Loopy.backup and Family sync
     // The last answer on this page: { ok: true } or { ok: false, d: { q, a, y, k } }, or null before the first one.
     last: function () { return last; },
     badgeFor: badgeFor, nextBadge: nextBadge, confetti: confetti, celebrate: celebrate,
@@ -1355,7 +1390,10 @@ document.documentElement.classList.add("loopy-building");
       // Read what is saved first: another window may have saved a star whose message has not arrived yet.
       try { var now = window.Loopy.store.get(KEY); if (now) take(now); } catch (e) { /* keep this window's numbers */ }
       var before = badgeFor(data.stars), had = EXTRA.map(hasExtra);
+      var id = me();
+      data.c[id] = (data.c[id] || 0) + 1;
       data.stars++;
+      data = clean(data);
       if (streak <= 1) cheeredBest[game] = false;
       var newBest = streak > (data.best[game] || 0);
       if (newBest) { data.best[game] = streak; showBest(game); }
@@ -1818,8 +1856,8 @@ document.documentElement.classList.add("loopy-building");
 // Kept in this browser's localStorage as { "plus-minus": [1, 1, 0, 1, 1], ... }.
 (function () {
   var KEY = "loopy.recent", N = 5, KEEP = 20, GAMES = window.Loopy.GAMES;
-  var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
-  var CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>';
+  var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  var CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
   var Loopy = window.Loopy = window.Loopy || /** @type {Loopy} */ ({});
   // Only known games and lists of up to twenty 0s and 1s are kept, whatever the stored text says.
   function clean(raw) {
@@ -1892,7 +1930,7 @@ window.Loopy.fresh = function (recent, make, keep) {
 // Back button:<a class="home-link" href="../../">&larr; loopy</a> becomes a big button
 // with a back arrow and the loopy bunny logo.
 (function () {
-  var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+  var ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
   var LOGO = '<svg class="back-logo" viewBox="-30 -1180 2773 1460" aria-hidden="true"><g><path fill="currentColor" transform="translate(0 0) scale(1 -1)" d="M239 -11Q143 -11 97.5 40.5Q52 92 52 196V624Q52 668 75 691Q98 714 140 714Q183 714 206.5 691Q230 668 230 624V202Q230 165 244.5 148Q259 131 282 131Q289 131 296.5 132.5Q304 134 313 135Q330 135 338.5 122Q347 109 347 69Q347 34 333 16.5Q319 -1 290 -6Q282 -7 267 -9Q252 -11 239 -11Z"/></g><g><ellipse cx="695" cy="-766" rx="110" ry="300" fill="#fff" stroke="currentColor" stroke-width="35" transform="rotate(-12 695 -512)"/><ellipse cx="695" cy="-766" rx="52" ry="220" fill="#3ddc84" transform="rotate(-12 695 -512)"/><ellipse cx="1204" cy="-766" rx="110" ry="300" fill="#fff" stroke="currentColor" stroke-width="35" transform="rotate(12 1204 -512)"/><ellipse cx="1204" cy="-766" rx="52" ry="220" fill="#3ddc84" transform="rotate(12 1204 -512)"/><clipPath id="lbk0"><path d="M460,-97 A240,240 0 1 1 837,-97 Q648,-193 460,-97Z"/></clipPath><path d="M460,-97 A240,240 0 1 1 837,-97 Q648,-193 460,-97Z" fill="#fff"/><g clip-path="url(#lbk0)"><circle cx="648" cy="-275" r="106" fill="#1d2a3f"/><circle cx="685" cy="-313" r="34" fill="#fff"/></g><path d="M460,-97 A240,240 0 1 1 837,-97 Q648,-193 460,-97Z" fill="none" stroke="currentColor" stroke-width="46" stroke-linejoin="round"/><clipPath id="lbk1"><path d="M1062,-97 A240,240 0 1 1 1439,-97 Q1250,-193 1062,-97Z"/></clipPath><path d="M1062,-97 A240,240 0 1 1 1439,-97 Q1250,-193 1062,-97Z" fill="#fff"/><g clip-path="url(#lbk1)"><circle cx="1250" cy="-275" r="106" fill="#1d2a3f"/><circle cx="1287" cy="-313" r="34" fill="#fff"/></g><path d="M1062,-97 A240,240 0 1 1 1439,-97 Q1250,-193 1062,-97Z" fill="none" stroke="currentColor" stroke-width="46" stroke-linejoin="round"/><path d="M811,-45 Q880,41 950,-11 Q1019,41 1088,-45" fill="none" stroke="currentColor" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/><rect x="876" y="-6" width="72" height="116" rx="21" fill="#fff" stroke="currentColor" stroke-width="21"/><rect x="952" y="-6" width="72" height="116" rx="21" fill="#fff" stroke="currentColor" stroke-width="21"/></g><g><path fill="currentColor" transform="translate(1552 0) scale(1 -1)" d="M140 -189Q98 -189 75 -166Q52 -143 52 -99V412Q52 455 74.5 478Q97 501 139 501Q182 501 204.5 478Q227 455 227 412V354L216 403Q230 448 274.5 475.5Q319 503 376 503Q440 503 488.5 472Q537 441 564 384Q591 327 591 246Q591 167 564 109Q537 51 488.5 20Q440 -11 376 -11Q321 -11 277 15Q233 41 218 83H230V-99Q230 -143 206.5 -166Q183 -189 140 -189ZM320 120Q347 120 367.5 133.5Q388 147 400 174.5Q412 202 412 246Q412 313 386 342.5Q360 372 320 372Q293 372 272 359Q251 346 239 318.5Q227 291 227 246Q227 180 253 150Q279 120 320 120Z"/></g><g><path fill="currentColor" transform="translate(2172 0) scale(1 -1)" d="M195 -189Q164 -189 145 -173Q126 -157 121.5 -131Q117 -105 130 -76L197 69V-3L26 388Q13 418 17.5 444Q22 470 44 485.5Q66 501 104 501Q136 501 155.5 486.5Q175 472 191 430L291 170H257L363 431Q379 472 399.5 486.5Q420 501 455 501Q485 501 503 485.5Q521 470 525 444Q529 418 516 388L289 -122Q271 -162 249.5 -175.5Q228 -189 195 -189Z"/></g></svg>';
   function build() {
     document.querySelectorAll("a.home-link").forEach(function (a) {
@@ -1974,7 +2012,7 @@ window.Loopy.fresh = function (recent, make, keep) {
     /** @type {any} */ (a).refresh();
     return a;
   }
-  var GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  var GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.7 4.1a2.3 2.3 0 0 1 4.7 0 2.3 2.3 0 0 0 3.3 1.9 2.3 2.3 0 0 1 2.3 4 2.3 2.3 0 0 0 0 3.8 2.3 2.3 0 0 1-2.3 4 2.3 2.3 0 0 0-3.3 1.9 2.3 2.3 0 0 1-4.7 0 2.3 2.3 0 0 0-3.3-1.9 2.3 2.3 0 0 1-2.3-4 2.3 2.3 0 0 0 0-3.8A2.3 2.3 0 0 1 6.3 6.1a2.3 2.3 0 0 0 3.3-1.9"/><circle cx="12" cy="12" r="3"/></svg>';
   function build() {
     var btn = document.getElementById("settings-toggle"), panel = document.getElementById("settings-panel");
     if (!btn || !panel) return;
@@ -2016,7 +2054,7 @@ window.Loopy.fresh = function (recent, make, keep) {
 // is copied into an SVG and drawn on a canvas), so it can be saved and added to the issue by hand.
 // Some browsers cannot make it; then the box says to take a screenshot with the device instead.
 (function () {
-  var FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
+  var FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2q2 0 3.1-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/></svg>';
   Loopy.addStrings({
     en: { report: "Report a problem", rpWhat: "A wrong question or answer, or something that looks wrong." },
     de: { report: "Problem melden", rpWhat: "Eine falsche Aufgabe oder Lösung, oder etwas sieht falsch aus." }
@@ -2235,7 +2273,7 @@ Loopy.nextButton = function (btn, answered) {
 //   total()   the score box total when the sheet has points (Class Test: 20 or 25), else the number of problems
 //   quiet     true: no Print worksheet button in Settings (the grown-ups' page prints its own sheet)
 (function () {
-  var PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>';
+  var PRINTER = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>';
   Loopy.addStrings({
     en: { printSheet: "Print worksheet", printNote: "20 problems at this level. Answers on page 2.", printApp: "No print menu? Open loopy in Safari to print. The home screen app cannot print on iPhone." },
     de: { printSheet: "Arbeitsblatt drucken", printNote: "20 Aufgaben auf dieser Stufe. Lösungen auf Seite 2.", printApp: "Kein Druckmenü? Öffne loopy in Safari zum Drucken. Die App auf dem Home-Bildschirm kann auf dem iPhone nicht drucken." }

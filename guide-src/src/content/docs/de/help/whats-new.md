@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 9. Dezember 2026
+
+- **Der Familien-Sync zählt Sterne zusammen.** Ein Kind, das gleichzeitig auf zwei Geräten spielt, oder auf einem ohne Internet, behält jetzt jeden Stern auf beiden. Vorher blieb nur die größere Zahl.
+
 ## 8. Dezember 2026
 
 - **Ein neues Aussehen namens Wiese ersetzt Klar.** Ein ruhiges, frisches helles Thema mit hellmintfarbener Seite, weißen Karten, dunkelgrüner Schrift und Grün, Blau und Gold. Wer Klar gewählt hatte, sieht loopy jetzt von selbst in Wiese. Eine alte Sicherung mit Klar wählt Wiese auf einem Gerät, auf dem noch keine Farbe gewählt ist.

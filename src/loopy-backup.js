@@ -12,8 +12,8 @@
 // p holds every child on the device, or just one (see Loopy.kids). Loading a code gives each child's things to
 // the child here with the same name, or adds that child. A child with no name, and an old code, go to the child
 // playing. On a device with only one child, who has no name and no stars yet, the first child in the code takes their place.
-// Loading a code adds to what is here and never takes anything away: the bigger number wins,
-// and a setting is only taken when this device has not chosen one yet.
+// Loading a code adds to what is here and never takes anything away: the bigger number wins (stars add up
+// device by device, see Loopy.rewards.join), and a setting is only taken when this device has not chosen one yet.
 (function () {
   var Loopy = window.Loopy = window.Loopy || /** @type {Loopy} */ ({});
   var MAX_CODE = 40000, MAX_JSON = 200000, MAX_P = 10, MAX_G = 300, MAX_GV = 4000;
@@ -113,12 +113,8 @@
 
   // Adds a checked child from a code to what this device has. Everything is cleaned again before it is saved.
   function merge(got, id) {
-    var R = Loopy.rewards.clean(read("rewards", id)), r = Loopy.rewards.clean(got.rewards);
-    R.stars = Math.max(R.stars, r.stars);
-    Object.keys(r.best).forEach(function (g) { R.best[g] = Math.max(R.best[g] || 0, r.best[g]); });
-    r.played.forEach(function (g) { if (R.played.indexOf(g) === -1) R.played.push(g); });
-    R.brave = R.brave || r.brave;
-    put("rewards", Loopy.rewards.clean(R), id);
+    // Stars add up device by device, and a copy read twice adds nothing (Loopy.rewards.join).
+    put("rewards", Loopy.rewards.join(read("rewards", id), got.rewards), id);
 
     var D = Loopy.daily.clean(read("daily", id)), d = Loopy.daily.clean(got.daily);
     if (d.last > D.last) { D.last = d.last; D.streak = d.streak; }
