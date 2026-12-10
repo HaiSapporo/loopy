@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nFJsCRs+d56FbYBdrCw93vSUaDH4T4MoTfODCDZyK6U='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-HS7a9iq1cQCGjjxRQrUhJS1MpjKfK7UBdwfVL8XIOXQ=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-oq0hH1DTW0aEZQykTxKgdRvMhF++tkxY6cz3gnZUMxg='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-WaAum714rwNBL2SnitQpzkGR1Druz7iIZDKePWNhEsI='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-HS7a9iq1cQCGjjxRQrUhJS1MpjKfK7UBdwfVL8XIOXQ=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-oq0hH1DTW0aEZQykTxKgdRvMhF++tkxY6cz3gnZUMxg='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -293,7 +293,7 @@ Loopy.addStrings({
     cdWeeksDays: "{w} {wu} and {d} {du}. How many days is that?", cdWeeksDaysWhy: "{w} {wu} {wbe} {wd} days. {wd} plus {d} is {n}.",
     cdWeeks: "How many weeks are {n} days?", cdWeeksWhy: "A week has 7 days. {n} divided by 7 is {w}.",
     cdInWeeks: "It is the {d}. What date is it in {w} {wu}?", cdInWeeksWhy: "{w} {wu} {wbe} {n} days. The {d} plus {n} days is the {a}.",
-    cdDayPlus: "Today is {d}. What day is it in {n} days?", cdDayPlusWhy: "7 days later is {d} again. {n} days is {w} {wu} and {r} more {ru}, so it is {a}.",
+    cdDayPlus: "Today is {d}. What day is it in {n} days?", cdDayPlusWhy: "7 days later is {d} again. {n} days is {w} {wu} and {r} more {ru}, so it is {a}.", cdDayPlusWhyWeeks: "7 days later is {d} again. {n} days is {w} {wu}, so it is {d} again.",
     cdNextMonth: "Which month comes after {m}?", cdPrevMonth: "Which month comes before {m}?",
     cdMonthWhy: "The months go {list}.",
     cdNthMonth: "Which month is month number {n} of the year?", cdNthMonthWhy: "Count from January: {a} is month number {n}.",
@@ -327,7 +327,7 @@ Loopy.addStrings({
     cdWeeksDays: "{w} {wu} und {d} {du}. Wie viele Tage sind das?", cdWeeksDaysWhy: "{w} {wu} {wbe} {wd} Tage. {wd} plus {d} ist {n}.",
     cdWeeks: "Wie viele Wochen sind {n} Tage?", cdWeeksWhy: "Eine Woche hat 7 Tage. {n} geteilt durch 7 ist {w}.",
     cdInWeeks: "Es ist der {d}. Welches Datum ist in {w} {wu}?", cdInWeeksWhy: "{w} {wu} {wbe} {n} Tage. Der {d} plus {n} Tage ist der {a}.",
-    cdDayPlus: "Heute ist {d}. Welcher Tag ist in {n} Tagen?", cdDayPlusWhy: "7 Tage später ist wieder {d}. {n} Tage sind {w} {wu} und {r} {ru} mehr, also ist es {a}.",
+    cdDayPlus: "Heute ist {d}. Welcher Tag ist in {n} Tagen?", cdDayPlusWhy: "7 Tage später ist wieder {d}. {n} Tage sind {w} {wu} und {r} {ru} mehr, also ist es {a}.", cdDayPlusWhyWeeks: "7 Tage später ist wieder {d}. {n} Tage sind {w} {wu}, also ist es wieder {d}.",
     cdNextMonth: "Welcher Monat kommt nach dem {m}?", cdPrevMonth: "Welcher Monat kommt vor dem {m}?",
     cdMonthWhy: "Die Monate gehen so: {list}.",
     cdNthMonth: "Welcher Monat ist der {n}. Monat im Jahr?", cdNthMonthWhy: "Zähle vom Januar an: {a} ist der {n}. Monat.",
@@ -472,7 +472,7 @@ Loopy.addStrings({
     const d = fx ? fn[0] : randInt(7), n = fx ? fn[1] : 8 + randInt(13);
     if (!inRange(d, 0, 6) || !inRange(n, 1, 30)) return null;
     const a = DAYS[(d + n) % 7];
-    return problem("count", "c:dayplus:" + d + ":" + n, t("cdDayPlus", { d: DAYS[d], n }), a, others(DAYS, a, 3), t("cdDayPlusWhy", { d: DAYS[d], n, w: Math.floor(n / 7), r: n % 7, a, ...units(Math.floor(n / 7), 0, n % 7) }), { week: d });
+    return problem("count", "c:dayplus:" + d + ":" + n, t("cdDayPlus", { d: DAYS[d], n }), a, others(DAYS, a, 3), t(n % 7 ? "cdDayPlusWhy" : "cdDayPlusWhyWeeks", { d: DAYS[d], n, w: Math.floor(n / 7), r: n % 7, a, ...units(Math.floor(n / 7), 0, n % 7) }), { week: d });
   }
   // Level 4: months, seasons and dates.
   function makeMonth(fx) {
