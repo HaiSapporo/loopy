@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aIBVJzefGI1A2ndhj7dqk9K54lg4/z7ETTcZyZrSSlk='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-PvZuSvwCpD5kzbyL+n/1XtV3Id9Gd2+kf5N5QY0yG/M='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-86jXoSvFubFqobBwFKmCkW6QdRshC7gLxd1bP4ROqRU='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-dkHbj3hYEPWNlWd4X78ScME97GMTkRFHFA/tSrMpxdI='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -112,7 +112,8 @@ body .loopy-hint, body .loopy-hint.up { animation: none; }
 /* Ebony pieces get a thin boxwood-coloured rim and a soft light glow, so they stand out on walnut too. */
 .pc .b { fill: url(#lb); stroke: var(--b-edge); stroke-width: 36; paint-order: stroke; }
 .pc:has(.b) { --glow: rgb(255 238 205 / 0.6); filter: drop-shadow(0 0 1.5px var(--glow)) drop-shadow(0 2px 1.5px rgb(0 0 0 / 0.4)); }
-.star { font-size: clamp(1rem, 7cqmin, 2.6rem); line-height: 1; pointer-events: none; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4)); }
+.star .lu { display: block; width: 1em; height: 1em; fill: currentColor; }
+.star { font-size: clamp(1rem, 7cqmin, 2.6rem); line-height: 1; color: var(--c5); pointer-events: none; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4)); }
 .drag { position: fixed; z-index: 30; pointer-events: none; transform: translate(-50%, -60%) scale(1.15); }
 .coords { position: absolute; inset: 0; pointer-events: none; font-size: clamp(8px, 2.6cqmin, 14px); font-weight: 700; color: var(--edge); opacity: 0.85; }
 .coords span { position: absolute; display: grid; place-items: center; }
@@ -291,7 +292,7 @@ body .loopy-hint, body .loopy-hint.up { animation: none; }
     <div class="side">
       <div class="choices" id="choices" hidden></div>
       <div class="row2">
-        <button type="button" class="more" id="clue" data-t="cpClue">💡 Clue</button>
+        <button type="button" class="more" id="clue"><svg class="lu" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg> <span data-t="cpClue">Clue</span></button>
         <button type="button" class="next" id="next">Skip</button>
       </div>
     </div>
@@ -299,9 +300,29 @@ body .loopy-hint, body .loopy-hint.up { animation: none; }
 </div>
 
 <script>
+// Lucide icons (ISC, icons/LICENSE.txt) in place of the emoji in this page's labels. luText() swaps a
+// leading or trailing emoji it knows for its icon, in the label's own colour, and keeps the words.
+const LU = {
+  "♞": '<path d="M5 20a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M16.5 18c1-2 2.5-5 2.5-9a7 7 0 0 0-7-7H6.6a1 1 0 0 0-.8 1.6L7 5l-2.3 5.8a2 2 0 0 0 .9 2.5l2.9 1.5"/><path d="m15 5 1.4-1.4"/><path d="m17 8 1.5-1.5"/><path d="M9.7 12.2 7 18"/>',
+  "♛": '<path d="m10.7 5.5-1 5a.7.7 0 0 1-1.1.3L5.9 7.7"/><path d="m13.3 5.5 1 5a.7.7 0 0 0 1.1.3l2.7-3.1"/><path d="M20.4 9 17.5 18"/><path d="M4 20a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M6.5 18 3.6 9"/><circle cx="12" cy="4" r="2"/><circle cx="20" cy="7" r="2"/><circle cx="4" cy="7" r="2"/>',
+  "⚔️": '<path d="m13 19 6-6"/><path d="M14.5 17.5 3.6 6.6A2 2 0 0 1 3 5.2V3h2.2a2 2 0 0 1 1.4.6L17.5 14.5"/><path d="m14.8 6.2 2.6-2.6A2 2 0 0 1 18.8 3H21v2.2a2 2 0 0 1-.6 1.4l-2.6 2.6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="m5 14 4 4"/><path d="m5 21-2-2"/><path d="M7.5 16.5 4 20"/>',
+  "🛡️": '<path d="M20 13c0 5-3.5 7.5-7.7 8.9a1 1 0 0 1-.7 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.5 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  "💥": '<path d="M15.9 4a1.5 1.5 0 0 0-2.5-1.6l-9 9A1.5 1.5 0 0 0 5.5 14h4a.5.5 0 0 1 .5.7L8.1 20a1.5 1.5 0 0 0 2.5 1.6l9-9A1.5 1.5 0 0 0 18.5 10h-4a.5.5 0 0 1-.5-.7z"/>',
+  "📖": '<path d="M12 5v16"/><path d="M20 19A2 2 0 0 0 22 17V5a2 2 0 0 0-2-2L16 3A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/>',
+  "⭐": '<path d="M11.5 2.3a.5.5 0 0 1 .9 0l2.3 4.7a2.1 2.1 0 0 0 1.6 1.2l5.2.8a.5.5 0 0 1 .3.9l-3.7 3.6a2.1 2.1 0 0 0-.6 1.9l.9 5.1a.5.5 0 0 1-.8.6l-4.6-2.4a2.1 2.1 0 0 0-2 0L6.4 21a.5.5 0 0 1-.8-.6l.9-5.1a2.1 2.1 0 0 0-.6-1.9L2.2 9.8a.5.5 0 0 1 .3-.9l5.2-.8a2.1 2.1 0 0 0 1.6-1.2z"/>'
+};
+const luSvg = (k) => '<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">' + LU[k] + "</svg>";
+function luText(node, s) {
+  const w = String(s).split(" "), head = LU[w[0]] ? w.shift() : "", tail = !head && w.length > 1 && LU[w[w.length - 1]] ? w.pop() : "";
+  if (!head && !tail) { node.textContent = s; return; }
+  node.textContent = "";
+  if (head) node.insertAdjacentHTML("beforeend", luSvg(head));
+  node.append((head ? " " : "") + w.join(" ") + (tail ? " " : ""));
+  if (tail) node.insertAdjacentHTML("beforeend", luSvg(tail));
+}
 Loopy.addStrings({
   en: {
-    cpName: "Chess Puzzles", cpLevel: "Level", cpTopic: "Topic", cpAll: "All for my level", cpClue: "💡 Clue",
+    cpName: "Chess Puzzles", cpLevel: "Level", cpTopic: "Topic", cpAll: "All for my level", cpClue: "Clue",
     cpKbd: "Keyboard works too: arrow keys move, Enter picks a square.", hintBoard: "Tap a piece, then where it goes!",
     cpL1: "Meet the pieces", cpL2: "Checkmates", cpL3: "Winning material", cpL4: "Defending", cpL5: "Sacrifice to win", cpL6: "Openings and rules",
     t_rook: "The rook", t_bishop: "The bishop", t_queen: "The queen", t_king: "The king", t_knight: "The knight", t_pawn: "The pawn",
@@ -366,7 +387,7 @@ Loopy.addStrings({
     cpPuzzle: "{t}, puzzle {n}"
   },
   de: {
-    cpName: "Schachrätsel", cpLevel: "Stufe", cpTopic: "Thema", cpAll: "Alle für meine Stufe", cpClue: "💡 Tipp",
+    cpName: "Schachrätsel", cpLevel: "Stufe", cpTopic: "Thema", cpAll: "Alle für meine Stufe", cpClue: "Tipp",
     cpKbd: "Die Tastatur geht auch: Pfeiltasten bewegen, Enter wählt ein Feld.", hintBoard: "Tippe eine Figur an, dann ihr Ziel!",
     cpL1: "Die Figuren", cpL2: "Schachmatt", cpL3: "Material gewinnen", cpL4: "Verteidigen", cpL5: "Opfern und gewinnen", cpL6: "Eröffnung und Regeln",
     t_rook: "Der Turm", t_bishop: "Der Läufer", t_queen: "Die Dame", t_king: "Der König", t_knight: "Der Springer", t_pawn: "Der Bauer",
@@ -548,7 +569,7 @@ const CHESS = (function () {
   ];
   const KINDS = ["pieces", "mate", "win", "defend", "sac", "open"];
   const PIECE = { rook: "r", bishop: "b", queen: "q", king: "k", knight: "n", pawn: "p" };
-  const ICON = ["♞", "♛", "⚔️", "🛡️", "💥", "📖"];
+  const ICON = ["♞", "♛", "⚔️", "🛡️", "💥", "📖"];   // one per level; luText() draws each as its Lucide icon
   const DATA = typeof CP === "object" && CP ? CP : { p: {}, cms: [], cards: {} };
   const has = (topic) => PIECE[topic] || topic === "cms" ? true : topic === "rules" || topic === "manners" ? !!(DATA.cards[topic] || []).length : !!(DATA.p[topic] || []).length;
 
@@ -694,7 +715,7 @@ const CHESS = (function () {
       const i = at(row, col), b = el("button", "sq " + (((i >> 3) + (i & 7)) % 2 ? "l" : "d"));
       b.type = "button"; b.dataset.sq = C.name(i); b.setAttribute("role", "gridcell"); b.tabIndex = i === focusSq ? 0 : -1;
       if (pos.b[i]) b.appendChild(pieceSvg(pos.b[i]));
-      if (current.star === i && !current.grab && !pos.b[i]) b.appendChild(el("span", "star", "⭐"));
+      if (current.star === i && !current.grab && !pos.b[i]) b.appendChild(el("span", "star")).innerHTML = luSvg("⭐");
       if (lastMove && (lastMove.f === i || lastMove.t === i)) b.classList.add("last");
       if (i === sel) b.classList.add("sel");
       if (targets.includes(i)) b.classList.add(pos.b[i] ? "cap" : "dot");
@@ -755,7 +776,7 @@ const CHESS = (function () {
     answered = false; sel = -1; targets = []; lastMove = null; clues = 0; step = 0; busy = false;
     arrowsEl.textContent = ""; promoEl.hidden = true; card.className = "problem-card" + (current.text ? " text" : "");
     feedbackEl.className = "feedback"; feedbackEl.textContent = "";
-    topicEl.textContent = ICON[level] + " " + t("t_" + current.topic); // the level is on the Level pill already
+    luText(topicEl, ICON[level] + " " + t("t_" + current.topic)); // the level is on the Level pill already
     const fresh = !seenTopics.includes(current.topic);
     introEl.hidden = !fresh && current.kind !== "pieces";
     introEl.innerHTML = fresh ? "<b></b> " : "";

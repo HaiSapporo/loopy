@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-53hVYORJMT4Pd5hDexWIrlK+VI9rSdJCmWw0heU6SGE='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-N/MwXhhglkywixZaUF23yZjPYG4mbWqY/SlPFT0cvlI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-q57IDN+yyRZS3HU4gPG9JSnuwvNr7r8JCJCxQjP/eA0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2Scyb7hZcAYhX/2smBKaLq3py4Oiva39vzoWR5NTiDQ='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-N/MwXhhglkywixZaUF23yZjPYG4mbWqY/SlPFT0cvlI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-q57IDN+yyRZS3HU4gPG9JSnuwvNr7r8JCJCxQjP/eA0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -334,6 +334,27 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
 </div>
 
 <script>
+// Lucide icons (ISC, icons/LICENSE.txt) in place of the emoji in this page's labels. luText() swaps a
+// leading or trailing emoji it knows for its icon, in the label's own colour, and keeps the words.
+const LU = {
+  "🔀": '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h2a4 4 0 0 0 3.3-1.7l5.5-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h2a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6a4 4 0 0 1-3.3-1.8l-.4-.5"/>',
+  "🪜": '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 11h8"/><path d="M7 16h12"/><path d="M7 6h3"/>',
+  "🧮": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path d="M15 3v18"/>',
+  "🛟": '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 4.2 4.2"/><path d="m14.8 9.2 4.2-4.2"/><path d="m14.8 14.8 4.2 4.2"/><path d="m9.2 14.8-4.2 4.2"/><circle cx="12" cy="12" r="4"/>',
+  "💞": '<path d="M2 9.5a5.5 5.5 0 0 1 9.6-3.7.6.6 0 0 0 .8 0A5.5 5.5 0 0 1 22 9.5c0 2.3-1.5 4-3 5.5l-5.5 5.3a2 2 0 0 1-3 0L5 15c-1.5-1.5-3-3.2-3-5.5"/>',
+  "🔟": '<path d="M11 12h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 14"/><path d="m7 18 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.8-2.9l-4.2 3.9"/><path d="m2 13 6 6"/>',
+  "👫": '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.1a4 4 0 0 1 0 7.7"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><circle cx="9" cy="7" r="4"/>',
+  "🎯": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'
+};
+const luSvg = (k) => '<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">' + LU[k] + "</svg>";
+function luText(node, s) {
+  const w = String(s).split(" "), head = LU[w[0]] ? w.shift() : "", tail = !head && w.length > 1 && LU[w[w.length - 1]] ? w.pop() : "";
+  if (!head && !tail) { node.textContent = s; return; }
+  node.textContent = "";
+  if (head) node.insertAdjacentHTML("beforeend", luSvg(head));
+  node.append((head ? " " : "") + w.join(" ") + (tail ? " " : ""));
+  if (tail) node.insertAdjacentHTML("beforeend", luSvg(tail));
+}
 Loopy.addStrings({
   en: {
     stName: "Step by Step", stLevel: "Level", stLvTen: "Over the ten, to 20", stUpTo: "Up to {n}", stLvCarry: "Up to {n} with carrying",
@@ -588,9 +609,9 @@ function splitChips(sum) {
     segs.lv.forEach((b, i) => { b.setAttribute("aria-pressed", String(i === lv)); b.textContent = levelName(i); });
     segs.op.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.op === opMode)));
     segs.mode.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
-    segs.way.forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.way === curWay())); b.disabled = !waysAt(lv).includes(b.dataset.way); b.textContent = WAY_ICON[b.dataset.way] + " " + t(WAY_NAME[b.dataset.way]); });
+    segs.way.forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.way === curWay())); b.disabled = !waysAt(lv).includes(b.dataset.way); luText(b, WAY_ICON[b.dataset.way] + " " + t(WAY_NAME[b.dataset.way])); });
     // The chip names the way of the sum on screen, with the school's picture, so the words and the steps join up.
-    $("way-chip").firstChild.textContent = WAY_ICON[sum.way];
+    $("way-chip").firstChild.innerHTML = luSvg(WAY_ICON[sum.way]);
     $("way-chip").lastChild.textContent = t(WAY_NAME[sum.way]);
     segs.split.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.split === splitFirst)));
     const onSplit = pos.type === "split";
