@@ -304,7 +304,7 @@ document.documentElement.classList.add("loopy-building");
     ageOf: function (id) {
       var d = Loopy.defaultAge ? Loopy.defaultAge() : 8, off = 0;
       try { off = parseInt(localStorage.getItem(pre(id) + "loopy.ageOffset"), 10) || 0; } catch (e) {}
-      return Math.max(5, Math.min(16, d + off));
+      return Math.max(3, Math.min(16, d + off));
     },
     edit: function (id, name, pic, age) {
       var k = find(id);
@@ -385,8 +385,8 @@ document.documentElement.classList.add("loopy-building");
     var down = round("", Loopy.t("younger"), "−"), up = round("", Loopy.t("older"), "+"), show = el("span");
     down.className = up.className = "";
     show.setAttribute("aria-live", "polite");
-    var sync = function () { show.textContent = Loopy.ageText(age); down.disabled = age <= 5; up.disabled = age >= 16; };
-    down.addEventListener("click", function () { age = Math.max(5, age - 1); sync(); });
+    var sync = function () { show.textContent = Loopy.ageText(age); down.disabled = age <= 3; up.disabled = age >= 16; };
+    down.addEventListener("click", function () { age = Math.max(3, age - 1); sync(); });
     up.addEventListener("click", function () { age = Math.min(16, age + 1); sync(); });
     row.appendChild(down); row.appendChild(show); row.appendChild(up);
     sync();
@@ -461,7 +461,7 @@ document.documentElement.classList.add("loopy-building");
   // picture" and "Add a child". The child chip opens it on phones (home) and on every game page, so a
   // brother or sister can take over without going to the home page first. Tapping a child switches.
   function switcher() {
-    var dlg = el("dialog", "kid-dialog kid-switch");
+    var little = document.documentElement.hasAttribute("data-little"), dlg = el("dialog", "kid-dialog kid-switch");
     dlg.setAttribute("aria-labelledby", "kid-switch-title");
     var form = el("form");
     form.method = "dialog";
@@ -485,15 +485,18 @@ document.documentElement.classList.add("loopy-building");
       text.appendChild(el("span", "kid-row-age", age));
       if (on) b.appendChild(el("span", "kid-row-on", "✓")).setAttribute("aria-hidden", "true");
       b.addEventListener("click", function () { if (on) dlg.close(); else use(k.id); });
-      var pen = round("kid-line-edit", Loopy.t("kidChange", { name: Loopy.kids.label(k) }), "✎");
-      pen.addEventListener("click", function () { dlg.close(); open(find(k.id)); });
       line.appendChild(b);
-      line.appendChild(pen);
+      // In Little mode the sheet only switches: no ✎ and no Add a child (those are for grown-ups).
+      if (!little) {
+        var pen = round("kid-line-edit", Loopy.t("kidChange", { name: Loopy.kids.label(k) }), "✎");
+        pen.addEventListener("click", function () { dlg.close(); open(find(k.id)); });
+        line.appendChild(pen);
+      }
       list.appendChild(line);
     });
     form.appendChild(list);
     var foot = el("div", "kid-foot kid-switch-foot");
-    if (data.list.length < MAX) {
+    if (data.list.length < MAX && !little) {
       var add = el("button", "kid-btn quiet", "+ " + Loopy.t("kidAdd"));
       add.type = "button";
       add.addEventListener("click", function () { dlg.close(); open(null); });
@@ -553,7 +556,9 @@ document.documentElement.classList.add("loopy-building");
     var gear = document.getElementById("settings-toggle");
     if (!gear) return;
     var k = find(data.on), can = typeof HTMLDialogElement === "function", many = data.list.length > 1;
-    var b = el(can ? "button" : "span", "kid-chip");
+    // In Little mode a single child's chip opens nothing (changing the name is for grown-ups).
+    var live = can && (many || !document.documentElement.hasAttribute("data-little"));
+    var b = el(live ? "button" : "span", "kid-chip");
     b.appendChild(el("span", "kid-pic", k.pic)).setAttribute("aria-hidden", "true");
     if (k.name) b.appendChild(el("span", "kid-chip-name", k.name));
     else b.classList.add("pic-only");
@@ -561,13 +566,13 @@ document.documentElement.classList.add("loopy-building");
       b.classList.add("many");
       b.innerHTML += '<svg class="kid-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
     }
-    if (can) {
+    if (live) {
       /** @type {HTMLButtonElement} */ (b).type = "button";
       var name = Loopy.kids.label(k);
       b.setAttribute("aria-label", many ? Loopy.t("kidSwitch", { name: name }) : k.name ? Loopy.t("kidChange", { name: k.name }) : Loopy.t("kidEditAria"));
       b.setAttribute("aria-haspopup", "dialog");
       b.addEventListener("click", function () { if (many) switcher(); else open(find(data.on)); });
-    } else if (!k.name) b.hidden = true;
+    } else if (!k.name && !can) b.hidden = true;
     if (!gear.closest(".bar-right")) {
       // Home: the star counter (when the page has one before ⚙), the chip and ⚙ Settings side by side
       // under the tagline, in the order of the game bar. On phones this is the one top row.
@@ -844,7 +849,7 @@ document.documentElement.classList.add("loopy-building");
 // The default age comes from a birth month of August 2018 and goes up by itself each year.
 (function () {
   var BIRTH_YEAR = 2018, BIRTH_MONTH = 8;
-  var MIN = 5, MAX = 16, KEY = "loopy.ageOffset";
+  var MIN = 3, MAX = 16, KEY = "loopy.ageOffset";
   var clamp = function (n) { return Math.max(MIN, Math.min(MAX, n)); };
 
   function defaultAge() {
@@ -898,6 +903,40 @@ document.documentElement.classList.add("loopy-building");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
   else build();
+})();
+
+// Little mode: a picture home and games for a child who cannot read yet (ages 3 to 5). On from age 3 and 4 by
+// itself, offered at 5 (Settings, "Little home"), never from 6. Saved per child as "on" or "off"; anything else
+// means by age, and an "on" kept from a younger age is ignored at 6 and up. <html data-little> is "home" on the
+// home page (the normal page stays hidden until the Little home is built, src/loopy-little.js) and "on" on other
+// pages. It is gone while a grown-up has the grown-up view open (sessionStorage "loopy.grownup", ten minutes).
+(function () {
+  var KEY = "loopy.little", html = document.documentElement, me = /** @type {HTMLScriptElement} */ (document.currentScript);
+  var home = !!me && !!me.src && new URL(".", me.src).pathname === location.pathname.replace(/index\.html$/, "");
+  function saved() { var v = Loopy.store.get(KEY); return v === "on" || v === "off" ? v : null; }
+  function on() { var a = Loopy.getAge(), v = saved(); return a <= 5 && (v === "on" || (v === null && a <= 4)); }
+  function grown() { try { return Date.now() - (+sessionStorage.getItem("loopy.grownup") || 0) < 6e5; } catch (e) { return false; } }
+  function target() { return on() && !grown() ? (home ? "home" : "on") : ""; }
+  function mark() {
+    var m = target();
+    if (m) html.setAttribute("data-little", m); else html.removeAttribute("data-little");
+    return m;
+  }
+  // Something changed (the age, the choice here or in another window). The home page starts afresh when its look
+  // flips, but not under an open sheet (the welcome sheet reloads when it closes).
+  function change() {
+    if (!home) mark();
+    else if (target() !== (html.getAttribute("data-little") || "") && !document.querySelector("dialog[open]")) location.reload();
+  }
+  Loopy.little = { KEY: KEY, on: on, saved: saved, grown: grown, isHome: home, set: function (v) { Loopy.store.set(KEY, v === "on" ? "on" : "off"); change(); } };
+  window.addEventListener("loopy:age", change);
+  Loopy.store.watch(KEY, change);
+  if (mark() === "home") {
+    // Never a blank page: if the Little home is not built in time, the normal home shows.
+    var giveUp = function () { if (!document.getElementById("little-home")) { html.removeAttribute("data-little"); window.dispatchEvent(new Event("loopy:little")); } };
+    Loopy.load("little").catch(giveUp);
+    setTimeout(giveUp, 2500);
+  }
 })();
 
 // Loopy sounds: short tones made in the browser (no files). The mute choice is remembered.
@@ -1067,6 +1106,8 @@ document.documentElement.classList.add("loopy-building");
   }
 
   Loopy.speech = {
+    // Reads text now with the voice for the page's language (Little mode's speaker buttons; they are a tap, so the browser allows it).
+    say: say,
     question: function (o) {
       opts = o;
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build);
@@ -1346,7 +1387,7 @@ document.documentElement.classList.add("loopy-building");
   var GATE = "soft", GATE_HOST = "loopykids.de";
   // Without count nothing is counted: a hard game page that opens with a card due asks at once, so a reload does not get past it.
   function gate(count, g) {   // count: 1 for an answer, nothing for a hard game page opening; g: the saved numbers
-    if (GATE === "off" || location.hostname !== GATE_HOST || window.top !== window) return;
+    if (GATE === "off" || location.hostname !== GATE_HOST || window.top !== window || Loopy.little.on()) return;
     try { g = JSON.parse(localStorage.getItem("loopy.gate")); } catch (e) {}
     g = { n: Loopy.whole(g && g.n, 1e9) + (count ? 1 : 0), next: Loopy.whole(g && g.next, 1e9) || 5 };
     try { if (count) localStorage.setItem("loopy.gate", JSON.stringify(g)); } catch (e) { return; }
@@ -1543,7 +1584,8 @@ document.documentElement.classList.add("loopy-building");
     if (!h) return false;
     h.apply();
     Loopy.sound.play("badge");
-    Loopy.rewards.celebrate(Loopy.t("levelUpNow"), why + " " + h.label, true, [{ label: Loopy.t("yay") }, { label: Loopy.t("backStep"), fn: h.undo }]);
+    // quiet (Little mode): a toast with no buttons.
+    Loopy.rewards.celebrate(Loopy.t("levelUpNow"), why + " " + h.label, !L.quiet, L.quiet ? undefined : [{ label: Loopy.t("yay") }, { label: Loopy.t("backStep"), fn: h.undo }]);
     return true;
   }
   function easier() {
@@ -1574,7 +1616,7 @@ document.documentElement.classList.add("loopy-building");
     get: function () { return L ? { at: at(), of: L.names.length, base: L.base ? clamp(L.base()) : 0, name: name(at()) } : null; },
     // rewards.wrong calls this: offers an easier level once a visit, after 3 wrong in the last 5.
     stuck: function (game) {
-      if (!L || asked || at() < 1 || !Loopy.recent) return;
+      if (!L || L.quiet || asked || at() < 1 || !Loopy.recent) return;
       var r = Loopy.recent.get(game).slice(-5);
       if (r.length < 5 || r.filter(function (v) { return v === 0; }).length < 3) return;
       asked = true;
@@ -2380,7 +2422,12 @@ Loopy.nextButton = function (btn, answered) {
 
 // Show the page. This listener is added last, so it runs after every part above is built.
 (function () {
-  var show = function () { document.documentElement.classList.remove("loopy-building"); };
+  var show = function () {
+    var h = document.documentElement, go = function () { h.classList.remove("loopy-building"); };
+    // The Little home shows when it is built (or when it gave up: loopy:little, see Loopy.little).
+    if (h.getAttribute("data-little") !== "home" || document.getElementById("little-home")) go();
+    else window.addEventListener("loopy:little", go, { once: true });
+  };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", show);
   else show();
 })();

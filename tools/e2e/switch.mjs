@@ -177,7 +177,7 @@ console.log("7. 16 and older");
 await page.evaluate(() => localStorage.setItem("loopy.kid.1.loopy.ageOffset", "40"));
 check((await page.evaluate(() => Loopy.kids.ageOf(1))) === 16, "a saved age far above 16 still reads as 16");
 await page.evaluate(() => localStorage.setItem("loopy.kid.1.loopy.ageOffset", "-40"));
-check((await page.evaluate(() => Loopy.kids.ageOf(1))) === 5, "a saved age far below 5 still reads as 5");
+check((await page.evaluate(() => Loopy.kids.ageOf(1))) === 3, "a saved age far below 3 still reads as 3");
 await page.evaluate(() => localStorage.setItem("loopy.kid.1.loopy.ageOffset", String(16 - Loopy.defaultAge() - 1)));
 await page.click(".kid-set-row .kid-chip");
 await page.locator(".kid-switch .kid-line-edit").first().click();
