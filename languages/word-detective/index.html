@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PjrUW7uAY/7GQlnT39M/BNU1ROt10uBne7HMGafjIks='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-9WzT2cGwgH+JMbwNH3bNHgxwkBX/bnjVG0K/2K32mrI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-groA4+QlUiGKy5SxnZ+kPCvtamF35StzhAuIgHHewfI='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-INt9ikL4JJz00himqWzNWZD2By3j9svLIeLoMF80SEE='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-9WzT2cGwgH+JMbwNH3bNHgxwkBX/bnjVG0K/2K32mrI=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-groA4+QlUiGKy5SxnZ+kPCvtamF35StzhAuIgHHewfI='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -393,7 +393,7 @@ Loopy.addStrings({
     wdClosed: "Case closed", wdOpen: "Not this time",
     wdTries: "Solved in {n} tries.", wdTry1: "Solved in 1 try!", wdWas: "The word was “{w}”.",
     wdNext: "Next case →", wdFile: "Close the case file →", wdAgain: "New case file",
-    wdFileDone: "Case file closed!", wdSolved: "{n} of 5 cases solved.", wdStars: "+{n} stars",
+    wdFileDone: "Case file closed!", wdSolved: "{n} of 5 cases solved.", wdStars: "+{n} stars", wdStar: "+1 star",
     wdRank: "Rank: {r}", wdRookie: "Rookie", wdDetective: "Detective", wdSuper: "Super Sleuth",
     wdHowSuper: "Solve all 5 in 3 tries or fewer for Super Sleuth.", wdHowDet: "Solve all 5 for Detective.", wdHowTop: "The top rank. Can you do it again?",
     wdEraseAria: "Erase the last letter", wdCheck: "Check",
@@ -415,7 +415,7 @@ Loopy.addStrings({
     wdClosed: "Fall gelöst", wdOpen: "Diesmal nicht",
     wdTries: "Gelöst in {n} Versuchen.", wdTry1: "Gelöst im 1. Versuch!", wdWas: "Das Wort war „{w}“.",
     wdNext: "Nächster Fall →", wdFile: "Akte schließen →", wdAgain: "Neue Akte",
-    wdFileDone: "Akte geschlossen!", wdSolved: "{n} von 5 Fällen gelöst.", wdStars: "+{n} Sterne",
+    wdFileDone: "Akte geschlossen!", wdSolved: "{n} von 5 Fällen gelöst.", wdStars: "+{n} Sterne", wdStar: "+1 Stern",
     wdRank: "Rang: {r}", wdRookie: "Neuling", wdDetective: "Detektiv", wdSuper: "Superdetektiv",
     wdHowSuper: "Löse alle 5 in höchstens 3 Versuchen für Superdetektiv.", wdHowDet: "Löse alle 5 Fälle für Detektiv.", wdHowTop: "Der höchste Rang. Schaffst du es nochmal?",
     wdEraseAria: "Letzten Buchstaben löschen", wdCheck: "Prüfen",
@@ -693,7 +693,7 @@ function marks(guess, answer) {
     resultEl.appendChild(el("p", "mean", t("wdSolved", { n: solved })));
     const stars = el("div", "stars");
     stars.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 2.3a.5.5 0 0 1 .9 0l2.3 4.7a2.1 2.1 0 0 0 1.6 1.2l5.2.8a.5.5 0 0 1 .3.9l-3.7 3.6a2.1 2.1 0 0 0-.6 1.9l.9 5.1a.5.5 0 0 1-.8.6l-4.6-2.4a2.1 2.1 0 0 0-2 0L6.4 21a.5.5 0 0 1-.8-.6l.9-5.1a2.1 2.1 0 0 0-.6-1.9L2.2 9.8a.5.5 0 0 1 .3-.9l5.2-.8a2.1 2.1 0 0 0 1.6-1.2z"/></svg>';
-    stars.appendChild(document.createTextNode(t("wdStars", { n: solved })));
+    stars.appendChild(document.createTextNode(solved === 1 ? t("wdStar") : t("wdStars", { n: solved })));
     resultEl.appendChild(stars);
     const box = el("div", "rank"); box.appendChild(el("span", "ic")).innerHTML = luSvg(quick ? "🕵️" : solved === CASES ? "🔎" : "🐰");
     const txt = el("div"); txt.appendChild(el("b", "", t("wdRank", { r: t(rank) }))); txt.appendChild(el("small", "", t(quick ? "wdHowTop" : solved === CASES ? "wdHowSuper" : "wdHowDet")));

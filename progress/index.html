@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1VsnoA8X+5Yyt5vMdVjtSLdPh0R3wo6YLsRWWkYE6HU='; style-src 'self' 'sha256-pPc76vQHadXkMm/hqDY4vLXS0Jq32kwetC+1cxu3Fok='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vSZQDCv2Ae2gDyY6GtBRQTWrhtyP8i+MUM7QVh1/8WA='; style-src 'self' 'sha256-pPc76vQHadXkMm/hqDY4vLXS0Jq32kwetC+1cxu3Fok='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -243,11 +243,11 @@ Loopy.addStrings({
     prMore: "Show {n} more", prToday: "Today", prYesterday: "Yesterday",
     prClearTitle: "Your data", prClear: "Clear answers", prSure: "Tap again to clear all answers", prCleared: "Cleared. Stars and badges are kept.",
     prPrivacy: "These answers are saved only in this browser. Nothing is sent anywhere. They move with the stars code, and answers older than 30 days are deleted by themselves.",
-    prSumTitle: "This week, Monday to today", prSumAnswers: "{n} answers", prSumRight: "{p}% right", prSumNone: "Nothing played yet this week.", prSumNever: "Nothing played in the last 30 days.",
+    prSumTitle: "This week, Monday to today", prSumAnswers: "{n} answers", prSumAnswer: "1 answer", prSumRight: "{p}% right", prSumNone: "Nothing played yet this week.", prSumNever: "Nothing played in the last 30 days.",
     prUp: "▲ up from {p}% last week", prDown: "▼ down from {p}% last week", prSame: "Same as last week", prNoLast: "Nothing played last week",
     prDaysPlayed: "Played {p} of {n} days", prBarsAria: "Right answers in the last four weeks: {list}", prBarWeek: "{p}% right", prBarNone: "not played",
     prNext: "Practise next", prNextHow: "Each button opens the game set to just this.", prNextNone: "Nothing to practise yet. Play a few games and come back.",
-    prMissed: "Missed {n} times this week in {games}.", prMissedLast: "Missed {n} times last week in {games}.", prAnd: " and ", prPractise: "Practise →",
+    prMissed: "Missed {n} times this week in {games}.", prMissedLast: "Missed {n} times last week in {games}.", prMissed1: "Missed once this week in {games}.", prMissedLast1: "Missed once last week in {games}.", prAnd: " and ", prPractise: "Practise →",
     prReady: "Ready for more: {game}", prReadyText: "{r} of {n} right in two weeks.", prReadyHow: "Try the next level.", prReadyNext: "Try the next level: {name}.", prLevelUp: "Level up →",
     prLevel: "Level {n} of {of} · {name}", prLevelWentUp: "▲ went up this week", prLevelEasier: "▼ a bit easier this week",
     prBetter: "▲ Better than last week.", prWorse: "▼ Harder than last week.",
@@ -296,7 +296,7 @@ Loopy.addStrings({
     prBrand: "Learn. Play. Repeat.",
     prSheet: "Print a practice sheet", prSheetMaking: "Making the sheet…", prSheetGo: "Print the sheet", prSheetReady: "The sheet is ready. Tap Print the sheet.", prSheetFail: "The sheet could not be made. Open a game and print its worksheet from Settings instead.",
     prSheetTitle: "Practice sheet", prSheetTitleKid: "Practice sheet for {name}", prSheetHow: "20 problems of the kinds missed most. Answers on the last page.",
-    prStars: "{n} stars", prDays: "{n} days in a row", prDay: "1 day in a row", prBadge: "{name}", prBest: "Best streak: {n}", prGameBest: "Best streak: {n} in a row", prPlay: "Play →",
+    prStars: "{n} stars", prStar: "1 star", prDays: "{n} days in a row", prDay: "1 day in a row", prBadge: "{name}", prBest: "Best streak: {n}", prGameBest: "Best streak: {n} in a row", prPlay: "Play →",
     gPlusMinus: "Plus and Minus", gTimesShare: "Times and Share", gTimesSprint: "Times Tables Sprint", gClock: "What Time Is It?", gSoundSpell: "Sound Spell", gDailyMix: "Today's 10", gMake10: "Make 10", gBiggerSmaller: "Bigger or Smaller", gPizza: "Pizza Fractions", gCoinsChange: "Coins and Change", gWordMatch: "Word Match", gSpellIt: "Spell It", gSentence: "Sentence Builder", gQuickFacts: "Quick Facts", gSortIt: "Sort It", gGraphs: "Graphs and Data", gBox: "Box Multiplication", gWhereIsIt: "Where Is It?", gFlags: "Flags and Capitals", gEquation: "Equation Balance", gPercent: "Percent and Ratio", gStep: "Step by Step", gShapes: "Shapes and Angles", gCalendar: "Calendar and Dates", gMeasure: "Measure It", gPatterns: "Number Patterns", gTimesGrid: "Times Table Grid", gTensOnes: "Tens and Ones", gEnough: "Is It Enough?", gWhichWay: "Which Way?", gClassTest: "Class Test", gSpellQuiz: "Spelling Quiz", gWordTrail: "Word Trail", gWordDetective: "Word Detective", gMyWords: "My Words", gWordForms: "Word Forms", gReadAnswer: "Read and Answer", gChess: "Chess Puzzles",
     tipNone: "Not played this week. A few minutes a day helps.", tipAll: "All right this week. Try a harder level in Settings.",
     tipLast: "Mostly right. Keep going.",
@@ -426,11 +426,11 @@ Loopy.addStrings({
     prMore: "{n} weitere zeigen", prToday: "Heute", prYesterday: "Gestern",
     prClearTitle: "Deine Daten", prClear: "Antworten löschen", prSure: "Nochmal tippen, um alle Antworten zu löschen", prCleared: "Gelöscht. Sterne und Abzeichen bleiben.",
     prPrivacy: "Diese Antworten liegen nur in diesem Browser. Nichts wird gesendet. Sie ziehen mit dem Sterne-Code um, und Antworten älter als 30 Tage werden von selbst gelöscht.",
-    prSumTitle: "Diese Woche, Montag bis heute", prSumAnswers: "{n} Antworten", prSumRight: "{p}% richtig", prSumNone: "Diese Woche noch nichts gespielt.", prSumNever: "In den letzten 30 Tagen nichts gespielt.",
+    prSumTitle: "Diese Woche, Montag bis heute", prSumAnswers: "{n} Antworten", prSumAnswer: "1 Antwort", prSumRight: "{p}% richtig", prSumNone: "Diese Woche noch nichts gespielt.", prSumNever: "In den letzten 30 Tagen nichts gespielt.",
     prUp: "▲ mehr als letzte Woche ({p}%)", prDown: "▼ weniger als letzte Woche ({p}%)", prSame: "Wie letzte Woche", prNoLast: "Letzte Woche nichts gespielt",
     prDaysPlayed: "An {p} von {n} Tagen gespielt", prBarsAria: "Richtige Antworten in den letzten vier Wochen: {list}", prBarWeek: "{p}% richtig", prBarNone: "nicht gespielt",
     prNext: "Als Nächstes üben", prNextHow: "Jeder Knopf öffnet das Spiel genau damit.", prNextNone: "Noch nichts zu üben. Spielt ein paar Spiele und schaut wieder vorbei.",
-    prMissed: "Diese Woche {n}-mal falsch in {games}.", prMissedLast: "Letzte Woche {n}-mal falsch in {games}.", prAnd: " und ", prPractise: "Üben →",
+    prMissed: "Diese Woche {n}-mal falsch in {games}.", prMissedLast: "Letzte Woche {n}-mal falsch in {games}.", prMissed1: "Diese Woche einmal falsch in {games}.", prMissedLast1: "Letzte Woche einmal falsch in {games}.", prAnd: " und ", prPractise: "Üben →",
     prReady: "Bereit für mehr: {game}", prReadyText: "{r} von {n} richtig in zwei Wochen.", prReadyHow: "Probiert die nächste Stufe.", prReadyNext: "Probiert die nächste Stufe: {name}.", prLevelUp: "Stufe hoch →",
     prLevel: "Stufe {n} von {of} · {name}", prLevelWentUp: "▲ diese Woche aufgestiegen", prLevelEasier: "▼ diese Woche etwas leichter",
     prBetter: "▲ Besser als letzte Woche.", prWorse: "▼ Schwerer als letzte Woche.",
@@ -479,7 +479,7 @@ Loopy.addStrings({
     prBrand: "Lernen. Spielen. Wiederholen.",
     prSheet: "Übungsblatt drucken", prSheetMaking: "Blatt wird gemacht…", prSheetGo: "Blatt drucken", prSheetReady: "Das Blatt ist fertig. Tippe auf Blatt drucken.", prSheetFail: "Das Blatt konnte nicht gemacht werden. Öffnet ein Spiel und druckt dort in den Einstellungen das Arbeitsblatt.",
     prSheetTitle: "Übungsblatt", prSheetTitleKid: "Übungsblatt für {name}", prSheetHow: "20 Aufgaben der Arten, die am häufigsten falsch waren. Lösungen auf der letzten Seite.",
-    prStars: "{n} Sterne", prDays: "{n} Tage hintereinander", prDay: "1 Tag hintereinander", prBadge: "{name}", prBest: "Beste Serie: {n}", prGameBest: "Beste Serie: {n} hintereinander", prPlay: "Spielen →",
+    prStars: "{n} Sterne", prStar: "1 Stern", prDays: "{n} Tage hintereinander", prDay: "1 Tag hintereinander", prBadge: "{name}", prBest: "Beste Serie: {n}", prGameBest: "Beste Serie: {n} hintereinander", prPlay: "Spielen →",
     gPlusMinus: "Plus und Minus", gTimesShare: "Mal und Teilen", gTimesSprint: "Einmaleins-Sprint", gClock: "Wie spät ist es?", gSoundSpell: "Anlaut und Endlaut", gDailyMix: "Die 10 von heute", gMake10: "Ergänze bis 10", gBiggerSmaller: "Größer oder kleiner", gPizza: "Pizza-Brüche", gCoinsChange: "Münzen und Wechselgeld", gWordMatch: "Bild und Wort", gSpellIt: "Wörter schreiben", gSentence: "Satzbau", gQuickFacts: "Blitzwissen", gSortIt: "Sortieren", gGraphs: "Diagramme und Daten", gBox: "Malkreuz", gWhereIsIt: "Wo liegt das?", gFlags: "Flaggen und Hauptstädte", gEquation: "Waage", gPercent: "Prozent und Verhältnis", gStep: "Schrittweise rechnen", gShapes: "Formen und Winkel", gCalendar: "Kalender und Datum", gMeasure: "Messen", gPatterns: "Zahlenmuster", gTimesGrid: "Einmaleins-Tabelle", gTensOnes: "Zehner und Einer", gEnough: "Reicht das Geld?", gWhichWay: "Welcher Weg?", gClassTest: "Klassenarbeit", gSpellQuiz: "Rechtschreib-Quiz", gWordTrail: "Wortpfad", gWordDetective: "Wortdetektiv", gMyWords: "Meine Wörter", gWordForms: "Wortformen", gReadAnswer: "Lesen und Antworten", gChess: "Schachrätsel",
     tipNone: "Diese Woche nicht gespielt. Ein paar Minuten am Tag helfen.", tipAll: "Diese Woche alles richtig. Probiert in den Einstellungen eine schwerere Stufe.",
     tipLast: "Fast alles richtig. Weiter so.",
@@ -743,7 +743,7 @@ Loopy.addStrings({
     box.textContent = "";
     // Each chip starts with a Lucide icon (ISC, icons/LICENSE.txt) in its own colour.
     const chip = (ic, text) => { const s = el("span", "ic-" + ic); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[ic] + "</svg>"; s.append(text); box.appendChild(s); };
-    chip("star", t("prStars", { n: num(stars) }));
+    chip("star", stars === 1 ? t("prStar") : t("prStars", { n: num(stars) }));
     if (day.streak) chip("flame", day.streak === 1 ? t("prDay") : t("prDays", { n: day.streak }));
     if (badge) chip("medal", t("prBadge", { name: badge.name }));
     const best = Loopy.rewards.bestStreak();
@@ -757,7 +757,7 @@ Loopy.addStrings({
     row.textContent = ""; bars.textContent = "";
     if (!now.n) { big.textContent = t(month.n ? "prSumNone" : "prSumNever"); }
     else {
-      big.textContent = t("prSumAnswers", { n: num(now.n) }) + " · ";
+      big.textContent = (now.n === 1 ? t("prSumAnswer") : t("prSumAnswers", { n: num(now.n) })) + " · ";
       big.appendChild(el("b", "", t("prSumRight", { p: num(pct(now)) })));
     }
     if (now.n) {
@@ -809,7 +809,7 @@ Loopy.addStrings({
       go.href = e.game.path + "#practise=" + e.k;
       go.setAttribute("aria-label", t("prPractise") + " " + kindName(e.k) + ": " + nameOf(e.game.id));
       const how = (e.c ? t("prKindRight", { r: num(e.c.r), n: num(e.c.r + e.c.w) }) + " " : "") + kindTip(e.k);
-      row.append(el("b", "", kindName(e.k)), el("small", "", t(e.when, { n: num(e.n), games: e.by.map(nameOf).reduce((a, b, i, all) => a + (i === all.length - 1 ? t("prAnd") : ", ") + b) })), el("span", "how", how), go);
+      row.append(el("b", "", kindName(e.k)), el("small", "", t(e.when + (e.n === 1 ? "1" : ""), { n: num(e.n), games: e.by.map(nameOf).reduce((a, b, i, all) => a + (i === all.length - 1 ? t("prAnd") : ", ") + b) })), el("span", "how", how), go);
       box.appendChild(row);
     });
     $("sheet-btn").hidden = !items.length;
