@@ -100,7 +100,8 @@
   var META = "loopy.kidmeta", UID = /^[0-9a-z]{10}$/, DAY = 86400000, UNDO_DAYS = 7, UNDO_MAX = 60000;
   var newUid = function () {
     var out = "";
-    try { var a = crypto.getRandomValues(new Uint8Array(10)); for (var i = 0; i < 10; i++) out += (a[i] % 36).toString(36); } catch (e) { out = (Math.random().toString(36) + "0000000000").slice(2, 12); }
+    // Bytes of 252 or more are skipped, so every one of the 36 characters is equally likely (252 = 7 × 36).
+    try { while (out.length < 10) { var a = crypto.getRandomValues(new Uint8Array(24)); for (var i = 0; i < 24 && out.length < 10; i++) if (a[i] < 252) out += (a[i] % 36).toString(36); } } catch (e) { out = (Math.random().toString(36) + "0000000000").slice(2, 12); }
     return out;
   };
   var cap = function (list, n) { return list.slice(-n); };
