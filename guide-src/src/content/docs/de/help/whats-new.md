@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 10. Dezember 2026
+
+- **Jetzt abgleichen klappt auch, wenn nur ein Gerät den Namen des Kindes kennt.** Vorher kamen die Sterne auf dem anderen Gerät zu einem zweiten Kind, darum sahen die Zahlen festgefahren aus. Jetzt ist es ein Kind mit dem Namen. Hat ein Gerät schon zwei Kinder, zeigt ⚙ **Einstellungen**, **Kinder** den Knopf **Zusammenfügen als** und macht wieder eins daraus. Nichts geht verloren. **Jetzt abgleichen** sagt auch, wenn es nichts Neues gibt.
+
 ## 9. Dezember 2026
 
 - **Der Familien-Sync zählt Sterne zusammen.** Ein Kind, das gleichzeitig auf zwei Geräten spielt, oder auf einem ohne Internet, behält jetzt jeden Stern auf beiden. Vorher blieb nur die größere Zahl.

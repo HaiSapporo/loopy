@@ -46,7 +46,7 @@ Family sync carries the same things as a [stars code](/loopy/guide/stars/move-st
 
 **Goes to every family device:**
 
-- Each child's name and picture.
+- Each child's name and picture. Children are matched by name. If one device has one child with no name, and the other has that child with a name, loopy treats them as the same child and gives the nameless one the name.
 - Stars, badges, streaks and the day streak. The bigger number wins, nothing is taken away.
 - The answers for the grown-ups page, the Last 5 dots and the Try again list.
 - A child's age, their levels, Read aloud and their last game. Also their choices in a game, like the tables in Times Tables Sprint or the word list in Spelling Quiz. These only come to a device that has none for that child yet. A device that already has its own choice keeps it.
@@ -93,6 +93,10 @@ A grown-up who is signed in with Google can tick **Keep our family code with my 
 
 Either way, the stars on each device stay.
 
+## Two children where there should be one
+
+Family sync may have made a second child on a device, for example a child named Dio next to a child with no name. In **Kids**, in ⚙ **Settings**, loopy then says they may be the same child and shows **Join them as Dio**. Tap it, then tap again to say yes. The stars of both add up and nothing is lost. The nameless child goes away. This only shows when Family sync is on and there are exactly two children, one with a name and one without.
+
 ## Messages you may see
 
 The line under the Family sync buttons says what is going on.
@@ -106,6 +110,7 @@ The line under the Family sync buttons says what is going on.
 | That is not a family code. It has 16 letters and numbers. | The code is too short or too long. Check it on the other device. |
 | No family has this code. Check it on the other device. | A letter is wrong, or that family was turned off everywhere. |
 | The family copy was deleted on another device. Turn off, then turn on or join again. | Someone tapped **Turn off everywhere**. Tap **Turn off** here. Then start a new family or join one. |
+| Nothing new from your other devices. | You tapped **Sync now**, and the other devices have no new stars. |
 | Something went wrong. Stars are safe on this device. | The server did not answer as expected. Tap **Sync now** later. |
 
 Whatever the message, the stars on this device are never touched. Stars are saved on the device first, as always.

@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 10 December 2026
+
+- **Sync now works when only one device knows the child's name.** Before, the stars went to a second child on the other device, so the numbers looked stuck. Now it is one child, with the name. If a device already has two children, ⚙ **Settings**, **Kids** shows **Join them as** and puts them back into one. Nothing is lost. **Sync now** also says when nothing is new.
+
 ## 9 December 2026
 
 - **Family sync adds stars up.** A child who plays on two devices at the same time, or on one that is offline, now keeps every star on both. Before, only the bigger number stayed.

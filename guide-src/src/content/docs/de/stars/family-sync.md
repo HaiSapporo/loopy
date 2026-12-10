@@ -46,7 +46,7 @@ Der Familien-Sync trägt dasselbe wie ein [Sterne-Code](/loopy/guide/de/stars/mo
 
 **Kommt auf jedes Gerät der Familie:**
 
-- Name und Bild jedes Kindes.
+- Name und Bild jedes Kindes. Kinder werden am Namen erkannt. Hat ein Gerät ein Kind ohne Namen und das andere dasselbe Kind mit Namen, behandelt loopy sie als dasselbe Kind und gibt dem Kind ohne Namen den Namen.
 - Sterne, Abzeichen, Serien und die Tage-Serie. Die größere Zahl gewinnt, nichts geht verloren.
 - Die Antworten für die Seite für Erwachsene, die Letzte-5-Punkte und die Liste für Nochmal versuchen.
 - Das Alter eines Kindes, seine Stufen, Vorlesen und sein letztes Spiel. Auch seine Wahl in einem Spiel, etwa die Reihen im Einmaleins-Sprint oder die Wortliste im Rechtschreib-Quiz. Das kommt nur auf ein Gerät, das für dieses Kind noch nichts hat. Ein Gerät mit eigener Wahl behält sie.
@@ -93,6 +93,10 @@ Ein Erwachsener, der mit Google angemeldet ist, kann in ⚙ Einstellungen unter 
 
 So oder so bleiben die Sterne auf jedem Gerät.
 
+## Zwei Kinder, wo eins sein sollte
+
+Der Familien-Sync kann auf einem Gerät ein zweites Kind angelegt haben, zum Beispiel ein Kind namens Dio neben einem Kind ohne Namen. Unter **Kinder** in ⚙ **Einstellungen** sagt loopy dann, dass es dasselbe Kind sein könnte, und zeigt **Zusammenfügen als Dio**. Tippe darauf und tippe zur Bestätigung noch einmal. Die Sterne von beiden zählen zusammen und nichts geht verloren. Das Kind ohne Namen verschwindet. Das erscheint nur, wenn der Familien-Sync an ist und es genau zwei Kinder gibt, eins mit Namen und eins ohne.
+
 ## Meldungen, die du sehen kannst
 
 Die Zeile unter den Knöpfen vom Familien-Sync sagt, was gerade los ist.
@@ -106,6 +110,7 @@ Die Zeile unter den Knöpfen vom Familien-Sync sagt, was gerade los ist.
 | Das ist kein Familien-Code. Er hat 16 Buchstaben und Zahlen. | Der Code ist zu kurz oder zu lang. Prüfe ihn auf dem anderen Gerät. |
 | Keine Familie hat diesen Code. Prüfe ihn auf dem anderen Gerät. | Ein Buchstabe ist falsch, oder diese Familie wurde überall ausgeschaltet. |
 | Die Familien-Kopie wurde auf einem anderen Gerät gelöscht. Schalte aus und dann wieder ein oder tritt neu bei. | Jemand hat auf **Überall ausschalten** getippt. Tippe hier auf **Ausschalten**. Dann starte eine neue Familie oder tritt einer bei. |
+| Nichts Neues von deinen anderen Geräten. | Du hast **Jetzt abgleichen** getippt, und die anderen Geräte haben keine neuen Sterne. |
 | Etwas ist schiefgegangen. Die Sterne sind auf diesem Gerät sicher. | Der Server hat nicht wie erwartet geantwortet. Tippe später auf **Jetzt abgleichen**. |
 
 Egal welche Meldung: Die Sterne auf diesem Gerät werden nie angerührt. Sie werden wie immer zuerst auf dem Gerät gespeichert.
