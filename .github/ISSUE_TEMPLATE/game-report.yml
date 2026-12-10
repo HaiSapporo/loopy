@@ -1,5 +1,5 @@
 name: Report a game problem
-description: A question or answer in a game is wrong, or something looks wrong. The flag button in each game fills this in.
+description: A question or answer in a game is wrong, or something looks wrong. For the owner's own tracker.
 title: "Game problem: "
 labels: ["bug"]
 body:
@@ -7,8 +7,9 @@ body:
     attributes:
       value: |
         Thanks for helping make Loopy better!
+        **Reports from the flag in a game now go by email** to info@loopykids.de, so nobody needs a GitHub account. This form is for the owner's own tracker.
         **Everything here is public.** Please do not share your child's name, photo, school or any other personal details.
-        The details below came from the game. Check them before you send.
+        Paste the details from the game below. Check them before you send.
   - type: textarea
     id: details
     attributes:

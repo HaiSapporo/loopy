@@ -7,8 +7,9 @@ body:
     attributes:
       value: |
         Thanks for helping make Loopy better!
+        **Reports from the flag in a game now go by email** to info@loopykids.de, so nobody needs a GitHub account. This form is for the owner's own tracker.
         **Everything here is public.** Please do not share your child's name, photo, school or any other personal details.
-        Found a security problem? Do not post it here. [Report it privately](https://github.com/amalrajvinoth/loopy/security/advisories/new) instead.
+        Found a security problem? Do not post it here. Write to info@loopykids.de instead.
   - type: dropdown
     id: game
     attributes:

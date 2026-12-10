@@ -102,11 +102,11 @@ Tippe unten auf der Startseite auf den Knopf **Erwachsene**. Um die Woche zu dru
 
 ## Eine Aufgabe oder Lösung ist falsch. Wie sage ich es euch?
 
-Tippe oben im Spiel auf die 🚩 Fahne. Mehr unter [Problem melden](/loopy/guide/de/help/report-a-problem/).
+Tippe oben im Spiel auf die 🚩 Fahne. Ein Erwachsener sendet die Meldung per E-Mail, auf Wunsch mit einem Bild vom Bildschirm. Du brauchst kein GitHub-Konto. Mehr unter [Problem melden](/loopy/guide/de/help/report-a-problem/).
 
 ## Ich habe ein Sicherheitsproblem gefunden.
 
-Bitte poste es nicht öffentlich. Mehr unter [Sicherheit](/loopy/guide/de/help/security/).
+Bitte poste es nicht öffentlich. Schreib eine einfache E-Mail an info@loopykids.de. Mehr unter [Sicherheit](/loopy/guide/de/help/security/).
 
 ## Wer macht loopy?
 

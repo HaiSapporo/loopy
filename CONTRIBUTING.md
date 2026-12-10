@@ -4,23 +4,21 @@ Thanks for wanting to help! Here is how.
 
 ## Send feedback
 
+You do not need a GitHub account to send feedback. A grown-up should send it.
+
 | You want to... | Go here |
 | --- | --- |
-| Report something broken | [Report a problem](https://github.com/amalrajvinoth/loopy/issues/new?template=problem.yml) |
-| A question or answer in a game is wrong | Tap the flag at the top of the game. It fills in [Report a game problem](https://github.com/amalrajvinoth/loopy/issues/new?template=game-report.yml) for you. |
-| Suggest a new game or feature | [Share an idea](https://github.com/amalrajvinoth/loopy/discussions/new?category=ideas) |
-| Ask how something works | [Ask a question](https://github.com/amalrajvinoth/loopy/discussions/new?category=q-a) |
-| Report a security problem | [Report it privately](https://github.com/amalrajvinoth/loopy/security/advisories/new) |
+| Report something broken, or a question or answer in a game that is wrong | Tap the 🚩 flag at the top of the game. It sends the report by email, with the details filled in and a picture of the screen if you like. |
+| Suggest a new game or feature, or ask how something works | Pick **Idea, question or thanks** in the same box, or write to [info@loopykids.de](mailto:info@loopykids.de). Check the [FAQ](FAQ.md) first. |
+| Report a security problem | Write a plain email to [info@loopykids.de](mailto:info@loopykids.de). See [SECURITY.md](SECURITY.md). |
 
-You need a free GitHub account. GitHub accounts are for ages 13 and up, so a grown-up should post.
-
-**Everything on GitHub is public.** Never share a child's name, photo, school or other personal details.
+Never share a child's name, photo, school or other personal details. The box takes the child's name out of the text and the picture, but your own note is yours to keep clean.
 
 ## How feedback is handled
 
-1. **Problems** become issues. The owner checks each one, adds a label, and fixes it or explains why not.
-2. **Ideas** live in Discussions. People can vote with a 👍. Popular ideas may become new games.
-3. **Questions** are answered in Discussions. Common ones are added to the [FAQ](FAQ.md).
+1. **Problems** arrive as email. The owner reads each one, fixes it or explains why not, and answers by hand.
+2. **Ideas** arrive the same way. Popular ideas may become new games.
+3. **Questions** are answered by hand. Common ones are added to the [FAQ](FAQ.md).
 
 ## Change the code
 
@@ -30,6 +28,8 @@ You need a free GitHub account. GitHub accounts are for ages 13 and up, so a gro
    If you edited a page or anything in `src/`, run `python3 tools/build.py` (see the README).
    Then, for every change, run `python3 tools/check.py`. It runs the checks your change needs.
 4. Open a pull request and say what you changed and why.
+
+A pull request is public on GitHub, so keep personal details out of it too.
 
 If you use Claude Code, the repo's plugins load by themselves and run these checks for you. See [plugins/README.md](plugins/README.md).
 
