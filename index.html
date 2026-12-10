@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BwoK07o92LJlbVjmojNQf1ASrUwdts77P8VTAn6b+wE='; style-src 'self' 'sha256-UA7H11lxyZjNMKqFGrDsu+WpODqliHHkxeCMZvHShWU='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PqeK6CJfiPoBzhfyoY7VnIsUhXXJgXlIAOrX0tjFw44='; style-src 'self' 'sha256-cFNMAFEQP7teG2ojI58Dj5g0NObHiXBTzax+eApdrEE='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -108,13 +108,33 @@ h1 { margin: 0; line-height: 0; color: var(--ink); }
   .today .row { order: 2; margin: 0 0 0 auto; }
 }
 .settings-panel { width: 100%; text-align: left; }
-.list { display: flex; flex-direction: column; gap: 22px; }
-.subject { display: flex; flex-direction: column; gap: 12px; }
-.sub-note { margin: -6px 0 0; color: var(--muted); font-size: 0.95rem; }
-.subject h2.sub { margin: 0; font-family: var(--display); font-size: 1.6rem; font-weight: 700; text-wrap: balance; }
-/* Game tiles: a big picture, the name and the ages, three per row. On phones they are compact, so 16 games fit in fewer screens; from 600px wide they get roomier. */
-.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-@media (min-width: 600px) { .grid { gap: 16px; } }
+.list { display: flex; flex-direction: column; gap: 28px; }
+.subject { --tone: var(--c1); display: flex; flex-direction: column; gap: 14px; }
+.subject[data-s="languages"] { --tone: var(--c2); }
+.subject[data-s="older"] { --tone: var(--c2); }
+.subject[data-s="science"], .subject[data-s="younger"] { --tone: var(--c3); }
+.subject[data-s="geography"] { --tone: var(--c4); }
+.sub-note { margin: -8px 0 0; color: var(--muted); font-size: 0.95rem; text-align: center; }
+/* Subject heading: centred like the logo, between two lines in the subject's colour, with a round icon and a count chip. */
+.subject h2.sub { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--display); font-size: 1.35rem; font-weight: 700; text-wrap: balance; text-align: center; }
+.subject h2.sub::before, .subject h2.sub::after { content: ""; flex: 1 1 0; min-width: 0; height: 4px; border-radius: 4px; background: var(--tone); opacity: .55; }
+.subject h2.sub .ic { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--tone); color: var(--on-accent); }
+.subject h2.sub .ic svg { width: 20px; height: 20px; }
+.subject h2.sub .n { flex: none; font-family: var(--font); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; background: var(--chip); color: var(--ink); padding: 4px 10px; border-radius: 999px; }
+@media (min-width: 600px) {
+  .list { gap: 36px; }
+  .subject h2.sub { font-size: 1.8rem; gap: 12px; }
+  .subject h2.sub::before, .subject h2.sub::after { min-width: 12px; }
+  .subject h2.sub .ic { width: 48px; height: 48px; }
+  .subject h2.sub .ic svg { width: 26px; height: 26px; }
+}
+/* Game tiles: a big picture, the name and the ages. A row is centred, so a last row of one or two tiles sits in the middle, not at the left.
+   The number per row is --home-cols: 3 on phones, 4 from 600px wide, 5 on a laptop (1200px) and 6 on a monitor (1600px), with the column widths --home-col from loopy.css. On phones they are compact, so 16 games fit in fewer screens. */
+.grid { --tile-gap: 10px; --home-cols: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--tile-gap); }
+.grid > .quiz { flex: 0 0 calc((100% - (var(--home-cols) - 1) * var(--tile-gap)) / var(--home-cols)); min-width: 0; }
+@media (min-width: 600px) { .grid { --tile-gap: 14px; --home-cols: 4; } }
+@media (orientation: landscape) and (min-width: 1200px) { .grid { --home-cols: 5; } }
+@media (orientation: landscape) and (min-width: 1600px) { .grid { --tile-gap: 18px; --home-cols: 6; } }
 .quiz {
   --tone: var(--c1);
   display: flex; flex-direction: column; gap: 8px; padding: 20px; min-height: 170px;
@@ -135,7 +155,7 @@ h1 { margin: 0; line-height: 0; color: var(--ink); }
 .quiz.game { align-items: center; text-align: center; min-height: 0; padding: 10px 6px 8px; gap: 4px; }
 .quiz.game .pic { font-size: 2rem; line-height: 1.1; color: var(--tone); }
 /* Lucide icons: 1em, so each tile style sizes them with its font-size, and currentColor, so they follow the theme. */
-.pic svg, #streak-pic svg { display: block; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pic svg, #streak-pic svg, .subject h2.sub .ic svg { display: block; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .day-streak { display: inline-flex; align-items: center; gap: 4px; }
 #streak-pic { color: var(--c2); }
 /* Small names are in ink: the tone color is only readable enough at the bigger size (the tile border and shadow keep the tone). */
@@ -150,11 +170,14 @@ h1 { margin: 0; line-height: 0; color: var(--ink); }
 }
 /* Tablets and computers have room for a short line about the game too: at most two lines, so every tile in a row stays the same height. */
 @media (min-width: 700px) { .quiz.game p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } }
-/* desktop: the column is 1100px wide (loopy.css --home-col), so the tiles get a bigger picture and name. */
+/* Four tiles per row from 600px wide (five on a laptop, six on a monitor) make each tile narrower, so the name and the line are a little smaller. */
+@media (min-width: 600px) { .quiz.game h3 { font-size: 1.2rem; } .quiz.game p { font-size: 0.85rem; } }
+@media (orientation: landscape) and (min-width: 1100px) { .quiz.game h3 { font-size: 1.3rem; } }
+/* monitor: the column is 1500px wide (loopy.css --home-col) with six tiles per row. */
 @media (orientation: landscape) and (min-width: 1600px) {
-  .quiz.game .pic { font-size: 3.4rem; }
-  .quiz.game h3 { font-size: 1.7rem; }
-  .quiz.game p { font-size: 1rem; }
+  .quiz.game .pic { font-size: 3.2rem; }
+  .quiz.game h3 { font-size: 1.4rem; }
+  .quiz.game p { font-size: 0.9rem; }
 }
 /* Game tiles styles ("Game tiles" in Settings, saved per child as loopy.tiles). Chunky is the look above and needs no rules.
    One attribute on <html> switches the rest; every colour still comes from the theme. Today's 10, Carry on and Try again
@@ -175,7 +198,7 @@ h1 { margin: 0; line-height: 0; color: var(--ink); }
 :root[data-tiles="soft"] .quiz.game .pic { display: grid; place-items: center; width: 2.6em; height: 2.6em; font-size: 1.5rem; border-radius: 50%; background: var(--chip); background: color-mix(in srgb, var(--tone) 22%, var(--card)); }
 :root[data-tiles="soft"] .quiz.game h3 { color: var(--ink); }
 /* List: one game per row, two columns from 600px, the rows --row-gap apart. The picture on a 44px tinted square (the thumb size, 52px from 600px), the name, the ages on the right. */
-:root[data-tiles="list"] .grid { grid-template-columns: 1fr; gap: var(--row-gap); }
+:root[data-tiles="list"] .grid { display: grid; grid-template-columns: 1fr; gap: var(--row-gap); }
 :root[data-tiles="list"] .quiz.game { flex-direction: row; align-items: center; text-align: left; padding: 8px 12px 8px 8px; gap: 12px; border-width: 2px; box-shadow: 0 3px 0 var(--tone); min-height: 56px; }
 :root[data-tiles="list"] .quiz.game:hover { box-shadow: 0 5px 0 var(--tone); }
 :root[data-tiles="list"] .quiz.game:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tone); }
@@ -184,7 +207,7 @@ h1 { margin: 0; line-height: 0; color: var(--ink); }
 :root[data-tiles="list"] .quiz.game .tag { margin: 0; flex: none; font-size: 0.68rem; }
 :root[data-tiles="list"] .quiz.game p { display: none; }
 /* Icons: no card. A round tone disc with the picture and the name under it, like apps on a phone. The ages show from 600px. */
-:root[data-tiles="icons"] .grid { gap: calc(var(--row-gap) * .75) var(--row-gap); }
+:root[data-tiles="icons"] .grid { --tile-gap: var(--row-gap); row-gap: calc(var(--row-gap) * .75); }
 :root[data-tiles="icons"] .quiz.game { background: transparent; border: 0; box-shadow: none; padding: 6px 2px 4px; gap: 6px; border-radius: 16px; }
 :root[data-tiles="icons"] .quiz.game:hover { transform: none; box-shadow: none; }
 :root[data-tiles="icons"] .quiz.game:active { transform: scale(0.94); box-shadow: none; }
@@ -463,7 +486,7 @@ Loopy.addStrings({
     copied: "Copied!", copyByHand: "Select the code and copy it.", badCode: "That code didn't work. Check it was copied in full.",
     toNext: "{n} more stars to the {name} badge. Every right answer earns a star.", toNextOne: "1 more star to the {name} badge. Every right answer earns a star.",
     allBadges: "You have every badge. You're a loopy Master!", earned: "Earned", nStars: "{n} stars",
-    ages: "Ages {a}–{b}", older: "For older kids", olderNote: "Games for ages {n} and up. Try them any time.", younger: "For younger kids", youngerNote: "Easier games, good for a quick warm-up.", grownFold: "For grown-ups: email, family sync, install", noneForAge: "No games for age {n} yet. Try the ones below.",
+    ages: "Ages {a}–{b}", games: "{n} games", game1: "1 game", older: "For older kids", olderNote: "Games for ages {n} and up. Try them any time.", younger: "For younger kids", youngerNote: "Easier games, good for a quick warm-up.", grownFold: "For grown-ups: email, family sync, install", noneForAge: "No games for age {n} yet. Try the ones below.",
     math: "Math", languages: "Languages", science: "Science", geography: "Geography", brain: "Brain games",
     pmTitle: "Plus and Minus", pmTag: "Adding and taking away", pmText: "Worksheet-style sums typed on a big number pad. The numbers grow with your age.",
     ttTitle: "Times Tables Sprint", ttTag: "Times tables against the clock", ttText: "60 seconds. Answer as many as you can, then beat your best.",
@@ -531,7 +554,7 @@ Loopy.addStrings({
     copied: "Kopiert!", copyByHand: "Markiere den Code und kopiere ihn.", badCode: "Der Code hat nicht geklappt. Prüfe, ob er ganz kopiert wurde.",
     toNext: "Noch {n} Sterne bis zum Abzeichen {name}. Jede richtige Antwort gibt einen Stern.", toNextOne: "Noch 1 Stern bis zum Abzeichen {name}. Jede richtige Antwort gibt einen Stern.",
     allBadges: "Du hast alle Abzeichen. Du bist ein loopy-Meister!", earned: "Geschafft", nStars: "{n} Sterne",
-    ages: "{a}–{b} Jahre", older: "Für ältere Kinder", olderNote: "Spiele ab {n} Jahren. Probier sie jederzeit.", younger: "Für jüngere Kinder", youngerNote: "Leichtere Spiele, gut zum Aufwärmen.", grownFold: "Für Erwachsene: E-Mail, Familien-Sync, App", noneForAge: "Noch keine Spiele für {n} Jahre. Probier die unten.",
+    ages: "{a}–{b} Jahre", games: "{n} Spiele", game1: "1 Spiel", older: "Für ältere Kinder", olderNote: "Spiele ab {n} Jahren. Probier sie jederzeit.", younger: "Für jüngere Kinder", youngerNote: "Leichtere Spiele, gut zum Aufwärmen.", grownFold: "Für Erwachsene: E-Mail, Familien-Sync, App", noneForAge: "Noch keine Spiele für {n} Jahre. Probier die unten.",
     math: "Mathe", languages: "Sprachen", science: "Naturwissenschaft", geography: "Erdkunde", brain: "Denkspiele",
     pmTitle: "Plus und Minus", pmTag: "Plus und Minus rechnen", pmText: "Aufgaben wie auf dem Arbeitsblatt, getippt auf einem großen Zahlenfeld. Die Zahlen wachsen mit deinem Alter.",
     ttTitle: "Einmaleins-Sprint", ttTag: "Einmaleins gegen die Uhr", ttText: "60 Sekunden. Löse so viele Aufgaben wie du kannst und knacke deinen Rekord.",
@@ -645,19 +668,25 @@ const ICONS = {
   "calendar-days": '<path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h0"/><path d="M12 13h0"/><path d="M16 13h0"/><path d="M8 17h0"/><path d="M12 17h0"/><path d="M16 17h0"/>',
   "case-sensitive": '<path d="m2 16 4-9.7a.5.5 0 0 1 .9 0L11 16"/><path d="M22 9v7"/><path d="M3.3 13h6.4"/><circle cx="18.5" cy="12.5" r="3.5"/>',
   "chart-column": '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+  "chevrons-down": '<path d="m7 6 5 5 5-5"/><path d="m7 13 5 5 5-5"/>',
+  "chevrons-up": '<path d="m17 11-5-5-5 5"/><path d="m17 18-5-5-5 5"/>',
   "chess-knight": '<path d="M5 20a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M16.5 18c1-2 2.5-5 2.5-9a7 7 0 0 0-7-7H6.6a1 1 0 0 0-.8 1.6L7 5l-2.3 5.8a2 2 0 0 0 .9 2.5l2.9 1.5"/><path d="m15 5 1.4-1.4"/><path d="m17 8 1.5-1.5"/><path d="M9.7 12.2 7 18"/>',
   "clock-3": '<circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/>',
   "coins": '<path d="M13.7 17.7a6 6 0 1 1-7.5-7.5"/><path d="M15 6h1v4"/><path d="m6.1 14.8.9-.5 2 3.5"/><circle cx="16" cy="8" r="6"/>',
   "drafting-compass": '<path d="m13 6.7 1.9 3.4"/><path d="M19.1 12a10 10 0 0 1-14.3 0"/><path d="m21 21-2.2-3.8"/><path d="m3 21 8-14.3"/><circle cx="12" cy="5" r="2"/>',
   "ear": '<path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/>',
   "flag": '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2q2 0 3.1-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/>',
+  "flask-conical": '<path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/>',
   "flame": '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
   "footprints": '<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0"/><path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0"/><path d="M16 17h4"/><path d="M4 13h4"/>',
+  "globe": '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
   "grid-2x2": '<path d="M12 3v18"/><path d="M3 12h18"/><rect x="3" y="3" width="18" height="18" rx="2"/>',
   "grid-3x3": '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
   "hash": '<line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/>',
   "house": '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   "image": '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  "languages": '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
+  "lightbulb": '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
   "link": '<path d="m11 6 1.5-1.5a5 5 0 0 1 8.4 3.5A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.4-3.5A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/>',
   "map": '<path d="M14.1 5.6a2 2 0 0 0 1.8 0l3.7-1.8A1 1 0 0 1 21 4.6v12.8a1 1 0 0 1-.6.9l-4.6 2.3a2 2 0 0 1-1.8 0l-4.2-2.1a2 2 0 0 0-1.8 0l-3.7 1.8A1 1 0 0 1 3 19.4V6.6a1 1 0 0 1 .6-.9l4.6-2.3a2 2 0 0 1 1.8 0z"/><path d="M15 5.8v15"/><path d="M9 3.2v15"/>',
   "microscope": '<path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/><path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>',
@@ -695,14 +724,25 @@ function card(g) {
   a.children[3].textContent = t("ages", { a: g.ages[0], b: g.ages[1] });
   return a;
 }
-function section(title, note) {
+// Each section gets its own icon and colour (SECTION_ICON), and a count chip that render() fills in once the tiles are in.
+const SECTION_ICON = { math: "calculator", languages: "languages", science: "flask-conical", geography: "globe", brain: "lightbulb", older: "chevrons-up", younger: "chevrons-down" };
+function section(key, title, note) {
   const sec = document.createElement("section");
   sec.className = "subject";
-  sec.innerHTML = '<h2 class="sub"></h2><div class="grid"></div>';
-  sec.firstChild.textContent = title;
+  sec.dataset.s = key;
+  sec.innerHTML = '<h2 class="sub"><span class="ic" aria-hidden="true"></span><span class="t"></span><span class="n"></span></h2><div class="grid"></div>';
+  const h = sec.firstChild;
+  h.firstChild.innerHTML = icon(SECTION_ICON[key] || "chevrons-up");
+  h.children[1].textContent = title;
   if (note) { const p = document.createElement("p"); p.className = "sub-note"; p.textContent = note; sec.insertBefore(p, sec.lastChild); }
   list.appendChild(sec);
   return sec.lastChild;
+}
+function countGames() {
+  for (const sec of list.children) {
+    const n = sec.querySelectorAll(".quiz").length, chip = sec.querySelector(".n");
+    if (chip) chip.textContent = n === 1 ? t("game1") : t("games", { n });
+  }
 }
 function render() {
   const age = window.Loopy ? Loopy.getAge() : 8;
@@ -711,7 +751,7 @@ function render() {
   // The games that do not fit the age yet, or not any more. The heading says which, so nobody reads it as a fifth subject.
   const older = GAMES.filter(g => g.ages[0] > age), younger = GAMES.filter(g => g.ages[1] < age);
   const groups = {};
-  for (const g of fits) (groups[g.subject] = groups[g.subject] || section(t(g.subject))).appendChild(card(g));
+  for (const g of fits) (groups[g.subject] = groups[g.subject] || section(g.subject, t(g.subject))).appendChild(card(g));
   if (!fits.length) {
     const p = document.createElement("p");
     p.className = "empty";
@@ -719,13 +759,14 @@ function render() {
     list.appendChild(p);
   }
   if (older.length) {
-    const grid = section(t("older"), t("olderNote", { n: Math.min(...older.map(g => g.ages[0])) }));
+    const grid = section("older", t("older"), t("olderNote", { n: Math.min(...older.map(g => g.ages[0])) }));
     for (const g of older) grid.appendChild(card(g));
   }
   if (younger.length) {
-    const grid = section(t("younger"), t("youngerNote"));
+    const grid = section("younger", t("younger"), t("youngerNote"));
     for (const g of younger) grid.appendChild(card(g));
   }
+  countGames();
 }
 render();
 window.addEventListener("loopy:age", render);

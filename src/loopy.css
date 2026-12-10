@@ -132,7 +132,7 @@
 /* wide: laptops. */
 @media (orientation: landscape) and (min-width: 1200px) {
   :root {
-    --play-gap: 24px; --card-pad: 16px; --col: 1400px; --home-col: 960px;
+    --play-gap: 24px; --card-pad: 16px; --col: 1400px; --home-col: 1180px;
     --big: clamp(2.2rem, min(8vw, 18dvh), 11rem);
     --key-h: clamp(44px, calc((100dvh - var(--safe-top) - var(--safe-bottom) - 140px) / 4.2), 190px); --key-font: 2.6rem;
     --ans-h: clamp(52px, 17dvh, 190px); --ans-font: 2rem; --q-font: 2rem; --ans-floor: 1.7rem;
@@ -143,7 +143,7 @@
 /* desktop: monitors. */
 @media (orientation: landscape) and (min-width: 1600px) {
   :root {
-    --play-gap: 28px; --col: 1600px; --home-col: 1100px;
+    --play-gap: 28px; --col: 1600px; --home-col: 1500px;
     --big: clamp(2.2rem, min(8vw, 20dvh), 13rem);
     --key-h: clamp(44px, calc((100dvh - var(--safe-top) - var(--safe-bottom) - 140px) / 4.2), 210px); --key-font: 3rem;
     --ans-h: clamp(52px, 18dvh, 210px); --ans-font: 2.3rem; --q-font: 2.3rem; --ans-floor: 2rem;

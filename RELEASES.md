@@ -4,6 +4,7 @@ The big changes, newest first. Small fixes are not listed.
 
 | Date | What's new | Where | PR |
 | --- | --- | --- | --- |
+| 2026-12-10 | A tidier home page: each subject has a round picture, its name and a game count, all centred. The last row of games is centred too, and tablets and big screens fit more games in a row. | [Home](https://loopykids.de/) | #PR |
 | 2026-12-10 | Easier to find, and nicer to share: a link to loopy shows the loopy picture in WhatsApp, iMessage and Signal, and loopy has a German home page, loopykids.de/de/. Nothing changes for children: still no ads, no tracking. | [Home](https://loopykids.de/) | #439 |
 | 2026-12-10 | Report a problem now goes by email, so nobody needs a GitHub account. Tap the 🚩 flag in a game, pick what is wrong, and a grown-up signs in with Google or types an email and taps **Send**. | [Report a problem](https://loopykids.de/guide/help/report-a-problem/), [Privacy note](https://loopykids.de/privacy/) | [#420](https://github.com/amalrajvinoth/loopy/pull/420), [#410](https://github.com/amalrajvinoth/loopy/issues/410) |
 | 2026-12-10 | **Sync now** now works when one device knows the child's name and the other does not. Before, the stars went to a second child on the device that had no name, so the numbers looked stuck. Now it is one child with the name. A device that already has two children gets **Join them as** in ⚙ Settings, Kids: the stars of both add up and nothing is lost. **Sync now** also says when nothing is new. | [Home](https://loopykids.de/) ⚙ Settings, Family sync and Kids | |
