@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Kfkuw+GapTLqLVsmNKGb8uc+BM9eqtD+AIsNLVDu0mc='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-egn2WIliFrDGAhAB+y0R9nzZelFESliu0xT0Vv+BYec='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EnLGOHDK1aaMmD6PVuNfzxSDoShewGjQ5HIaMDGxYNA='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-egn2WIliFrDGAhAB+y0R9nzZelFESliu0xT0Vv+BYec='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -209,6 +209,20 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--mark); outline-
 </div>
 
 <script>
+// Lucide icons (ISC, icons/LICENSE.txt) in place of the emoji in this page's labels. luText() swaps a
+// leading or trailing emoji it knows for its icon, in the label's own colour, and keeps the words.
+const LU = {
+  "🔥": '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>'
+};
+const luSvg = (k) => '<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">' + LU[k] + "</svg>";
+function luText(node, s) {
+  const w = String(s).split(" "), head = LU[w[0]] ? w.shift() : "", tail = !head && w.length > 1 && LU[w[w.length - 1]] ? w.pop() : "";
+  if (!head && !tail) { node.textContent = s; return; }
+  node.textContent = "";
+  if (head) node.insertAdjacentHTML("beforeend", luSvg(head));
+  node.append((head ? " " : "") + w.join(" ") + (tail ? " " : ""));
+  if (tail) node.insertAdjacentHTML("beforeend", luSvg(tail));
+}
 Loopy.addStrings({
   en: {
     dmName: "Today's 10", dmKbd: "Keyboard works too: 1 to 4 picks an answer, Enter goes on.", dmRestart: "Start again",
@@ -615,7 +629,7 @@ const keyOf = (p) => p.kind + (p.kind === "ss" ? p.word[1] + p.mode : p.kind ===
       pr.append(before, a, after);
     }
     const day = Loopy.daily.finish();
-    $("res-day").textContent = day.streak === 1 ? t("dmDay") : t("dmDays", { n: day.streak });
+    luText($("res-day"), day.streak === 1 ? t("dmDay") : t("dmDays", { n: day.streak }));
     $("again").focus({ preventScroll: true });
     if (day.badge) {
       Loopy.sound.play("badge");

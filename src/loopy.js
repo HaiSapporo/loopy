@@ -2005,7 +2005,7 @@ window.Loopy.fresh = function (recent, make, keep) {
     var a = document.createElement("a");
     a.className = "set-guide"; a.id = "set-guide";
     a.href = Loopy.root + "guide/" + (Loopy.lang === "de" ? "de/" : "") + "games/" + (rel === "mix/daily-mix/" ? "todays-10/" : rel);
-    a.innerHTML = '<span class="set-guide-ic" aria-hidden="true">📖</span><span><b></b><small data-t="howToText"></small></span><span class="set-guide-go" aria-hidden="true">→</span>';
+    a.innerHTML = '<span class="set-guide-ic"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16"/><path d="M20 19A2 2 0 0 0 22 17V5a2 2 0 0 0-2-2L16 3A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg></span><span><b></b><small data-t="howToText"></small></span><span class="set-guide-go" aria-hidden="true">→</span>';
     a.querySelector("small").textContent = Loopy.t("howToText");
     // The title can change while playing ("Make 100" becomes "Make 1,000"), so the name is read when Settings opens.
     /** @type {any} */ (a).refresh = function () { a.querySelector("b").textContent = Loopy.t("howTo", { game: h1.textContent.trim() }); };

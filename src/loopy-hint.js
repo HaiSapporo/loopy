@@ -89,12 +89,13 @@
   function look(tight, plain) {
     bubble.classList.toggle("tight", tight);
     bubble.classList.toggle("plain", !!plain);
-    var hand = "👆";
+    var turn = 0;
     if (tight || plain) {
       var b = bubble.getBoundingClientRect(), t = target.getBoundingClientRect();
-      hand = t.left >= b.right - 2 ? "👉" : t.right <= b.left + 2 ? "👈" : "👇";
+      turn = t.left >= b.right - 2 ? 90 : t.right <= b.left + 2 ? -90 : 180;
     }
-    bubble.textContent = hand + " " + words;
+    bubble.innerHTML = '<svg class="lu" viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(' + turn + ' 12 12)"><path d="M22 14a8 8 0 0 1-8 8"/><path d="M18 11v-1a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V9a2 2 0 0 0-2-2 2 2 0 0 0-2 2v1"/><path d="M10 9.5V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></g></svg>';
+    bubble.append(" " + words);
   }
   // Where a key's own words or number sit, without the room around them.
   function ink(el) {

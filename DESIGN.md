@@ -174,7 +174,11 @@ Each theme sets the same names. Use the name, not the hex.
 
 ### Icons
 
-Every line icon is a [Lucide](https://lucide.dev) icon (ISC licence, `icons/LICENSE.txt`), copied into the page as inline SVG: 24 × 24, stroke 2, round ends, `currentColor`. So an icon takes the colour of its button or text and changes with every theme. Copy only the icons a page uses, never the whole set. Filled shapes (stars, medals, the flame badge) use the same Lucide outline as a fill. Emoji game pictures, the logo, coins, flags and the chess pieces are not icons and keep their own look.
+Every line icon is a [Lucide](https://lucide.dev) icon (ISC licence, `icons/LICENSE.txt`), copied into the page as inline SVG: 24 × 24, stroke 2, round ends, `currentColor`. So an icon takes the colour of its button or text and changes with every theme. Copy only the icons a page uses, never the whole set. Filled shapes (stars, medals, the flame badge) use the same Lucide outline as a fill.
+
+The game tiles, Carry on, Try again, the day streak, the progress chips, the first-time hint's hand and the labels in games (Clue buttons, kind tags, ways, the erase key) are Lucide icons too, in the colour of their tile or label. A tile icon is 1.15em, so each tile style sizes it with its own font size; on a Sticker tile and in the Icons style it is `on-accent` on the tone. In a game, `luText()` swaps a leading or trailing emoji in a label for its icon, so the words in the strings stay the same. In running text the class `lu` makes an icon text-sized.
+
+Learning content keeps its emoji: the pictures for words, facts, shop items and graphs, the children's own pictures, the emoji inside a sentence or on a worksheet, and the saved answer log. Lucide has no picture for most of them, and a word game needs the picture that fits the word. The logo, coins, flags and the chess board keep their own look.
 
 ### Logo colors
 
