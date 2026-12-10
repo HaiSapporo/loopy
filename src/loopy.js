@@ -86,7 +86,7 @@ document.documentElement.classList.add("loopy-building");
 
   Loopy.addStrings({
     en: {
-      theme: "Color theme", black: "Black", sunny: "Sunny", ocean: "Ocean", candy: "Candy", forest: "Forest", clean: "Clean", contrast: "High contrast",
+      theme: "Color theme", black: "Black", sunny: "Sunny", ocean: "Ocean", candy: "Candy", forest: "Forest", meadow: "Meadow", contrast: "High contrast",
       easyRead: "Easier to read", easyOn: "On", easyOff: "Off",
       ageGroup: "Age", ageLabel: "Age {n}", ageTop: "Age {n}+", younger: "Younger", older: "Older",
       soundOn: "Sound on", soundOff: "Sound off", settings: "Settings", language: "Language",
@@ -108,7 +108,7 @@ document.documentElement.classList.add("loopy-building");
       skip: "Skip", setGame: "This game", setShared: "Age, look and sound"
     },
     de: {
-      theme: "Farbthema", black: "Schwarz", sunny: "Sonnig", ocean: "Ozean", candy: "Bonbon", forest: "Wald", clean: "Klar", contrast: "Hoher Kontrast",
+      theme: "Farbthema", black: "Schwarz", sunny: "Sonnig", ocean: "Ozean", candy: "Bonbon", forest: "Wald", meadow: "Wiese", contrast: "Hoher Kontrast",
       easyRead: "Leichter lesen", easyOn: "An", easyOff: "Aus",
       ageGroup: "Alter", ageLabel: "Alter {n}", ageTop: "Alter {n}+", younger: "Jünger", older: "Älter",
       soundOn: "Ton an", soundOff: "Ton aus", settings: "Einstellungen", language: "Sprache",
@@ -752,12 +752,14 @@ document.documentElement.classList.add("loopy-building");
     { id: "ocean",  name: "ocean",  bg: "#06263a", dot: "#4cc9f0" },
     { id: "candy",  name: "candy",  bg: "#fff0f6", dot: "#c2257a" },
     { id: "forest", name: "forest", bg: "#0f1f17", dot: "#8ce99a" },
-    { id: "clean",  name: "clean",  bg: "#f4f6f9", dot: "#2f55d4" },
+    { id: "meadow", name: "meadow", bg: "#f6f9f7", dot: "#13744f" },
     { id: "contrast", name: "contrast", bg: "#000000", dot: "#ffffff" }
   ];
   var KEY = "loopy.theme";
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
+  // Clean (2026-11) became Meadow, the other calm light look: a saved "clean" moves over once.
+  if (saved === "clean") { saved = "meadow"; try { localStorage.setItem(KEY, saved); } catch (e) {} }
   if (!THEMES.some(function (t) { return t.id === saved; })) saved = "black";
   document.documentElement.setAttribute("data-theme", saved);
 
@@ -1095,7 +1097,12 @@ document.documentElement.classList.add("loopy-building");
 // More badges: for the best streak (10, 20, 50 in a row, in any game), for how many different games
 // were played (5, 10, all), and "Brave" for 10 in a row on a level above the age's start level.
 // Progress is kept in this browser's localStorage (no account, nothing sent anywhere) as
-// { stars, best: { game: best streak }, played: [game, ...], brave: true }.
+// { stars, best: { game: best streak }, played: [game, ...], brave: true, b, c }.
+// Stars per device (since Dec 2026): c is { device id: stars earned on that device }, b the stars from before,
+// and stars is always b + every c. Joining two copies (Family sync, a stars code, another tab) takes the bigger
+// b and, device by device, the bigger count, so stars earned on two devices at the same time add up, and the
+// same copy read twice adds nothing. A copy without c (saved before, or by a device not updated yet) only
+// lifts the total to its own number, as the bigger number won before.
 (function () {
   var KEY = "loopy.rewards";
   // Star badges: [stars, color number]. The name is the string "b" + stars.
@@ -1110,15 +1117,26 @@ document.documentElement.classList.add("loopy-building");
   var STREAKS = [5, 10, 15, 20, 30, 50];
   var STAR_PATH = "M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z";
 
-  var data = { stars: 0, best: {}, played: [], brave: false }, upOwed = false;
+  var data = { stars: 0, best: {}, played: [], brave: false, b: 0, c: {} }, upOwed = false;
   var cheeredBest = {}; // one "new best" cheer per run
   var owed = []; // badges earned on the same answer as another card, cheered on the next right answer
   var last = null; // the last answer on this page, for "Report a problem"
   var MAX_STARS = 1000000, GAMES = window.Loopy.GAMES;
   var num = function (n) { return window.Loopy.whole(n, MAX_STARS); };
+  // This device's id for c, made at its first star and kept for the whole device in "loopy.device".
+  var MAX_DEV = 64, DEV = /^[0-9a-z]{6,12}$/, device = null;
+  function me() {
+    try { device = device || localStorage.getItem("loopy.device"); } catch (e) {}
+    if (!DEV.test(device)) {
+      device = (Math.random().toString(36) + "000000").slice(2, 12);
+      try { localStorage.setItem("loopy.device", device); } catch (e) {}
+    }
+    return device;
+  }
+  var perDevice = function (c) { return !!c && typeof c === "object" && !Array.isArray(c); };
   // Only known games and sane numbers are kept, whatever the stored text says.
   function clean(raw) {
-    var out = { stars: 0, best: {}, played: [], brave: false };
+    var out = { stars: 0, best: {}, played: [], brave: false, b: 0, c: {} };
     if (!raw || typeof raw !== "object") return out;
     out.stars = num(raw.stars);
     var b = raw.best && typeof raw.best === "object" ? raw.best : {};
@@ -1126,18 +1144,37 @@ document.documentElement.classList.add("loopy-building");
     var p = Array.isArray(raw.played) ? raw.played : [];
     GAMES.forEach(function (g) { if (g !== "daily-mix" && p.indexOf(g) !== -1) out.played.push(g); });
     out.brave = raw.brave === true;
+    // At most MAX_DEV devices: this one and the biggest counts. The stars of any left out stay in the total, as b grows to keep it.
+    var c = perDevice(raw.c) ? raw.c : null, sum = 0;
+    Object.keys(c || {}).filter(function (k) { return DEV.test(k) && num(c[k]); })
+      .sort(function (x, y) { return (y === device ? 1 : 0) - (x === device ? 1 : 0) || num(c[y]) - num(c[x]); }).slice(0, MAX_DEV)
+      .forEach(function (k) { out.c[k] = num(c[k]); sum += out.c[k]; });
+    // Saved before stars per device (no c): every star so far is the base. stars never drops below what was saved.
+    out.b = Math.max(c ? num(raw.b) : 0, out.stars - sum);
+    out.stars = Math.min(out.b + sum, MAX_STARS);
     return out;
+  }
+  // Two copies of a child's rewards made one (see the top). mine is what this device has, got the other copy.
+  // A copy without c only lifts the total to its own stars (clean grows b for that).
+  function join(mine, got) {
+    var out = clean(mine), g = clean(got);
+    if (got && perDevice(got.c)) {
+      out.b = Math.max(out.b, g.b);
+      Object.keys(g.c).forEach(function (k) { out.c[k] = Math.max(out.c[k] || 0, g.c[k]); });
+    }
+    // The whole total before clean, so a count left out past MAX_DEV still stays in it.
+    out.stars = Object.keys(out.c).reduce(function (n, k) { return n + out.c[k]; }, out.b);
+    out.stars = Math.max(out.stars, g.stars);
+    GAMES.forEach(function (k) { if (g.best[k] > (out.best[k] || 0)) out.best[k] = g.best[k]; });
+    out.played = out.played.concat(g.played);
+    out.brave = out.brave || g.brave;
+    return clean(out);
   }
   try { data = clean(JSON.parse(window.Loopy.store.get(KEY))); } catch (e) {}
   function save() { window.Loopy.store.set(KEY, JSON.stringify(data)); }
   // Another window earned stars: take its numbers in, and keep the higher one of anything both know.
   function take(text) {
-    var got = clean(JSON.parse(text)), mine = data;
-    got.stars = Math.max(got.stars, mine.stars);
-    GAMES.forEach(function (g) { if (mine.best[g] > (got.best[g] || 0)) got.best[g] = mine.best[g]; });
-    mine.played.forEach(function (g) { if (got.played.indexOf(g) === -1) got.played.push(g); });
-    got.brave = got.brave || mine.brave;
-    data = got;
+    data = join(data, JSON.parse(text));
     updateChips();
   }
   window.Loopy.store.watch(KEY, take);
@@ -1319,7 +1356,7 @@ document.documentElement.classList.add("loopy-building");
   Loopy.rewards = {
     BADGES: BADGES, STAR_PATH: STAR_PATH,
     get: function () { return data; },
-    clean: clean, // used by Loopy.backup
+    clean: clean, join: join, // used by Loopy.backup and Family sync
     // The last answer on this page: { ok: true } or { ok: false, d: { q, a, y, k } }, or null before the first one.
     last: function () { return last; },
     badgeFor: badgeFor, nextBadge: nextBadge, confetti: confetti, celebrate: celebrate,
@@ -1353,7 +1390,10 @@ document.documentElement.classList.add("loopy-building");
       // Read what is saved first: another window may have saved a star whose message has not arrived yet.
       try { var now = window.Loopy.store.get(KEY); if (now) take(now); } catch (e) { /* keep this window's numbers */ }
       var before = badgeFor(data.stars), had = EXTRA.map(hasExtra);
+      var id = me();
+      data.c[id] = (data.c[id] || 0) + 1;
       data.stars++;
+      data = clean(data);
       if (streak <= 1) cheeredBest[game] = false;
       var newBest = streak > (data.best[game] || 0);
       if (newBest) { data.best[game] = streak; showBest(game); }

@@ -12,8 +12,8 @@
 // p holds every child on the device, or just one (see Loopy.kids). Loading a code gives each child's things to
 // the child here with the same name, or adds that child. A child with no name, and an old code, go to the child
 // playing. On a device with only one child, who has no name and no stars yet, the first child in the code takes their place.
-// Loading a code adds to what is here and never takes anything away: the bigger number wins,
-// and a setting is only taken when this device has not chosen one yet.
+// Loading a code adds to what is here and never takes anything away: the bigger number wins (stars add up
+// device by device, see Loopy.rewards.join), and a setting is only taken when this device has not chosen one yet.
 (function () {
   var Loopy = window.Loopy = window.Loopy || /** @type {Loopy} */ ({});
   var MAX_CODE = 40000, MAX_JSON = 200000, MAX_P = 10, MAX_G = 300, MAX_GV = 4000;
@@ -22,7 +22,7 @@
   var GKEY = /^(?:(?:bm|bs|cc|cd|clockquiz|cp|ct|em|wy|mi|np|wf|ra|eb|fc|gd|mk|mw|pm100|pr|pz|qf|sb|sh|si|so|sq|ss|st|tg|to|ts|tt|wd|wi|wm|wt)\.[A-Za-z]{1,16}(?:\.a\d{1,2})?|loopy\.(?:last|seen|levels|tiles))$/;
   var KEYS = { rewards: "loopy.rewards", daily: "loopy.daily", log: "loopy.log", recent: "loopy.recent",
     age: "loopy.ageOffset", read: "loopy.readAloud", theme: "loopy.theme", font: "loopy.font", sound: "loopy.sound", lang: "loopy.lang" };
-  var CHOICES = { read: ["on", "off"], theme: ["black", "sunny", "ocean", "candy", "forest", "clean", "contrast"], font: ["easy", "normal"], sound: ["on", "off"], lang: ["en", "de"] };
+  var CHOICES = { read: ["on", "off"], theme: ["black", "sunny", "ocean", "candy", "forest", "meadow", "contrast"], font: ["easy", "normal"], sound: ["on", "off"], lang: ["en", "de"] };
   // Theme, reading font, sound and language are for the whole device; the rest belongs to child id.
   var DEVICE = { theme: true, font: true, sound: true, lang: true };
   var keyOf = function (k, id) { return DEVICE[k] ? KEYS[k] : Loopy.kids.key(id, KEYS[k]); };
@@ -30,7 +30,13 @@
   var read = function (k, id) { try { return JSON.parse(get(k, id)); } catch (e) { return null; } };
   var put = function (k, v, id) { try { localStorage.setItem(keyOf(k, id), typeof v === "string" ? v : JSON.stringify(v)); } catch (e) {} };
   var cleanAge = function (n) { return typeof n === "number" && isFinite(n) && Math.abs(n) <= 11 ? Math.round(n) : null; };
-  var choice = function (k, v) { return CHOICES[k].indexOf(v) !== -1 ? v : null; };
+  // Old values that still import: Clean became Meadow (2026-12).
+  var RENAMED = { theme: { clean: "meadow" } };
+  var choice = function (k, v) {
+    if (typeof v !== "string") return null;
+    if (RENAMED[k] && Object.prototype.hasOwnProperty.call(RENAMED[k], v)) v = RENAMED[k][v];
+    return CHOICES[k].indexOf(v) !== -1 ? v : null;
+  };
   var can = typeof CompressionStream === "function" && typeof DecompressionStream === "function";
 
   function b64(bytes) {
@@ -107,12 +113,8 @@
 
   // Adds a checked child from a code to what this device has. Everything is cleaned again before it is saved.
   function merge(got, id) {
-    var R = Loopy.rewards.clean(read("rewards", id)), r = Loopy.rewards.clean(got.rewards);
-    R.stars = Math.max(R.stars, r.stars);
-    Object.keys(r.best).forEach(function (g) { R.best[g] = Math.max(R.best[g] || 0, r.best[g]); });
-    r.played.forEach(function (g) { if (R.played.indexOf(g) === -1) R.played.push(g); });
-    R.brave = R.brave || r.brave;
-    put("rewards", Loopy.rewards.clean(R), id);
+    // Stars add up device by device, and a copy read twice adds nothing (Loopy.rewards.join).
+    put("rewards", Loopy.rewards.join(read("rewards", id), got.rewards), id);
 
     var D = Loopy.daily.clean(read("daily", id)), d = Loopy.daily.clean(got.daily);
     if (d.last > D.last) { D.last = d.last; D.streak = d.streak; }
@@ -186,7 +188,7 @@
     });
     // A code with one child: that child plays next.
     if (kids.length === 1 && last && !quiet) Loopy.kids.pick(last);
-    ["theme", "font", "sound", "lang"].forEach(function (k) { if (get(k) === null && choice(k, d[k])) put(k, d[k]); });
+    ["theme", "font", "sound", "lang"].forEach(function (k) { var v = choice(k, d[k]); if (get(k) === null && v) put(k, v); });
     return true;
   }
   // Codes from before: { s: stars, b: { game: best } }.

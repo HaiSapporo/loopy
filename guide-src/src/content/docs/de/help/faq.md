@@ -34,7 +34,7 @@ In diesem Browser, in zwei Speichern. Gelöschte Browserdaten oder ein privates 
 
 ## Wie bringe ich Sterne auf ein anderes Gerät?
 
-Öffne auf der Startseite **Sterne auf ein anderes Gerät bringen**. Scanne den QR-Code, schick den Link oder kopiere den Code. Mehr unter [Sterne auf ein anderes Gerät bringen](/loopy/guide/de/stars/move-stars/).
+Öffne auf der Startseite **Sterne auf ein anderes Gerät bringen**. Scanne den QR-Code, schick den Link oder kopiere den Code. Mit Google angemeldet und der Familien-Sync ist an? Dann ist dieser Punkt ausgeblendet, denn die Sterne kommen schon von selbst auf jedes Gerät, das eurer Familie beigetreten ist. Mehr unter [Sterne auf ein anderes Gerät bringen](/loopy/guide/de/stars/move-stars/).
 
 ## loopy hat eine neue Adresse. Sind die Sterne meines Kindes sicher?
 
@@ -66,7 +66,7 @@ Ja, in den meisten Spielen. Schalte in den ⚙ Einstellungen des Spiels **Vorles
 
 ## Kann loopy leichter zu sehen oder zu lesen sein?
 
-Ja. In den ⚙ Einstellungen ändern die runden Farben das Aussehen. **Klar** ist ein ruhiges, helles. Wähle die Farbe **Hoher Kontrast** oder schalte **Leichter lesen** ein. Mehr unter [Sprache und Aussehen](/loopy/guide/de/setup/language-and-look/).
+Ja. In den ⚙ Einstellungen ändern die runden Farben das Aussehen. **Wiese** ist ein ruhiges, helles. Wähle die Farbe **Hoher Kontrast** oder schalte **Leichter lesen** ein. Mehr unter [Sprache und Aussehen](/loopy/guide/de/setup/language-and-look/).
 
 ## Kann ich ändern, wie die Spielknöpfe aussehen?
 

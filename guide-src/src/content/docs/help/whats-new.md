@@ -8,6 +8,15 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 9 December 2026
+
+- **Family sync adds stars up.** A child who plays on two devices at the same time, or on one that is offline, now keeps every star on both. Before, only the bigger number stayed.
+
+## 8 December 2026
+
+- **A new look called Meadow takes the place of Clean.** A calm, fresh light theme with a pale mint page, white cards, deep green text and green, blue and gold colours. If you picked Clean, loopy opens in Meadow by itself. An old backup with Clean picks Meadow on a device that has no colour chosen yet.
+- **Signed in with Family sync on? No more Move my stars box.** Your stars already go by themselves to every device that joined your family, so the home page leaves it out. Signed in without Family sync, the box stays and says how to turn sync on. Without an account, nothing changes.
+
 ## 7 December 2026
 
 - **Report a problem now goes by email, with no GitHub account.** Tap the 🚩 flag in a game, pick what is wrong, add a note and a picture, and tap **Next**. Then a grown-up signs in with Google or types an email, and taps **Send**. The report goes to loopy's owner, who answers by hand. The child's name is never in it. Security problems go by plain email to info@loopykids.de too. See [Report a problem](/loopy/guide/help/report-a-problem/) and the [privacy note](/loopy/privacy/).

@@ -8,6 +8,15 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 9. Dezember 2026
+
+- **Der Familien-Sync zählt Sterne zusammen.** Ein Kind, das gleichzeitig auf zwei Geräten spielt, oder auf einem ohne Internet, behält jetzt jeden Stern auf beiden. Vorher blieb nur die größere Zahl.
+
+## 8. Dezember 2026
+
+- **Ein neues Aussehen namens Wiese ersetzt Klar.** Ein ruhiges, frisches helles Thema mit hellmintfarbener Seite, weißen Karten, dunkelgrüner Schrift und Grün, Blau und Gold. Wer Klar gewählt hatte, sieht loopy jetzt von selbst in Wiese. Eine alte Sicherung mit Klar wählt Wiese auf einem Gerät, auf dem noch keine Farbe gewählt ist.
+- **Angemeldet mit Familien-Sync? Kein Punkt „Sterne auf ein anderes Gerät bringen“ mehr.** Die Sterne kommen schon von selbst auf jedes Gerät, das eurer Familie beigetreten ist, darum lässt die Startseite ihn weg. Bist du angemeldet ohne Familien-Sync, bleibt der Punkt und sagt, wie du den Sync einschaltest. Ohne Konto ändert sich nichts.
+
 ## 7. Dezember 2026
 
 - **Problem melden geht jetzt per E-Mail, ohne GitHub-Konto.** Tippe im Spiel auf die 🚩 Fahne, wähle, was falsch ist, schreib eine Notiz, füg ein Bild hinzu und tippe auf **Weiter**. Dann meldet sich ein Erwachsener mit Google an oder tippt eine E-Mail und tippt auf **Senden**. Die Meldung geht an den Besitzer von loopy, der von Hand antwortet. Der Name des Kindes steht nie darin. Sicherheitsprobleme gehen auch per einfacher E-Mail an info@loopykids.de. Mehr unter [Problem melden](/loopy/guide/de/help/report-a-problem/) und in der [Datenschutzerklärung](/loopy/privacy/).

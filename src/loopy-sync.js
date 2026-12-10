@@ -34,7 +34,9 @@
     return { c: s.c, i: s.i, w: s.w, k: s.k, e: /^[0-9a-f]{32}$/.test(s.e) ? s.e : "", h: /^[0-9a-f]{32}$/.test(s.h) ? s.h : "",
       t: typeof s.t === "number" && isFinite(s.t) ? s.t : 0, x: s.x === 1 ? 1 : 0 };
   }
-  function write() { try { if (st) localStorage.setItem(KEY, JSON.stringify(st)); else localStorage.removeItem(KEY); } catch (e) {} }
+  // who(): the home page hides "Move my stars to another device" while signed in with sync on, so it hears each change.
+  function who() { try { window.dispatchEvent(new CustomEvent("loopy:who")); } catch (e) {} }
+  function write() { var was = !!st; try { was = localStorage.getItem(KEY) !== null; if (st) localStorage.setItem(KEY, JSON.stringify(st)); else localStorage.removeItem(KEY); } catch (e) {} if (was !== !!st) who(); }
   function say(s) { status = s; tell.slice().forEach(function (f) { try { f(s); } catch (e) {} }); }
 
   // ---- the family code and the keys made from it ----
@@ -660,7 +662,7 @@
   function readAccount() {
     try { return acctOf(JSON.parse(localStorage.getItem(ACC))); } catch (e) { return null; }
   }
-  function writeAccount(a) { try { if (a) localStorage.setItem(ACC, JSON.stringify(a)); else localStorage.removeItem(ACC); } catch (e) {} }
+  function writeAccount(a) { try { if (a) localStorage.setItem(ACC, JSON.stringify(a)); else localStorage.removeItem(ACC); } catch (e) {} who(); }
   // A sign-in on its way, for 10 minutes; an older or odd one is dropped.
   function readSignin() {
     var s;

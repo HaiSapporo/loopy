@@ -129,6 +129,11 @@ await wait(4000);
 check("Sync off: loopy-sync.js is never loaded", off.seen.sync === 0, off.seen.sync + " loads");
 check("Sync off: nothing is sent to the sync server", off.seen.server === 0, off.seen.server + " requests");
 await off.page.goto(BASE);
+// "Move my stars to another device": shown when signed out, without the signed-in hint.
+// The hidden attribute, not isVisible(): with Settings open the shelf may be out of view.
+const moveBox = page => page.evaluate(() => !document.querySelector(".transfer").hidden);
+const moveHint = page => page.evaluate(() => !document.getElementById("move-sync").hidden);
+check("Signed out with sync off, the home page shows Move my stars, without the signed-in hint", await moveBox(off.page) && !(await moveHint(off.page)), "");
 await openSettings(off.page);
 check("Settings has a Family sync part", await until(async () => /Family sync/i.test(await syncText(off.page))), "");
 check("Opening Settings sends nothing either", off.seen.server === 0, off.seen.server + " requests");
@@ -415,6 +420,8 @@ check("The account is in no stars code", !(await S1.page.evaluate(() => Loopy.ba
 await S1.page.reload();
 await openSettings(S1.page);
 check("A reload keeps the grown-up signed in", await until(async () => /Signed in with Google/.test(await grownText(S1.page))), "");
+check("Signed in with sync off, Move my stars stays and says to turn on Family sync", await moveBox(S1.page) && await moveHint(S1.page) && /Turn on Family sync/.test(await S1.page.locator("#move-sync").textContent()),
+  JSON.stringify([await moveBox(S1.page), await moveHint(S1.page), await S1.page.locator("#move-sync").textContent()]));
 
 // A second device: the same Google account gives the same loopy account.
 const S2 = await device("S2");
@@ -430,6 +437,7 @@ check("Both devices' sessions point at the same account id", !!accOne && accOne 
 // Sign out here leaves the other device signed in.
 await S1.page.getByRole("button", { name: "Sign out" }).click();
 check("Sign out clears this device", await until(async () => await S1.page.evaluate(() => localStorage.getItem("loopy.account") === null) && /Sign in with Google/.test(await grownText(S1.page))), "");
+check("and the signed-in hint under Move my stars goes at once", await until(async () => !(await moveHint(S1.page))) && await moveBox(S1.page), "");
 check("and the server drops only that session", await until(() => env.DB.sessions.size === 1), env.DB.sessions.size + " sessions");
 await S2.page.reload();
 await openSettings(S2.page);
@@ -522,6 +530,10 @@ check("Family sync turns on for the link test", await until(async () => /^[0-9A-
 await F.page.locator(".touch-agree input").check();
 await tapGoogle(F);
 check("Signed in with sync on", await until(async () => /Signed in with Google/.test(await grownText(F.page))), "");
+check("Signed in with sync on, Move my stars is hidden", await until(async () => !(await moveBox(F.page))), "");
+await F.page.reload();
+check("and stays hidden after a reload, before loopy-sync.js loads", !(await moveBox(F.page)), "");
+await openSettings(F.page);
 const fam = await F.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i), mine = () => [...env.DB.accounts.values()][0];
 await F.page.locator(".touch-link:not(.touch-keep) input").check();
 check("The link tick links the account to the family", await until(() => mine().f === fam), String(mine().f));
@@ -533,6 +545,7 @@ await forgetF.click();
 await forgetF.click();
 check("Turn off everywhere clears the account's link on the server and here", await until(async () => mine().f === null && (await account(F.page)).f === ""), String(mine().f));
 check("and the link tick is hidden while sync is off", await until(() => F.page.locator(".touch-link:not(.touch-keep)").isHidden()), "");
+check("With sync off again, Move my stars comes back at once, with the signed-in hint", await until(async () => await moveBox(F.page) && await moveHint(F.page)), "");
 
 // Keep the family code with the account (issue #378): off by default, a tick while signed in and sync is on, then a
 // new device that signs in is asked once. The server key is a fake one made here.
@@ -818,8 +831,66 @@ const X = await device("X"), Y = await device("Y");
   await openSettings(X.page);
   check("and the grown-up is signed in", await until(async () => /Signed in with Google/.test(await grownText(X.page))), "");
 }
+// 12. Stars earned on two devices at the same time add up: each device counts its own stars, so the family copy
+// never keeps just the bigger total. A copy read twice adds nothing, and an old copy (no counts per device) only lifts the total.
+const M = await device("M"), N = await device("N");
+{
+  skew += 11000;
+  await M.page.goto(BASE + "math/plus-minus/");
+  await earn(M.page, 2);
+  await M.page.goto(BASE);
+  await openSettings(M.page);
+  await M.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+  const mOn = await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await M.page.locator(".sync-code").innerText()).trim()));
+  const mCode = mOn ? (await M.page.locator(".sync-code").innerText()).trim() : "";
+  skew += 11000;
+  await N.page.goto(BASE + "#family=" + mCode.replace(/-/g, ""));
+  await N.page.getByRole("dialog").getByRole("button", { name: "Join" }).click();
+  check("(setup) a third family: both devices start with 2 stars", await until(async () => await stars(N.page) === 2), String(await stars(N.page).catch(() => "?")));
+  const famId = await M.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i);
+  const leaveGame = p => p.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  // Both open a game before either saves, so neither has the other's stars when it earns its own.
+  skew += 11000;
+  await M.page.goto(BASE + "math/plus-minus/");
+  await N.page.goto(BASE + "math/plus-minus/");
+  await until(async () => await M.page.evaluate(() => !!(window.Loopy && Loopy.sync)) && await N.page.evaluate(() => !!(window.Loopy && Loopy.sync)));
+  await earn(M.page, 4);
+  await earn(N.page, 3);
+  let was = env.DB.rows.get(famId).e;
+  await leaveGame(M.page);
+  check("(setup) M saves its 4 new stars first", await until(() => env.DB.rows.get(famId).e !== was), "");
+  skew += 11000;
+  was = env.DB.rows.get(famId).e;
+  await leaveGame(N.page);
+  check("(setup) N, saving second, reads M's copy and saves the two together", await until(() => env.DB.rows.get(famId).e !== was), "");
+  skew += 11000;
+  await N.page.goto(BASE);
+  check("Stars earned on two devices at once add up on the second: 2 + 4 + 3", await until(async () => await stars(N.page) === 9), String(await stars(N.page).catch(() => "?")));
+  await M.page.goto(BASE);
+  check("and on the first", await until(async () => await stars(M.page) === 9), String(await stars(M.page).catch(() => "?")));
+  const twice = await M.page.evaluate(async () => {
+    const code = await Loopy.backup.exportCode();
+    await Loopy.backup.importCode(code, { quiet: true });
+    await Loopy.backup.importCode(code, { quiet: true });
+    return JSON.parse(Loopy.store.get("loopy.rewards")).stars;
+  });
+  check("The same copy read twice adds nothing", twice === 9, String(twice));
+  const old = await M.page.evaluate(() => {
+    const R = Loopy.rewards, mine = R.join(null, { stars: 0, b: 2, c: { aaaaaaaaaa: 4, bbbbbbbbbb: 3 } });
+    // An old copy that already holds those stars and 1 more from a device not updated yet; one that has fewer.
+    // 64 devices with a star each (the most kept), joined with a copy from a 65th device: no star is lost.
+    const many = { stars: 64, b: 0, c: {} };
+    for (let i = 0; i < 64; i++) many.c["dev" + String(i).padStart(4, "0")] = 1;
+    return [R.join(mine, { stars: 10 }).stars, R.join(mine, { stars: 5 }).stars, R.join({ stars: 7 }, null).stars, R.join(many, { stars: 1, b: 0, c: { zzzzzzzzzz: 1 } }).stars];
+  });
+  check("An old copy without counts per device only lifts the total, old saved stars are kept, and a 65th device loses no star", old.join() === "10,9,7,65", old.join());
+}
+globalThis.fetch = realFetch;
 
-// 12. Report a problem by mail (issue #410). The flag opens a box in two steps. Nothing goes to the sync server until Send is
+// 13. Report a problem by mail (issue #410). The flag opens a box in two steps. Nothing goes to the sync server until Send is
 // tapped; Send makes one puzzle request and one report request, and the Worker (this process) mails the owner through the
 // stand-in above. The Worker is on for this part only.
 const TO = "info@example.org", REPORT_ENV = { MAIL_KEY: "m".repeat(40), RESEND_API_KEY: "re_test", MAIL_FROM: "loopy <news@mail.example>", REPORT_TO: TO, REPORT_FROM: "loopy <reports@mail.example>", REPORT_BITS: "10", MAIL_RETRY_MS: 1 };
@@ -986,24 +1057,24 @@ await sendBtn(R2).click();
 check("then the typed email sends it, as not checked", await until(async () => /Sent\. Thank you!/.test(await say(R2))) && resend.calls.length === calls2 + 1 && /email not checked/.test(lastMail().body.text), "");
 
 // No child's name: with a child called Mia, "Mia" is "…" in the text, the note and the picture.
-const M = await rdevice("M");
-const pm = bodies.get(M);
-await M.page.goto(BASE + GAME_PAGE);
-await M.page.evaluate(() => Loopy.kids.edit(Loopy.kids.current().id, "Mia"));
-await M.page.reload();
-await M.page.evaluate(() => {
+const RM = await rdevice("RM");
+const pm = bodies.get(RM);
+await RM.page.goto(BASE + GAME_PAGE);
+await RM.page.evaluate(() => Loopy.kids.edit(Loopy.kids.current().id, "Mia"));
+await RM.page.reload();
+await RM.page.evaluate(() => {
   const p = document.createElement("p"); p.textContent = "Well done, Mia!"; document.getElementById("card").append(p);
   const was = XMLSerializer.prototype.serializeToString;
   XMLSerializer.prototype.serializeToString = function (n) { const out = was.call(this, n); window.__svg = out; return out; };
 });
-check("(setup) the page says Mia", await M.page.evaluate(() => /Mia/.test(document.body.innerText)), "");
-await openBox(M);
-await fillStep1(M, "question", "Mia cannot see the 7");
-await next(M);
-await typed(M, "mum@example.com");
-await sendBtn(M).click();
-check("(setup) the report went", await until(async () => /Sent\. Thank you!/.test(await say(M))), (await say(M)).slice(0, 40));
-const svg = await M.page.evaluate(() => window.__svg || "");
+check("(setup) the page says Mia", await RM.page.evaluate(() => /Mia/.test(document.body.innerText)), "");
+await openBox(RM);
+await fillStep1(RM, "question", "Mia cannot see the 7");
+await next(RM);
+await typed(RM, "mum@example.com");
+await sendBtn(RM).click();
+check("(setup) the report went", await until(async () => /Sent\. Thank you!/.test(await say(RM))), (await say(RM)).slice(0, 40));
+const svg = await RM.page.evaluate(() => window.__svg || "");
 check("With a child called Mia: no Mia in the posted text, the note says …, and no Mia in the picture's page copy", pm.length === 1 && !/mia/i.test(pm[0].t) && /Note: … cannot see the 7/.test(pm[0].t) && /On screen:.*…/.test(pm[0].t) && !/mia/i.test(lastMail().body.text) && svg.length > 1000 && !/Mia/.test(svg) && /Well done, …!/.test(svg), "text " + /mia/i.test(pm[0].t) + ", svg " + svg.length + " " + /Mia/.test(svg));
 
 // A picture that is still too big after scaling (over 400,000 characters) is left out, and the box says so. Enter in the note goes to step 2.
@@ -1044,14 +1115,14 @@ await D.page.goto(BASE + GAME_PAGE + "#signin=back");
 check("A kept report older than 10 minutes is dropped: no box, the thank-you shows", await until(async () => await D.page.locator(".loopy-cheer").count() === 1) && await box(D).count() === 0 && await D.page.evaluate(() => sessionStorage.getItem("loopy.report") === null), "");
 
 // With no sync server there is no Send: Copy text and the mail link only. (loopy.js is served without its Loopy.syncHost.)
-const N = await device("N");
-await N.page.route(`${ORIGIN}/loopy/loopy.js`, async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/Loopy\.syncHost="[^"]*"/, 'Loopy.syncHost=""') }); });
-await openBox(N);
-await fillStep1(N, "broken", "Sound");
-await next(N);
-check("With no sync server: no Send, no tick, no email field; the mail link and Back are there", await sendBtn(N).count() === 1 && await sendBtn(N).isHidden() && await tick2(N).count() === 0 && await box(N).locator("input[type=email]").count() === 0
-  && await box(N).getByRole("link", { name: "info@loopykids.de" }).isVisible() && /cannot send this from here/.test(await step(N, 2).innerText()), "");
-check("and nothing at all went to the sync server", N.seen.server === 0, N.seen.server + " requests");
+const RN = await device("RN");
+await RN.page.route(`${ORIGIN}/loopy/loopy.js`, async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/Loopy\.syncHost="[^"]*"/, 'Loopy.syncHost=""') }); });
+await openBox(RN);
+await fillStep1(RN, "broken", "Sound");
+await next(RN);
+check("With no sync server: no Send, no tick, no email field; the mail link and Back are there", await sendBtn(RN).count() === 1 && await sendBtn(RN).isHidden() && await tick2(RN).count() === 0 && await box(RN).locator("input[type=email]").count() === 0
+  && await box(RN).getByRole("link", { name: "info@loopykids.de" }).isVisible() && /cannot send this from here/.test(await step(RN, 2).innerText()), "");
+check("and nothing at all went to the sync server", RN.seen.server === 0, RN.seen.server + " requests");
 
 // No scroll at the eight sizes, English and German, on step 1, on step 2, and with the longest result line and the mail link.
 const SIZES = [[360, 640], [390, 844], [430, 932], [844, 390], [820, 1180], [1180, 820], [1280, 800], [1920, 1080]];
@@ -1105,13 +1176,13 @@ check("Every mail went to REPORT_TO and nobody else", resend.calls.length > 5 &&
 
 globalThis.fetch = realFetch;
 
-const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, R1, R2, M, Bp, D, N].flatMap(d => d.seen.other);
+const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, R1, R2, RM, Bp, D, RN, M, N].flatMap(d => d.seen.other);
 check("Nothing goes anywhere but the site and the sync server", others.length === 0, others.slice(0, 3).join(" "));
 await A.ctx.close();
 await B.ctx.close();
 await R.ctx.close();
 await J.ctx.close();
-for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, R1, R2, M, Bp, D, N]) await d.ctx.close();
+for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, R1, R2, RM, Bp, D, RN, M, N]) await d.ctx.close();
 
 console.log("| Check | Result | Got |\n| --- | --- | --- |");
 for (const r of rows) console.log(`| ${r.join(" | ")} |`);
