@@ -3,6 +3,8 @@
 //   2. In Chrome: no script errors, no console errors, nothing blocked by the security policy,
 //      nothing loaded from another website.
 //   3. Accessibility (axe-core, WCAG 2.1 AA), on every page in dark and light colors.
+//   4. Search: every page names its own address (https://loopykids.de/guide/...) as canonical, and the
+//      pages in the root sitemap.xml (tools/seo.py) are exactly the pages built here.
 //
 //   npm ci --prefix ../tools/a11y --ignore-scripts    (once: the same Chrome driver as the play test)
 //   npm run check
@@ -35,12 +37,33 @@ for (const page of pages) {
   const html = fs.readFileSync(page, "utf8");
   for (const m of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
     const url = m[1].replace(/&amp;/g, "&");
+    // The page's own address and its other language, for search engines: tags, nothing is loaded from there (item 4).
+    if (/^https:\/\/loopykids\.de\/guide\//.test(url) && /rel="(canonical|alternate)"/.test(html.slice(Math.max(0, m.index - 80), m.index + 1))) continue;
     if (url.startsWith("#") || url.startsWith("data:")) continue;
     if (/^https:\/\/github\.com\/amalrajvinoth\/loopy\b/.test(url)) continue;
     if (!url.startsWith("/loopy/")) { problems.push(`${path.relative(DIST, page)}: links to ${url}`); continue; }
     if (!exists(url)) problems.push(`${path.relative(DIST, page)}: broken link ${url}`);
   }
 }
+
+// 4. Search: the canonical address of every page, and the sitemap.
+const SITE = "https://loopykids.de/guide/";
+const built = new Set();
+for (const page of pages) {
+  const rel = path.relative(DIST, page).replace(/(^|[\\/])index\.html$/, "").split(path.sep).join("/");
+  const html = fs.readFileSync(page, "utf8");
+  if (rel === "404.html") continue;
+  const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html);
+  const want = SITE + rel + (rel ? "/" : "");
+  // A German page that is only the English one shown instead belongs to the English address.
+  if (!canonical) problems.push(`${rel || "index"}: no canonical address (guide-src/src/routeData.ts)`);
+  else if (canonical[1] === want) built.add(want);
+  else if (!(rel.startsWith("de/") && canonical[1] === SITE + rel.slice(3) + "/")) problems.push(`${rel}: canonical is ${canonical[1]}, expected ${want}`);
+}
+const map = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8");
+const listed = new Set([...map.matchAll(/<loc>(https:\/\/loopykids\.de\/guide\/[^<]*)<\/loc>/g)].map((m) => m[1]));
+for (const u of listed) if (!built.has(u)) problems.push(`sitemap.xml lists ${u}, which the guide does not build. Run: python3 tools/build.py`);
+for (const u of built) if (!listed.has(u)) problems.push(`${u} is built but not in sitemap.xml. Run: python3 tools/build.py`);
 
 // 2. Every page in Chrome.
 const require = createRequire(path.join(process.env.A11Y_DEPS || path.join(ROOT, "tools/a11y"), "package.json"));

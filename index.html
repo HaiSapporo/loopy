@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-z6xJMpwOHDhe3S4flswARBNH+4rPkn5bkxcsxhD6vdw='; style-src 'self' 'sha256-VVgmtk8vjstYcjUxFkvn0DVHrv6LKRvytBy1QIajTQo='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BwoK07o92LJlbVjmojNQf1ASrUwdts77P8VTAn6b+wE='; style-src 'self' 'sha256-UA7H11lxyZjNMKqFGrDsu+WpODqliHHkxeCMZvHShWU='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -17,6 +17,9 @@
 <meta name="description" content="Maths, words, science and geography games for ages 5 to 16. Free, no ads, no sign-up, no tracking. In English and German. Works on phones and tablets.">
 <!-- seo -->
 <link rel="canonical" href="https://loopykids.de/">
+<link rel="alternate" hreflang="en" href="https://loopykids.de/">
+<link rel="alternate" hreflang="de" href="https://loopykids.de/de/">
+<link rel="alternate" hreflang="x-default" href="https://loopykids.de/">
 <meta property="og:site_name" content="loopy">
 <meta property="og:image" content="https://loopykids.de/og-card.png">
 <meta property="og:image:width" content="1200">
@@ -343,6 +346,10 @@ footer p { margin: 0; }
 .family-row h3 { margin: 0; font-family: var(--display); font-size: 1.15rem; font-weight: 700; text-wrap: balance; }
 .family-row p { margin: 0; color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
 .family-row .hello-row-foot { margin: 0; }
+.all-games { color: var(--muted); font-size: 0.95rem; }
+.all-games summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.all-games ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 0 18px; }
+.all-games a { display: inline-flex; align-items: center; min-height: 44px; color: var(--c1); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 <link rel="stylesheet" href="loopy.css">
@@ -378,6 +385,9 @@ footer p { margin: 0; }
   </a>
   </section>
   <main id="list" class="list" tabindex="-1"></main>
+<!-- games -->
+<details class="all-games"><summary data-t="allGames">All games</summary><ul><li><a href="math/bigger-or-smaller/" data-t="bsTitle">Bigger or Smaller</a></li><li><a href="math/box-multiply/" data-t="bmTitle">Box Multiplication</a></li><li><a href="math/calendar-dates/" data-t="cdTitle">Calendar and Dates</a></li><li><a href="brain/chess-puzzles/" data-t="cpTitle">Chess Puzzles</a></li><li><a href="mix/class-test/" data-t="ctTitle">Class Test</a></li><li><a href="math/coins-change/" data-t="ccTitle">Coins and Change</a></li><li><a href="math/equation-balance/" data-t="ebTitle">Equation Balance</a></li><li><a href="geography/flags-capitals/" data-t="fcTitle">Flags and Capitals</a></li><li><a href="math/graphs-data/" data-t="gdTitle">Graphs and Data</a></li><li><a href="math/enough-money/" data-t="emTitle">Is It Enough?</a></li><li><a href="math/make-10/" data-t="mkTitle">Make 10</a></li><li><a href="math/measure-it/" data-t="miTitle">Measure It</a></li><li><a href="languages/my-words/" data-t="mwTitle">My Words</a></li><li><a href="math/number-patterns/" data-t="npTitle">Number Patterns</a></li><li><a href="math/percent-ratio/" data-t="prTitle">Percent and Ratio</a></li><li><a href="math/pizza-fractions/" data-t="pzTitle">Pizza Fractions</a></li><li><a href="math/plus-minus/" data-t="pmTitle">Plus and Minus</a></li><li><a href="science/quick-facts/" data-t="qfTitle">Quick Facts</a></li><li><a href="languages/read-answer/" data-t="raTitle">Read and Answer</a></li><li><a href="languages/sentence-builder/" data-t="sbTitle">Sentence Builder</a></li><li><a href="math/shapes-angles/" data-t="shTitle">Shapes and Angles</a></li><li><a href="science/sort-it/" data-t="soTitle">Sort It</a></li><li><a href="languages/sound-spell/" data-t="ssTitle">Sound Spell</a></li><li><a href="languages/spell-it/" data-t="siTitle">Spell It</a></li><li><a href="languages/spelling-quiz/" data-t="sqTitle">Spelling Quiz</a></li><li><a href="math/step-by-step/" data-t="stTitle">Step by Step</a></li><li><a href="math/tens-ones/" data-t="toTitle">Tens and Ones</a></li><li><a href="math/times-share/" data-t="tsTitle">Times and Share</a></li><li><a href="math/times-grid/" data-t="tgTitle">Times Table Grid</a></li><li><a href="math/times-sprint/" data-t="ttTitle">Times Tables Sprint</a></li><li><a href="mix/daily-mix/" data-t="dmTitle">Today's 10</a></li><li><a href="math/what-time-is-it/" data-t="clTitle">What Time Is It?</a></li><li><a href="geography/where-is-it/" data-t="wiTitle">Where Is It?</a></li><li><a href="math/which-way/" data-t="wyTitle">Which Way?</a></li><li><a href="languages/word-detective/" data-t="wdTitle">Word Detective</a></li><li><a href="languages/word-forms/" data-t="wfTitle">Word Forms</a></li><li><a href="languages/word-match/" data-t="wmTitle">Word Match</a></li><li><a href="languages/word-trail/" data-t="wtTitle">Word Trail</a></li></ul></details>
+<!-- /games -->
   <section class="shelf" id="stars" aria-labelledby="shelf-title">
     <div class="shelf-top">
       <h2 id="shelf-title" data-t="myStars">My stars</h2>
@@ -427,7 +437,7 @@ footer p { margin: 0; }
 <script>
 Loopy.addStrings({
   en: {
-    homeTitle: "loopy: free learning games for kids, grades 1 to 10", tagline: "Learn. Play. Repeat.", myStars: "My stars", seeBadges: "See all badges and day streak", moveStars: "Move my stars to another device",
+    homeTitle: "loopy: free learning games for kids, grades 1 to 10", allGames: "All games", tagline: "Learn. Play. Repeat.", myStars: "My stars", seeBadges: "See all badges and day streak", moveStars: "Move my stars to another device",
     moveSync: "You are signed in. Turn on Family sync in ⚙ Settings, For grown-ups, and stars move by themselves to every device that joins your family.",
     moveHow: "This code holds your stars, badges, day streak, progress, game levels and where you left off. Scan the picture with the other device, send the link, or copy the code and paste it there. Save backup keeps a copy in a file.", yourCode: "Your stars code", copy: "Copy",
     moveKidStars: "Move stars to another device", copyLink: "Copy link", linkCopied: "Link copied! Open it on the other device.",
@@ -495,7 +505,7 @@ Loopy.addStrings({
     cpTitle: "Chess Puzzles", cpTag: "Think a move ahead", cpText: "Move the pieces on a wooden board: first how each piece walks, then checkmates, forks, pins and clever sacrifices."
   },
   de: {
-    homeTitle: "loopy: kostenlose Lernspiele für Kinder, Klasse 1 bis 10", tagline: "Lernen. Spielen. Wiederholen.", myStars: "Meine Sterne", seeBadges: "Alle Abzeichen und die Tage-Serie zeigen", moveStars: "Sterne auf ein anderes Gerät bringen",
+    homeTitle: "loopy: kostenlose Lernspiele für Kinder, Klasse 1 bis 10", allGames: "Alle Spiele", tagline: "Lernen. Spielen. Wiederholen.", myStars: "Meine Sterne", seeBadges: "Alle Abzeichen und die Tage-Serie zeigen", moveStars: "Sterne auf ein anderes Gerät bringen",
     moveSync: "Du bist angemeldet. Schalte in ⚙ Einstellungen, Für Erwachsene, den Familien-Sync ein, dann kommen die Sterne von selbst auf jedes Gerät, das eurer Familie beitritt.",
     moveHow: "Dieser Code enthält deine Sterne, Abzeichen, Tage in Folge, deinen Fortschritt, die Stufen in den Spielen und wo du aufgehört hast. Scanne das Bild mit dem anderen Gerät, sende den Link, oder kopiere den Code und füge ihn dort ein. Sicherung speichern legt eine Kopie in einer Datei ab.", yourCode: "Dein Sterne-Code", copy: "Kopieren",
     moveKidStars: "Sterne auf ein anderes Gerät bringen", copyLink: "Link kopieren", linkCopied: "Link kopiert! Öffne ihn auf dem anderen Gerät.",

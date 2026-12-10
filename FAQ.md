@@ -153,7 +153,7 @@ Yes. On the grown-ups' page, tap **Share this week**. You get a card with the we
 
 ## How do I share loopy with another family?
 
-Send the link https://loopykids.de. In WhatsApp, iMessage and Signal it shows the loopy picture and a short line. A link that ends in #lang=de opens loopy in German, and #lang=en in English. The link carries nothing about your child.
+Send the link https://loopykids.de. In WhatsApp, iMessage and Signal it shows the loopy picture and a short line. A link that ends in #lang=de opens loopy in German, and #lang=en in English. The German home page is https://loopykids.de/de/. The link carries nothing about your child.
 
 ## How do I send feedback or report a problem?
 
