@@ -10,7 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 10 December 2026
 
-- **Report a problem now goes by email, with no GitHub account.** Tap the 🚩 flag in a game, pick what is wrong, add a note and a picture, and tap **Next**. Then a grown-up signs in with Google or types an email, and taps **Send**. The report goes to loopy's owner, who answers by hand. The child's name is never in it. Security problems go by plain email to `info@loopykids.de` too. See [Report a problem](/loopy/guide/help/report-a-problem/) and the [privacy note](/loopy/privacy/).
+- **Report a problem now goes by email, with no GitHub account.** Tap the 🚩 flag in a game, pick what is wrong, and a grown-up signs in with Google or types an email and taps **Send**. See [Report a problem](/loopy/guide/help/report-a-problem/).
 
 ## 9 December 2026
 

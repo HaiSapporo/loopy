@@ -87,6 +87,30 @@ async function puzzleOk(env, c, n) {
   return true;
 }
 
+// A real PNG's shape, read from the decoded bytes: the signature, IHDR first (13 bytes, each side 1 to 4096), chunks that fit
+// end to end, at least one IDAT, and IEND last. The CRCs are not checked; the mail service and the reader's viewer do that.
+function pngOk(b64) {
+  let bin;
+  try { bin = atob(b64); } catch (e) { return false; }
+  const n = bin.length;
+  if (n < 50 || bin.slice(0, 8) !== "\x89PNG\r\n\x1a\n") return false;
+  const u32 = i => ((bin.charCodeAt(i) << 24) | (bin.charCodeAt(i + 1) << 16) | (bin.charCodeAt(i + 2) << 8) | bin.charCodeAt(i + 3)) >>> 0;
+  let i = 8, first = true, idat = false;
+  while (i + 12 <= n) {
+    const len = u32(i), type = bin.slice(i + 4, i + 8);
+    if (len > n || i + 12 + len > n) return false;
+    if (first) {
+      if (type !== "IHDR" || len !== 13) return false;
+      const w = u32(i + 8), h = u32(i + 12);
+      if (w < 1 || w > 4096 || h < 1 || h > 4096) return false;
+      first = false;
+    } else if (type === "IDAT") idat = true;
+    i += 12 + len;
+    if (type === "IEND") return idat && len === 0 && i === n;
+  }
+  return false;
+}
+
 // Checks the shape once and returns the clean values, or { err: "shape" | "email" | "big" }.
 function shape(b) {
   if (!b || typeof b !== "object" || Array.isArray(b)) return { err: "shape" };
@@ -109,7 +133,7 @@ function shape(b) {
     let e = b.p.length;
     while (e > 0 && e > b.p.length - 2 && b.p[e - 1] === "=") e--;   // up to two "=" at the very end
     const core = b.p.slice(0, e);
-    if (!b.p.startsWith(PNG_START) || BAD64.test(core) || core.includes("=")) return { err: "shape" };
+    if (!b.p.startsWith(PNG_START) || BAD64.test(core) || core.includes("=") || !pngOk(b.p)) return { err: "shape" };
     p = b.p;
   }
   if (b.t.trim() === "" && !p) return { err: "shape" };   // nothing to say
@@ -227,12 +251,15 @@ export async function report(req, url, env, head, send) {
     if (!await take(db, day + "|all", day, CAP_ALL)) { await giveBack(db, keys); return send(429, { why: "day" }); }
     keys.push(day + "|all");
 
+    // Another report may have closed the day since the first look: no new call to the mail service then.
+    if (await closed(db, day)) { await giveBack(db, keys); return send(429, { why: "day" }); }
     const r = await sendOne(env, mail(env, o, from), "loopy-report-" + hash);
     if (r.s === "ok") return send(200, { ok: true });
     if (r.s === "quota") {
-      // The mail service's own daily or monthly quota is used: give every count back, then close the day with the marker.
-      await giveBack(db, keys);
+      // The mail service's own daily or monthly quota is used: close the day with the marker first (so a report that comes
+      // while the counts are given back finds it closed), then give every count back.
       await db.prepare("INSERT INTO report_day (k, d, n) VALUES (?, ?, ?) ON CONFLICT(k) DO UPDATE SET n = MAX(n, ?)").bind(day + "|closed", day, 1, 1).run();
+      await giveBack(db, keys);
       return send(429, { why: "day" });
     }
     await giveBack(db, keys);

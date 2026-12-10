@@ -10,7 +10,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 
 ## 10. Dezember 2026
 
-- **Problem melden geht jetzt per E-Mail, ohne GitHub-Konto.** Tippe im Spiel auf die 🚩 Fahne, wähle, was falsch ist, schreib eine Notiz, füg ein Bild hinzu und tippe auf **Weiter**. Dann meldet sich ein Erwachsener mit Google an oder tippt eine E-Mail und tippt auf **Senden**. Die Meldung geht an den Besitzer von loopy, der von Hand antwortet. Der Name des Kindes steht nie darin. Sicherheitsprobleme gehen auch per einfacher E-Mail an `info@loopykids.de`. Mehr unter [Problem melden](/loopy/guide/de/help/report-a-problem/) und in der [Datenschutzerklärung](/loopy/privacy/).
+- **Problem melden geht jetzt per E-Mail, ohne GitHub-Konto.** Tippe im Spiel auf die 🚩 Fahne, wähle, was falsch ist, und ein Erwachsener meldet sich mit Google an oder tippt eine E-Mail und tippt auf **Senden**. Mehr unter [Problem melden](/loopy/guide/de/help/report-a-problem/).
 
 ## 9. Dezember 2026
 

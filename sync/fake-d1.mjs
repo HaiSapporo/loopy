@@ -1,9 +1,9 @@
 // A small stand-in for Cloudflare D1, with just the queries sync/worker.js makes, for the tests
-// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats, grownups, and for sign-in accounts, identities, sessions and states, and kept (family codes kept with an account), news (notes being sent), quiet (accounts that want no more notes) and reportDay (the counts of Report a problem).
+// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats, grownups, and for sign-in accounts, identities, sessions and states, and kept (family codes kept with an account), news (notes being sent), quiet (accounts that want no more notes), reportIn (sign-ins started from Report a problem) and reportDay (the counts of Report a problem).
 // Row numbers (rowid) for the news paging live in their own Map, so a row in grownups or accounts keeps exactly its columns.
 // One fake stands in for both databases (DB and GROWNUPS).
 export function fakeD1() {
-  const rows = new Map(), stats = new Map(), grownups = new Map(), accounts = new Map(), identities = new Map(), sessions = new Map(), states = new Map(), kept = new Map(), news = new Map(), quiet = new Map(), reportDay = new Map();
+  const rows = new Map(), stats = new Map(), grownups = new Map(), accounts = new Map(), identities = new Map(), sessions = new Map(), states = new Map(), kept = new Map(), news = new Map(), quiet = new Map(), reportDay = new Map(), reportIn = new Map();
   // SQLite's rowid: the next number for a row seen the first time (rows are numbered in the order they were added).
   const nums = { g: new Map(), a: new Map() }; let next = 0;
   const rowid = (kind, table) => { for (const k of table.keys()) if (!nums[kind].has(k)) nums[kind].set(k, ++next); return k => nums[kind].get(k); };
@@ -149,11 +149,15 @@ export function fakeD1() {
     if (/^INSERT INTO report_day \(k, d, n\) VALUES \(\?, \?, \?\) ON CONFLICT\(k\) DO UPDATE SET n = MAX\(n, \?\)$/.test(sql)) {
       const r = reportDay.get(a[0]); if (r) r.n = Math.max(r.n, a[3]); else reportDay.set(a[0], { d: a[1], n: a[2] }); return { changes: 1 };
     }
+    if (/^INSERT INTO signin_report \(h, e\) VALUES \(\?, \?\)$/.test(sql)) { if (reportIn.has(a[0])) throw new Error("UNIQUE constraint failed: signin_report"); reportIn.set(a[0], { e: a[1] }); return { changes: 1 }; }
+    if (/^SELECT h FROM signin_report WHERE h = \?$/.test(sql)) { return { first: reportIn.has(a[0]) ? { h: a[0] } : null }; }
+    if (/^DELETE FROM signin_report WHERE e < \?$/.test(sql)) { let n = 0; for (const [h, r] of reportIn) if (r.e < a[0]) { reportIn.delete(h); n++; } return { changes: n }; }
+    if (/^INSERT INTO quiet \(a, t\) VALUES \(\?, \?\)$/.test(sql)) { if (quiet.has(a[0])) throw new Error("UNIQUE constraint failed: quiet"); quiet.set(a[0], { t: a[1] }); return { changes: 1 }; }
     if (/^DELETE FROM report_day WHERE d < \?$/.test(sql)) { let n = 0; for (const [k, r] of reportDay) if (r.d < a[0]) { reportDay.delete(k); n++; } return { changes: n }; }
     throw new Error("fake D1 does not know: " + sql);
   };
   return {
-    rows, stats, grownups, accounts, identities, sessions, states, kept, news, quiet, reportDay,
+    rows, stats, grownups, accounts, identities, sessions, states, kept, news, quiet, reportDay, reportIn,
     prepare(sql) {
       let args = [];
       const q = {

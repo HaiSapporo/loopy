@@ -34,7 +34,9 @@
       rpNoSend: "loopy cannot send this from here. Copy the text and email it to loopy's owner. Please write no child's name.",
       rpAs: "Sending as {mail}", rpMail: "Your email, so we can answer", rpSend: "Send", rpSending: "Sending…",
       rpSent: "Sent. Thank you!", rpFail: "Not sent. Please try again.", rpMany: "loopy got many reports today. Try again tomorrow.",
-      rpOut: "You were signed out. Type your email, or sign in again.", rpEmail: "Or by email:"
+      rpOut: "You were signed out. Type your email, or sign in again.", rpEmail: "Or by email:",
+      rpUnsure: "We could not tell if it arrived. If you send it again, it may arrive twice.",
+      rpKeep: "Your report could not be kept for Google. Type your email instead."
     },
     de: {
       reportPick: "Was ist falsch?", rpChoose: "Bitte wählen…", rpQuestion: "Die Aufgabe ist falsch", rpAnswer: "Die Lösung scheint falsch",
@@ -49,7 +51,9 @@
       rpNoSend: "loopy kann das von hier nicht senden. Kopiere den Text und schick ihn per E-Mail an den Besitzer von loopy. Schreib bitte keinen Kindernamen.",
       rpAs: "Senden als {mail}", rpMail: "Deine E-Mail zum Antworten", rpSend: "Senden", rpSending: "Wird gesendet…",
       rpSent: "Gesendet. Danke!", rpFail: "Nicht gesendet. Bitte versuche es noch einmal.", rpMany: "loopy hat heute viele Meldungen. Versuche es morgen noch einmal.",
-      rpOut: "Du wurdest abgemeldet. Gib deine E-Mail ein oder melde dich neu an.", rpEmail: "Oder per E-Mail:"
+      rpOut: "Du wurdest abgemeldet. Gib deine E-Mail ein oder melde dich neu an.", rpEmail: "Oder per E-Mail:",
+      rpUnsure: "Wir konnten nicht sehen, ob sie angekommen ist. Wenn du noch einmal sendest, kommt sie vielleicht doppelt an.",
+      rpKeep: "Deine Meldung konnte für Google nicht gemerkt werden. Gib stattdessen deine E-Mail ein."
     }
   });
 
@@ -69,12 +73,12 @@
   }
 
   // A child's name never leaves the device: a function that turns each name of Loopy.kids.list() (and each word of it, and each part of a name with a
-  // hyphen, as a whole word, with an s after it: "Mias") into "…".
+  // hyphen, as a whole word, with an s after it: "Mias"; one letter too) into "…".
   function hider() {
     var names = [];
     Loopy.kids.list().forEach(function (k) {
       String(k.name || "").split(/\s+/).forEach(function (w) {
-        [w].concat(w.split("-")).forEach(function (p) { if (p.length > 1 && names.indexOf(p) < 0) names.push(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); });
+        [w].concat(w.split("-")).forEach(function (p) { if (p && names.indexOf(p) < 0) names.push(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); });
       });
     });
     if (!names.length) return function (s) { return String(s); };
@@ -161,7 +165,8 @@
       return solve(j.c, j.d).then(function (n) {
         if (n === null) return { n: 0, j: null };
         body.c = j.c; body.n = n;
-        return call("/report", body);
+        // Reached the server or not: n 0 here means the answer is unknown (the mail may have gone), not "not sent".
+        return call("/report", body).then(function (r) { var o = /** @type {{ n: number, j: any, unsure?: boolean }} */ (r); if (o.n === 0) o.unsure = true; return o; });
       });
     }).then(function (r) { return r.n === 403 && r.j && r.j.why === "puzzle" && !again ? post(body, true) : r; });
   }
@@ -259,7 +264,7 @@
     var state = { game: flat(h1 ? h1.textContent : document.title, 60), w: innerWidth, h: innerHeight, hide: hide,
       screen: d ? d.s : hide(flat(card ? card.innerText : "", SHOWN)), last: d ? d.a : hide(lastLine()) };
     var shot = d ? Promise.resolve(d.pic || null) : picture(copyPage(hide));
-    var kind = null, shotUrl = "", big = false, sendPic = true, sending = false, shownAs = "";
+    var kind = null, shotUrl = "", big = false, sendPic = true, sending = false, shownAs = "", left = false;   // left: step 1 was left once
     getVersion();
     // Send needs the sync server's part (the account, Google). It loads now; the box does not wait for it.
     var ready = Loopy.syncHost && !Loopy.sync ? Loopy.load("sync").then(null, function () {}) : Promise.resolve();
@@ -310,7 +315,7 @@
       if (big) side.append(el("p", "kid-note", Loopy.t("rpBig")));
       else {
         var lab = el("label", "touch-agree"), tick = el("input");
-        tick.type = "checkbox"; tick.checked = true;
+        tick.type = "checkbox"; tick.checked = sendPic = !left || !!d;   // a picture that is ready only after Next was never seen: it stays off until the grown-up ticks it
         tick.addEventListener("change", function () { sendPic = tick.checked; });
         lab.append(tick, el("span", "", Loopy.t("rpSendPic")));
         side.append(lab);
@@ -348,7 +353,8 @@
       if (!agree.checked || !(e.target instanceof Element) || !e.target.closest(".gbtn")) return;
       var o = { k: kind[0], note: hide(flat(input.value, NOTE)), t: Date.now(), g: folder(), s: state.screen, a: state.last };
       if (shotUrl && sendPic && !big) o.pic = shotUrl;
-      if (!put(o)) { delete o.pic; put(o); }
+      // Not even the text can be kept: do not leave for Google, a report that cannot come back would be lost.
+      if (!put(o)) { delete o.pic; if (!put(o)) { e.preventDefault(); e.stopPropagation(); say("rpKeep"); } }
     }, true);
     foot2.append(back);
     if (navigator.clipboard) foot2.append(copy);
@@ -383,7 +389,7 @@
         link.href = Loopy.root + "privacy/"; link.target = "_blank"; link.rel = "noopener";
         words.append(Loopy.t("stAgree"), link, Loopy.t("stAgreeEnd"));
         agreeLab.append(agree, words);
-        google = Loopy.sync.signinPart({ back: true, tick: agree });
+        google = Loopy.sync.signinPart({ back: true, tick: agree, why: "report" });
         if (google) slotB.append(el("p", "kid-note kid-ask", Loopy.t("orWord")), google);
       }
       if (acc) as.textContent = Loopy.t("rpAs", { mail: acc.m });
@@ -391,6 +397,7 @@
       if (!google) slotB.hidden = true;
     }
     function toTwo() {
+      left = true;
       if (!kind) { pickMsg.textContent = Loopy.t("rpPickFirst"); sel.focus(); return; }
       ready.then(function () {
         draw2();
@@ -431,7 +438,7 @@
         else if (r.n === 400 && why === "email") say("stBad");
         else if (r.n === 429 && (why === "day" || why === "you")) say("rpMany", true);
         else if (r.n === 503 && why === "off") { off = true; draw2(); say("", true); back.focus(); }
-        else say("rpFail", true);
+        else say(r.unsure ? "rpUnsure" : "rpFail", true);
       });
     }
 
@@ -450,6 +457,8 @@
   // Back from Google (loopy-sync.js calls this): open the box again at step 2 with the report that was kept. false when there is none.
   function resume() {
     var d = take(), btn = document.querySelector(".report-toggle");
+    // On a narrow top bar the flag is hidden (it cannot take focus): the gear is what the box came from then, as in Settings.
+    if (btn && /** @type {HTMLElement} */ (btn).offsetParent === null) btn = document.getElementById("settings-toggle") || btn;
     if (!d || !btn || !window.HTMLDialogElement) return false;
     open(/** @type {HTMLElement} */ (btn), d);
     return true;

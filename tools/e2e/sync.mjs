@@ -971,7 +971,8 @@ check("Send made one puzzle request and one report request, no more", w1.join() 
 const m1 = lastMail();
 check("The stand-in mail service got one mail, to REPORT_TO only, with the typed email as reply_to", resend.calls.length === 1 && JSON.stringify(m1.body.to) === JSON.stringify([TO]) && m1.body.reply_to === "mum@example.com", JSON.stringify(m1.body.to));
 check("The mail has the English kind in its subject, the note, 'email not checked', and no html", m1.body.subject === "[loopy problem] math/plus-minus: Something does not work" && /Note: The sound stops after two questions/.test(m1.body.text) && /email not checked/.test(m1.body.text) && m1.body.html === undefined, m1.body.subject);
-check("The picture went along: PNG, at most 1000px on the long side, in the mail as loopy-plus-minus.png", !!p1[0].p && p1[0].p.startsWith("iVBORw0KGgo") && p1[0].p.length <= 400000 && m1.body.attachments && m1.body.attachments[0].filename === "loopy-plus-minus.png", String(p1[0].p ? p1[0].p.length : 0));
+const ihdr = Buffer.from((p1[0].p || "").slice(0, 44), "base64"), side = ihdr.length >= 24 ? Math.max(ihdr.readUInt32BE(16), ihdr.readUInt32BE(20)) : 0;   // the PNG's own width and height
+check("The picture went along: PNG, its long side 1000px or less (the page is 1280px wide), in the mail as loopy-plus-minus.png", !!p1[0].p && p1[0].p.startsWith("iVBORw0KGgo") && p1[0].p.length <= 400000 && side > 500 && side <= 1000 && m1.body.attachments && m1.body.attachments[0].filename === "loopy-plus-minus.png", String(p1[0].p ? p1[0].p.length : 0) + " characters, long side " + side);
 check("The posted report has the kind, the game folder, the language and a typed email, and no session", p1[0].k === "broken" && p1[0].g === "math/plus-minus" && p1[0].l === "en" && p1[0].m === "Mum@Example.com" && p1[0].s === undefined && /^\d+$/.test(p1[0].n), JSON.stringify(Object.keys(p1[0])));
 check("After Sent the box stays for Close, and Send is gone", await box(R1).getByRole("button", { name: "Close" }).last().isVisible() && await sendBtn(R1).count() === 1 && await sendBtn(R1).isHidden(), "");
 await box(R1).getByRole("button", { name: "Close" }).last().click();
@@ -997,7 +998,8 @@ await next(R1);
 await typed(R1, "mum@example.com");
 resend.answer = () => new Response("{}", { status: 500 });
 await sendBtn(R1).click();
-check("A 502 (the mail service said no) shows Not sent", await until(async () => resend.calls.length > calls0 && /Not sent\./.test(await say(R1)) && !/Sent\. Thank/.test(await say(R1))), (await say(R1)).slice(0, 60));
+check("A 502 (the mail service said no) shows Not sent, with the mail link and Copy text", await until(async () => resend.calls.length > calls0 && /Not sent\./.test(await say(R1)) && !/Sent\. Thank/.test(await say(R1)))
+  && await box(R1).getByRole("link", { name: "info@loopykids.de" }).isVisible() && await box(R1).getByRole("button", { name: "Copy text" }).isVisible(), (await say(R1)).slice(0, 60));
 resend.answer = () => new Response("{}", { status: 200 });
 await sendBtn(R1).click();
 check("Send again then works: Sent, the box shows it", await until(async () => /Sent\. Thank you!/.test(await say(R1))), "");
@@ -1010,7 +1012,7 @@ await next(R1);
 await typed(R1, "mum@example.com");
 env.DB.reportDay.set(today() + "|all", { d: today(), n: 40 });
 await sendBtn(R1).click();
-check("The day is full: it says loopy got many reports and to try tomorrow, with the mail link", await until(async () => /loopy got many reports today\. Try again tomorrow\./.test(await say(R1))) && await box(R1).getByRole("link", { name: "info@loopykids.de" }).isVisible(), (await say(R1)).slice(0, 60));
+check("The day is full: it says loopy got many reports and to try tomorrow, with the mail link", await until(async () => /loopy got many reports today\. Try again tomorrow\./.test(await say(R1))) && await box(R1).getByRole("link", { name: "info@loopykids.de" }).isVisible() && await box(R1).getByRole("button", { name: "Copy text" }).isVisible(), (await say(R1)).slice(0, 60));
 env.DB.reportDay.delete(today() + "|all");
 // A puzzle the server calls wrong (403) is replaced once; a puzzle bigger than 20 bits is refused.
 let nPost = 0;
@@ -1028,8 +1030,15 @@ await typed(R1, "mum@example.com");
 await R1.page.route(`https://${HOST}/report/puzzle`, route => route.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": ORIGIN, "Content-Type": "application/json" }, body: '{"c":"1.abc.def","d":25}' }));
 const wireM = w1.length;
 await sendBtn(R1).click();
-check("A puzzle of more than 20 bits is refused: Not sent, and no report is posted", await until(async () => /Not sent\./.test(await say(R1))) && w1.slice(wireM).join() === "GET /report/puzzle", w1.slice(wireM).join());
+check("A puzzle of more than 20 bits is refused: Not sent, no report is posted, and the mail link and Copy text are there", await until(async () => /Not sent\./.test(await say(R1))) && w1.slice(wireM).join() === "GET /report/puzzle"
+  && await box(R1).getByRole("link", { name: "info@loopykids.de" }).isVisible() && await box(R1).getByRole("button", { name: "Copy text" }).isVisible(), w1.slice(wireM).join());
 await R1.page.unroute(`https://${HOST}/report/puzzle`);
+// The report itself gets no answer (the network drops): the box does not say "Not sent", the mail may have gone.
+await R1.page.route(`https://${HOST}/report`, route => route.abort());
+await sendBtn(R1).click();
+check("A report whose answer never comes says it could not tell if it arrived (not \"Not sent\"), with the mail link", await until(async () => /could not tell if it arrived/.test(await say(R1))) && !/Not sent/.test(await say(R1))
+  && await box(R1).getByRole("link", { name: "info@loopykids.de" }).isVisible(), (await say(R1)).slice(0, 80));
+await R1.page.unroute(`https://${HOST}/report`);
 
 // Signed in: "Sending as", one tick, a session sent and no email. A 401 falls back to the typed field.
 const R2 = await rdevice("R2");
@@ -1062,11 +1071,11 @@ await box(R2).locator("input[type=email]").fill("grown.up@example.com");
 await sendBtn(R2).click();
 check("then the typed email sends it, as not checked", await until(async () => /Sent\. Thank you!/.test(await say(R2))) && resend.calls.length === calls2 + 1 && /email not checked/.test(lastMail().body.text), "");
 
-// No child's name: with children called Mia and Anna-Lena, each name is "…" in the text, the note and the picture: also the German genitive ("Mias") and each part of a hyphenated name ("Anna", "Lena").
+// No child's name: with children called Mia, Anna-Lena and Q (one letter), each name is "…" in the text, the note and the picture: also the German genitive ("Mias") and each part of a hyphenated name ("Anna", "Lena").
 const RM = await rdevice("RM");
 const pm = bodies.get(RM);
 await RM.page.goto(BASE + GAME_PAGE);
-await RM.page.evaluate(() => { Loopy.kids.edit(Loopy.kids.current().id, "Mia"); Loopy.kids.create("Anna-Lena"); });
+await RM.page.evaluate(() => { Loopy.kids.edit(Loopy.kids.current().id, "Mia"); Loopy.kids.create("Anna-Lena"); Loopy.kids.create("Q"); });
 await RM.page.reload();
 await RM.page.evaluate(() => {
   const p = document.createElement("p"); p.textContent = "Well done, Mia!"; document.getElementById("card").append(p);
@@ -1076,13 +1085,13 @@ await RM.page.evaluate(() => {
 });
 check("(setup) the page says Mia", await RM.page.evaluate(() => /Mia/.test(document.body.innerText)), "");
 await openBox(RM);
-await fillStep1(RM, "question", "Mia cannot see the 7. Mias Aufgabe ist falsch, Anna und Lena auch");
+await fillStep1(RM, "question", "Mia cannot see the 7. Mias Aufgabe ist falsch, Anna und Lena auch. Q kann nicht");
 await next(RM);
 await typed(RM, "mum@example.com");
 await sendBtn(RM).click();
 check("(setup) the report went", await until(async () => /Sent\. Thank you!/.test(await say(RM))), (await say(RM)).slice(0, 40));
 const svg = await RM.page.evaluate(() => window.__svg || "");
-check("With children called Mia and Anna-Lena: no Mia, Anna or Lena in the posted text, the note says …, and none in the picture's page copy", pm.length === 1 && !/mia|anna|lena/i.test(pm[0].t) && /Note: … cannot see the 7\. … Aufgabe ist falsch, … und … auch/.test(pm[0].t) && /On screen:.*…/.test(pm[0].t) && !/mia|anna|lena/i.test(lastMail().body.text) && svg.length > 1000 && !/Mia|Anna|Lena/.test(svg) && /Well done, …!/.test(svg) && /… Aufgabe, … und …/.test(svg), "text " + /mia|anna|lena/i.test(pm[0].t) + ", svg " + svg.length + " " + /Mia|Anna|Lena/.test(svg));
+check("With children called Mia, Anna-Lena and Q (one letter): no Mia, Anna, Lena or Q in the posted text, the note says …, and none in the picture's page copy", pm.length === 1 && !/mia|anna|lena/i.test(pm[0].t) && /Note: … cannot see the 7\. … Aufgabe ist falsch, … und … auch\. … kann nicht/.test(pm[0].t) && !/\bQ\b/.test(pm[0].t) && /On screen:.*…/.test(pm[0].t) && !/mia|anna|lena/i.test(lastMail().body.text) && svg.length > 1000 && !/Mia|Anna|Lena/.test(svg) && /Well done, …!/.test(svg) && /… Aufgabe, … und …/.test(svg), "text " + /mia|anna|lena/i.test(pm[0].t) + ", svg " + svg.length + " " + /Mia|Anna|Lena/.test(svg));
 
 // A picture that is still too big after scaling (over 400,000 characters) is left out, and the box says so. Enter in the note goes to step 2.
 const Bp = await rdevice("Bp");
@@ -1097,6 +1106,46 @@ check("Enter in the note goes to step 2", await until(async () => await step(Bp,
 await typed(Bp, "big@example.com");
 await sendBtn(Bp).click();
 check("and the report goes without a picture", await until(async () => /Sent\. Thank you!/.test(await say(Bp))) && pb.length === 1 && pb[0].p === undefined && !lastMail().body.attachments && !/Attached/.test(lastMail().body.text), "");
+
+// A picture that is ready only after Next was never seen: it is not sent unless the grown-up goes back, sees it and ticks it.
+for (const review of [false, true]) {
+  const L = await rdevice("Late" + review);
+  const pl = bodies.get(L);
+  await L.page.goto(BASE + GAME_PAGE);
+  await L.page.evaluate(() => {   // hold the page's picture until the test lets it go
+    let go; window.__go = new Promise(r => { go = r; }); window.__release = go;
+    const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+    Object.defineProperty(HTMLImageElement.prototype, "src", { ...d, set(v) { if (/^data:image\/svg/.test(String(v))) window.__go.then(() => d.set.call(this, v)); else d.set.call(this, v); } });
+  });
+  await openBox(L);
+  await fillStep1(L, "looks", "Late picture");
+  await next(L);
+  await typed(L, "late@example.com");
+  await L.page.evaluate(() => window.__release());
+  const came = await until(async () => await box(L).locator(".report-pic img").count() === 1);
+  if (review) {
+    await box(L).getByRole("button", { name: "Back" }).click();
+    const tickPic = box(L).getByLabel("Send the picture");
+    check("A picture that came after Next starts unticked, so nothing unseen goes", came && await tickPic.isVisible() && !await tickPic.isChecked(), "");
+    await tickPic.check();
+    await next(L);
+  }
+  await sendBtn(L).click();
+  check(review ? "After going back and ticking it, the picture goes" : "A picture that came after Next is not sent", await until(async () => /Sent\. Thank you!/.test(await say(L))) && pl.length === 1 && (review ? !!pl[0].p : pl[0].p === undefined), pl.length + " " + (pl[0] && pl[0].p ? "with picture" : "no picture"));
+}
+
+// The report cannot be kept for the way to Google (storage refuses it): nobody leaves for Google, the box says to type the email.
+{
+  const K = await rdevice("Keep");
+  await openBox(K);
+  await fillStep1(K, "level", "Too easy");
+  await next(K);
+  await tick2(K).check();
+  await K.page.evaluate(() => { const was = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "loopy.report") throw new Error("full"); return was.call(this, k, v); }; });
+  const here = K.page.url();
+  await box(K).getByRole("button", { name: "Sign in with Google" }).click({ noWaitAfter: true });
+  check("When the report cannot be kept, the Google button does not leave the page and the box says to type the email", await until(async () => /could not be kept for Google/.test(await say(K))) && K.page.url() === here && K.seen.google.length === 0 && await box(K).isVisible(), (await say(K)).slice(0, 60));
+}
 
 // Google from the box: the report is kept, the grown-up comes back to the same game, and the box opens at step 2 (no thank-you cheer).
 const D = await rdevice("D");
@@ -1159,7 +1208,9 @@ for (const lang of ["en", "de"]) {
     await fits(`${w}x${h} step 2`);
     await typed(Z, "mum@example.com");
     await sendBtn(Z).click();
-    await until(async () => (await say(Z)).length > 20);
+    // The quota line (in this language) and the mail link must be there before the box is measured.
+    const many = await until(async () => (lang === "en" ? /many reports today/ : /viele Meldungen/).test(await say(Z))), link = await box(Z).getByRole("link", { name: "info@loopykids.de" }).isVisible();
+    if (!many || !link) bad.push(`${w}x${h} no quota line (${many}) or mail link (${link})`);
     await fits(`${w}x${h} step 2 + result + mail link`);
     await box(Z).getByRole("button", { name: /^(Back|Zurück)$/ }).click();
     await step(Z, 1).waitFor({ state: "visible" });

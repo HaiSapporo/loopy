@@ -5,8 +5,9 @@
 // rule, so the tick works days after sign-in); a new device is then asked to join it, but never joins without a
 // tap. See sync/README.md.
 //
-//   GET  /auth/<p>/start?c=&r=&l=   c: challenge, the hash of a secret v the page keeps. r: where to return (must be
-//                                   one entry of HOMES). l: en or de. 302 to the provider and a short cookie
+//   GET  /auth/<p>/start?c=&r=&l=[&w=report]   c: challenge, the hash of a secret v the page keeps. r: where to return (must be
+//                                   one entry of HOMES). l: en or de. w=report: started from Report a problem, so a NEW account
+//                                   it makes is "no more news" from the start. 302 to the provider and a short cookie
 //   GET  /auth/<p>/callback         from the provider: checks state, cookie and ID token, then 303 to
 //                                   r#signin=done|no|mail|taken|err (a status word, never a secret; /start adds from, wait and off)
 //   POST /auth/session {v}          the page trades v for a session, once: 200 {p,s,m,t,f,k,kp}, 409 still at the
@@ -176,9 +177,15 @@ export async function auth(req, url, env, head, send) {
     // every start. Nothing here proves who is asking yet, so a start is limited more tightly (LIMIT_AUTH_START).
     const state = rand(32), nonce = rand(32), verifier = rand(32), mine = rand(32);
     try {
+      const sh = await sha("loopy-state:" + state);
       await db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now).run();
       await db.prepare("INSERT INTO signin_state (h, c, b, p, r, l, v, n, a, e) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)")
-        .bind(await sha("loopy-state:" + state), c, await sha("loopy-cookie:" + mine), p, r, l, verifier, nonce, now + STATE_MS).run();
+        .bind(sh, c, await sha("loopy-cookie:" + mine), p, r, l, verifier, nonce, now + STATE_MS).run();
+      // Started from Report a problem: an account this sign-in makes is not put on the news list (see the callback).
+      if (url.searchParams.get("w") === "report") {
+        await db.prepare("DELETE FROM signin_report WHERE e < ?").bind(now).run();
+        await db.prepare("INSERT INTO signin_report (h, e) VALUES (?, ?)").bind(sh, now + STATE_MS).run();
+      }
     } catch (e) { return go(302, r + "#signin=err"); }   // the same challenge twice, or the database is down
     const q = new URLSearchParams({
       client_id: clientId, redirect_uri: url.origin + "/auth/" + p + "/callback", response_type: "code",
@@ -269,6 +276,11 @@ export async function auth(req, url, env, head, send) {
         const n = await db.prepare("SELECT COUNT(*) AS n FROM accounts").first();
         if (n && n.n >= MAX_ACCOUNTS) return await done("err");
         acc = { id: rand(16) };
+        // A sign-in that only wanted to send a report: the new account is "no more news" from the start (the grown-up can
+        // still say yes by saving the email under Stay in touch). Before the account exists, so a failure here makes nothing.
+        if (await db.prepare("SELECT h FROM signin_report WHERE h = ?").bind(h).first()) {
+          await db.prepare("INSERT INTO quiet (a, t) VALUES (?, ?)").bind(acc.id, now).run();
+        }
         await db.prepare("INSERT INTO accounts (id, m, l, f, c, t) VALUES (?, ?, ?, NULL, ?, ?)").bind(acc.id, m, row.l, now, now).run();
         const idr = await db.prepare("INSERT INTO identities (p, u, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(p, u) DO UPDATE SET t = excluded.t WHERE a = excluded.a")
           .bind(p, c.sub, acc.id, now).run();
@@ -418,13 +430,14 @@ export async function sessionAccount(db, s) {
 
 // Once a day (called by the scheduled job in worker.js): expired sign-ins and sessions go, and accounts with
 // no sign-in for 2 years, with their identities and sessions.
-// Eleven statements in one batch however many accounts are old (the free plan allows about 50 queries a run);
+// Twelve statements in one batch however many accounts are old (the free plan allows about 50 queries a run);
 // the accounts row goes last, after the rows that point at it.
 export async function nightly(db, now) {
   const cut = now - KEEP_ACCOUNT_DAYS * 86400000;
   const old = "(SELECT id FROM accounts WHERE t < ?)";
   await db.batch([
     db.prepare("DELETE FROM signin_state WHERE e < ?").bind(now),
+    db.prepare("DELETE FROM signin_report WHERE e < ?").bind(now),
     db.prepare("DELETE FROM identities WHERE a NOT IN (SELECT id FROM accounts)").bind(),   // left by a delete during a sign-in
     db.prepare("DELETE FROM sessions WHERE a NOT IN (SELECT id FROM accounts)").bind(),
     db.prepare("DELETE FROM sessions WHERE e < ?").bind(now),

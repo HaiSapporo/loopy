@@ -10,6 +10,8 @@
 --            c: the page's challenge (hash of its secret v). b: hash of the short cookie. p: provider, r: where to
 --            return, l: language, v: the PKCE verifier, n: the nonce. a: NULL while the grown-up is at Google,
 --            '' while the answer is checked, the account id when done. e: expires.
+-- signin_report  a sign-in that was started from Report a problem (the news list is not for it). h: the same hash as signin_state,
+--            e: expires (10 minutes). Deleted at the next report sign-in and by the nightly job.
 -- kept       "Keep our family code with my account" (issue #378). a: the account, f: the family id, x: the family code
 --            sealed with AES-GCM under the Worker secret KEEP_KEY (extra data: the account and family, so a row moved to
 --            another account does not open), t: when kept. One code per account. Without KEEP_KEY nothing is kept.
@@ -24,5 +26,6 @@ CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, a TEXT NOT NULL, e INTE
 CREATE INDEX IF NOT EXISTS sessions_a ON sessions (a);
 CREATE TABLE IF NOT EXISTS signin_state (h TEXT PRIMARY KEY, c TEXT NOT NULL UNIQUE, b TEXT NOT NULL, p TEXT NOT NULL, r TEXT NOT NULL, l TEXT NOT NULL, v TEXT NOT NULL, n TEXT NOT NULL, a TEXT, e INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS signin_state_e ON signin_state (e);
+CREATE TABLE IF NOT EXISTS signin_report (h TEXT PRIMARY KEY, e INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS kept (a TEXT PRIMARY KEY, f TEXT NOT NULL, x TEXT NOT NULL, t INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS kept_f ON kept (f);

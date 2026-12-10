@@ -129,7 +129,7 @@ Loopy was made by a parent for their own child. It is open source, so anyone can
 
 ## A question or answer in a game is wrong. How do I tell you?
 
-Tap the small flag at the top of the game (or Report a problem in Settings). Pick what is wrong from the list of six. Add a note if you like. Loopy makes a picture of the screen, and you can leave it out. Tap Next. Then a grown-up ticks the box, signs in with Google or types an email, and taps Send. It goes by email to info@loopykids.de. The mail has the game, what was on the screen, the last answer, the age, language, theme, screen size and browser. The owner answers by hand. Nothing is sent until you tap Send. The child's name is never in it. No GitHub account is needed. If it does not send, the box says so and shows Copy text and a mail link.
+Tap the small flag at the top of the game (or **Report a problem** in **Settings**). Pick what is wrong from the list of six. Add a note if you like. Loopy makes a picture of the screen, and you can leave it out. Tap **Next**. Then a grown-up ticks the box, signs in with Google or types an email, and taps **Send**. It goes by email to info@loopykids.de. The mail has the game, what was on the screen, the last answer, the age, language, theme, screen size and browser. The owner answers by hand. Nothing is sent until you tap Send. The child's name is never in it. No GitHub account is needed. If it does not send, the box says so and shows **Copy text** and a mail link.
 
 ## What does "Practise next" on the grown-ups' page do?
 

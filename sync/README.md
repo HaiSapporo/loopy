@@ -93,7 +93,7 @@ Changing `MAIL_KEY` makes every old unsubscribe link fail, so keep it. So does r
 
 ## Report a problem by mail (issue #410)
 
-A grown-up can send the owner a note about a problem, with a screen picture if they tick it. It uses the same mail service (Resend) and the same secrets as the news, and is off (`503`) until `GROWNUPS`, `RESEND_API_KEY`, `MAIL_KEY` (32 characters or more), `REPORT_TO` and a sender are set. `REPORT_TO`, `REPORT_FROM` and `REPORT_BITS` are vars in `wrangler.toml`. `REPORT_TO` is the owner's inbox. It is the only address a report is mailed to; an address in the request is never used. `REPORT_FROM` is the sender, on a domain Resend has checked (empty means `MAIL_FROM`). The table `report_day` is made by `reports.sql`, which the deploy job runs before it deploys.
+A grown-up can send the owner a note about a problem, with a screen picture (on by default; the grown-up can untick it). It uses the same mail service (Resend) and the same secrets as the news, and is off (`503`) until `GROWNUPS`, `RESEND_API_KEY`, `MAIL_KEY` (32 characters or more), `REPORT_TO` and a sender are set. `REPORT_TO`, `REPORT_FROM` and `REPORT_BITS` are vars in `wrangler.toml`. `REPORT_TO` is the owner's inbox. It is the only address a report is mailed to; an address in the request is never used. `REPORT_FROM` is the sender, on a domain Resend has checked (empty means `MAIL_FROM`). The table `report_day` is made by `reports.sql`, which the deploy job runs before it deploys. A Google sign-in started from the box (`/auth/google/start` with `w=report`) keeps a row in `signin_report` for 10 minutes, and a NEW account that sign-in makes is put on the `quiet` list from the start, so a reporter does not get the news; an existing account is not changed.
 
 **A small sum first.** `GET /report/puzzle` gives `c`, a challenge signed with `MAIL_KEY` (no new secret, nothing stored), and `d`, the number of zero bits (`REPORT_BITS`, 10 to 20, default 15). The page finds `n` so that the first `d` bits of SHA-256 of `c:n` are zero and sends both. A puzzle works once, for 10 minutes, also over midnight. This makes a script pay a little for each report; it is not a lock.
 
@@ -163,7 +163,7 @@ Requests are plain `GET` and `POST` with `text/plain`, so the browser sends them
 | `worker.js` | The server |
 | `schema.sql` | The tables `families` and `stats` in `loopy-sync` |
 | `grownups.sql` | The table `grownups` in `loopy-grownups` (EU) |
-| `accounts.sql` | The tables `accounts`, `identities`, `sessions`, `signin_state` and `kept` in `loopy-grownups` (EU): Sign in with Google and the kept family code. Only `IF NOT EXISTS`, so the deploy job runs it every time |
+| `accounts.sql` | The tables `accounts`, `identities`, `sessions`, `signin_state`, `signin_report` and `kept` in `loopy-grownups` (EU): Sign in with Google and the kept family code. Only `IF NOT EXISTS`, so the deploy job runs it every time |
 | `auth.js` | Sign in with Google: the routes under `/auth/`, the list of providers and the nightly clean-up |
 | `news.sql` | The tables `news` (one row per note sent) and `quiet` (accounts that want no more notes) in `loopy-grownups`. Only `IF NOT EXISTS`, run on every deploy |
 | `news.js` | Sending a note and the unsubscribe page: `/g/send` and `/g/bye` |

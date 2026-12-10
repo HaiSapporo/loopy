@@ -708,13 +708,14 @@
   // (another origin) carries the origin only. Keep that meta tag. A browser or add-on that strips the Referer
   // lands back here with #signin=from (its own line); the typed email still works.
   // g: optional, the folder of the game the gate card was on ("math/plus-minus/"); kept with v, and a good sign-in takes the tab back there.
-  function startSignin(p, g) {
+  // why: "report" when it comes from Report a problem: the server then keeps a new account off the news list.
+  function startSignin(p, g, why) {
     var v = newKey(), back = Loopy.last.clean(g);
     writeSignin(back ? { p: p, v: v, t: Date.now(), g: back } : { p: p, v: v, t: Date.now() });
     if (!readSignin()) return Promise.reject(new Error("no storage"));
     return crypto.subtle.digest("SHA-256", enc(v)).then(function (d) {
       var c = b64(new Uint8Array(d)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-      location.assign("https://" + Loopy.syncHost + "/auth/" + p + "/start?c=" + c + "&r=" + encodeURIComponent(Loopy.root) + "&l=" + (Loopy.lang === "de" ? "de" : "en"));
+      location.assign("https://" + Loopy.syncHost + "/auth/" + p + "/start?c=" + c + "&r=" + encodeURIComponent(Loopy.root) + "&l=" + (Loopy.lang === "de" ? "de" : "en") + (why === "report" ? "&w=report" : ""));
     });
   }
   // The session token stored on this device ("" when signed out): what a request was sent with, to tell a late answer from a current one.
@@ -1036,7 +1037,7 @@
   // The tick, the Google button and the line under them: one part for the sign-in card, the welcome sheet (loopy-hello.js) and
   // the report box. back: the folder of the game to return to after Google, or "" (the home page). own: a tick that is
   // already on the page (the report box has one tick for Send and for Google): the part then makes no tick of its own.
-  function signinPart(back, own) {
+  function signinPart(back, own, why) {
     var t = Loopy.t, el = Loopy.el, part = el("div", "report-part"), msg = el("div", "kid-note");
     var lab = el("label", "touch-agree"), tick = own || el("input"), link = el("a", "", t("stNote")), words = el("span"), go = el("button", "kid-btn quiet gbtn");
     if (!own) {
@@ -1053,7 +1054,7 @@
       if (navigator.onLine === false) { say("syNoNet"); return; }
       if (!tick.checked) { say("stTick"); tick.focus(); return; }
       go.disabled = true; say("acWait");
-      startSignin("google", back).then(null, function () { go.disabled = false; say("syError"); });
+      startSignin("google", back, why).then(null, function () { go.disabled = false; say("syError"); });
     });
     if (!own) part.append(lab);
     part.append(go, msg);
@@ -1181,7 +1182,7 @@
     // The sign-in part (tick, Google button, line) for the welcome sheet: a part to put in a form, or null when no way to sign in is on.
     // Options: back: true comes back to the game on screen (the home page otherwise); tick: a checkbox the page already has, so
     // the part adds none (the report box).
-    signinPart: function (o) { return WAYS.indexOf("google") >= 0 ? signinPart(o && o.back ? here() : "", o && o.tick) : null; },
+    signinPart: function (o) { return WAYS.indexOf("google") >= 0 ? signinPart(o && o.back ? here() : "", o && o.tick, o && o.why) : null; },
     // The signed-in grown-up of this device, { m: email, s: session }, or null. The session is for the sync server only.
     account: function () { var a = readAccount(); return a ? { m: a.m, s: a.s } : null; },
     // The server said 401 for session s (Report a problem): this device forgets it, as Settings does.

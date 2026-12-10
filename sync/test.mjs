@@ -176,7 +176,7 @@ const query = loc => Object.fromEntries(new URLSearchParams(loc.slice(loc.indexO
 async function begin(over = {}) {
   const v = newV();
   // loopy's own page sends its origin as the Referer (strict-origin-when-cross-origin); over.referer: null sends none.
-  const r = await wf("GET", `/auth/google/start?c=${await digest(v)}&r=${encodeURIComponent(over.r || HOME)}&l=${over.l || "en"}`, undefined, over.env || aenv,
+  const r = await wf("GET", `/auth/google/start?c=${await digest(v)}&r=${encodeURIComponent(over.r || HOME)}&l=${over.l || "en"}${over.w ? "&w=" + over.w : ""}`, undefined, over.env || aenv,
     over.referer === null ? {} : { Referer: over.referer || ORIGIN + "/" });
   const loc = r.headers.get("Location") || "";
   const q = loc.startsWith("https://accounts.google.com/") ? query(loc) : {};
@@ -686,6 +686,38 @@ ok(cb.status === 302 && cb.headers.get("Location") === HOME + "#signin=wait" && 
   "a callback over the limit goes home with a wait note and a cleared cookie; other /auth requests over the limit get 429");
 ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_AUTH.seen.get("9.9.9.9") === 2 && authLimited.LIMIT.seen.size === 0 && authLimited.LIMIT_MAIL.seen.size === 0, "the sign-in start is counted apart from the rest of /auth, the copies and the emails");
 
+// A sign-in that Report a problem started (w=report): the NEW account is "no more news" from the start; others are as before.
+{
+  const mk = async (email, sub, w) => {
+    const g = await begin({ w });
+    give(() => claims(g.nonce, { email, sub }));
+    const b = await back(g);
+    const acc = [...db.accounts].find(([, r]) => r.m === email);
+    return { done: word(b.loc) === "done", id: acc && acc[0], g };
+  };
+  db.states.clear();
+  const rep = await mk("report-only@example.com", "8801", "report");
+  ok(rep.done && rep.id && db.quiet.has(rep.id), "report sign-in: a new account made from Report a problem is on the quiet list (no news)");
+  ok(db.reportIn.has(await sha("loopy-state:" + rep.g.state)), "report sign-in: the purpose is kept as a row for that one sign-in");
+  const plain = await mk("plain-signin@example.com", "8802", undefined);
+  ok(plain.done && plain.id && !db.quiet.has(plain.id), "report sign-in: a normal sign-in makes an account that gets news as before");
+  const again = await mk("plain-signin@example.com", "8802", "report");
+  ok(again.done && again.id === plain.id && !db.quiet.has(plain.id), "report sign-in: an account that already exists is not changed by a report sign-in");
+  const other = await begin({ w: "something-else" });
+  give(() => claims(other.nonce, { email: "other-w@example.com", sub: "8803" }));
+  await back(other);
+  const o = [...db.accounts].find(([, r]) => r.m === "other-w@example.com");
+  ok(o && !db.quiet.has(o[0]), "report sign-in: any other w value is ignored");
+  const nowMs = Date.now();
+  db.reportIn.set("old", { e: nowMs - 1 }); db.reportIn.set("new", { e: nowMs + 3600000 });
+  await worker.scheduled({}, aenv);
+  ok(!db.reportIn.has("old") && db.reportIn.has("new"), "report sign-in: the nightly job removes old purpose rows");
+  db.reportIn.clear(); db.states.clear();
+  for (const [id] of [...db.accounts]) if (/@example.com$/.test(db.accounts.get(id).m) && /^(report-only|plain-signin|other-w)/.test(db.accounts.get(id).m)) { db.accounts.delete(id); db.quiet.delete(id); }
+  for (const k of [...db.identities.keys()]) if (/\|88\d\d$/.test(k)) db.identities.delete(k);
+  for (const k of [...db.sessions.keys()]) db.sessions.delete(k);
+}
+
 // ---- Sending news to the Stay in touch list (sync/news.js) ----
 {
   const { parseNote, run: runTool } = await import("../tools/sync-news.mjs");
@@ -1018,7 +1050,7 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
 // ---- Report a problem by mail (sync/report.js) ----
 {
   const rdb = fakeD1();
-  const MKEY = "m".repeat(40), TO = "info@example.org", PNG = "iVBORw0KGgo" + "A".repeat(2000);
+  const MKEY = "m".repeat(40), TO = "info@example.org", PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";   // a real 1 × 1 PNG
   const renv = { DB: rdb, GROWNUPS: rdb, ORIGINS: ORIGIN, MAIL_KEY: MKEY, RESEND_API_KEY: "re_test", MAIL_FROM: "loopy <news@mail.example>", REPORT_TO: TO, REPORT_FROM: "loopy <reports@mail.example>", REPORT_BITS: "10", MAIL_RETRY_MS: 1 };
   const said = [];
   const rq = async (method, path, body, e = renv, origin = ORIGIN, raw) => {
@@ -1124,6 +1156,14 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok((await rq("POST", "/report", undefined, renv, ORIGIN, "\u00e9".repeat(310000))).n === 413, "report: 310,000 two-byte letters (620,000 bytes): 413");
   ok((await go(note("sh@example.com", { t: "  ", p: "" }))).n === 400 && (await go(note("sh@example.com", { t: "" }))).n === 400, "report: an empty note with no picture: 400");
   ok((await go(note("sh@example.com", { p: PNG.slice(0, -3) + "=A=" }))).n === 400 && (await go(note("sh@example.com", { p: PNG + "===" }))).n === 400, "report: an = anywhere but the very end (or three of them): 400");
+  {
+    const raw = Buffer.from(PNG, "base64"), pic = bytes => Buffer.from(bytes).toString("base64");
+    const wide = Buffer.from(raw); wide.writeUInt32BE(5000, 16);
+    const bad = [["only the signature and zeros", "iVBORw0KGgo" + "A".repeat(2000)], ["no IEND at the end", pic(raw.subarray(0, raw.length - 12))],
+      ["bytes after IEND", pic(Buffer.concat([raw, Buffer.from([0])]))], ["a side of 5000 pixels", pic(wide)], ["IHDR missing", pic(Buffer.concat([raw.subarray(0, 8), raw.subarray(33)]))]];
+    for (const [what, p] of bad) ok((await go(note("sh@example.com", { p }))).n === 400, "report: a picture with " + what + ": 400");
+    ok(mails.length === before, "report: no broken picture sent a mail");
+  }
   ok((await rq("POST", "/report", undefined, renv, ORIGIN, "not json")).n === 400 && (await rq("POST", "/report", undefined, renv, ORIGIN, "[]")).n === 400, "report: not JSON, or not an object: 400");
   ok(mails.length === before, "report: no bad request sent a mail");
 
@@ -1182,6 +1222,24 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
     mails.length = 0;
     const x = await rq("POST", "/report", { ...note("closed@example.com"), ...q });
     ok(x.n === 429 && x.j.why === "day" && mails.length === 0 && count("all") === 0, "report: a closed day refuses a report and sends no mail");
+  }
+  {
+    // Another report closes the day between this one's counts and its call to the mail service: no call is made.
+    rdb.reportDay.clear(); mails.length = 0;
+    const q = await fresh();
+    const real = rdb.prepare.bind(rdb);
+    rdb.prepare = sql => {
+      const st = real(sql);
+      if (!/^INSERT INTO report_day/.test(sql)) return st;
+      let args = [];
+      const bind = st.bind.bind(st), run = st.run.bind(st);
+      st.bind = (...a) => { args = a; return bind(...a); };
+      st.run = async () => { const r = await run(); if (String(args[0]).endsWith("|all")) rdb.reportDay.set(today() + "|closed", { d: today(), n: 1 }); return r; };
+      return st;
+    };
+    const x = await rq("POST", "/report", { ...note("race@example.com"), ...q });
+    rdb.prepare = real;
+    ok(x.n === 429 && x.j.why === "day" && mails.length === 0 && count("all") === 0 && count("typed") === 0 && count("closed") === 1, "report: a day closed while this report waited: 429, no mail, the counts given back");
   }
   // A failed report with the day nearly full: its refund works and does not close or reopen anything.
   rdb.reportDay.clear(); mails.length = 0;

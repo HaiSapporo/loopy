@@ -188,7 +188,7 @@ interface LoopySync {
   share(): void;
   touch(box: HTMLElement): void;
   /** The tick, the Google button and a line. back: true returns to the game on screen; tick: a checkbox the page has already. null when no way to sign in is on. */
-  signinPart(o?: { back?: boolean; tick?: HTMLInputElement }): HTMLElement | null;
+  signinPart(o?: { back?: boolean; tick?: HTMLInputElement; why?: "report" }): HTMLElement | null;
   /** The signed-in grown-up of this device ({ m: email, s: session }), or null. */
   account(): { m: string; s: string } | null;
   /** The sync server said 401 for session s: this device forgets it. */
