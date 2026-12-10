@@ -116,8 +116,8 @@
       if (r.n !== 200) { if (r.n === 429) later(); throw new Error("error"); }   // too many, or a server error: no sync time
       pulled = Date.now();
       return unlock(s, r.j.b).then(function (code) {
-        return Loopy.backup.exportCode().then(function (before) {
-          return Loopy.backup.importCode(code, { quiet: true }).then(function () { return Loopy.backup.exportCode(); }).then(function (after) {
+        return Loopy.backup.exportCode(undefined, undefined, true).then(function (before) {
+          return Loopy.backup.importCode(code, { quiet: true }).then(function () { return Loopy.backup.exportCode(undefined, undefined, true); }).then(function (after) {
             changed = after !== before;
             s.e = r.j.e;
             return hash(code).then(function (h) { if (!changed) s.h = h; });
@@ -223,9 +223,39 @@
         owed = false;
         try { sessionStorage.setItem("loopy.syncReload", String(Date.now())); } catch (e) {}
         location.reload();
+        return r;
       }
-      return r;
+      return tidy(asked).then(function () { return r; });
     });
+  }
+
+  // Two children that are one child (found by their ids, or asked about): joined here, on the home page, when nothing is open.
+  // joinNow: the pair's stars add up in "to", "from" goes, and the page reloads.
+  function joinNow(from, to) {
+    return Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).joinKids(from, to); }).then(function (ok) {
+      if (!ok) return false;
+      Loopy.kids.pick(to);
+      Loopy.kids.remove(from);   // reloads the page
+      return true;
+    });
+  }
+  // After a read on the home page: join children already known to be one; ask once about children that may be one.
+  // asked: a grown-up tapped Sync now (Settings open is then not "in use").
+  function tidy(asked) {
+    if (!st || Loopy.syncPage !== "home" || document.visibilityState === "hidden" || (asked ? document.querySelector("dialog[open]") : busyHere())) return Promise.resolve();
+    return Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).reconcile({ sync: true }); }).then(function (r) {
+      if (r.join) return joinNow(r.join[0], r.join[1]);
+      var key = r.ask ? r.ask.join("-") : "", seen = "";
+      try { seen = sessionStorage.getItem("loopy.pairAsk") || ""; } catch (e) {}
+      if (!r.ask || seen === key || typeof HTMLDialogElement !== "function") return;
+      try { sessionStorage.setItem("loopy.pairAsk", key); } catch (e) {}
+      var list = Loopy.kids.list(), name = function (id) { var k = list.filter(function (x) { return x.id === id; })[0]; return k ? Loopy.kids.label(k) : ""; };
+      var from = r.ask[0], to = r.ask[1];
+      ask(Loopy.t("pairTitle"), function () { return joinNow(from, to).then(function (ok) { return ok ? "stay" : "syError"; }); }, "", {
+        text: Loopy.t("pairText", { a: name(from), b: name(to) }), yes: "pairYes", no: "pairNo",
+        onNo: function () { Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).apart(from, to); }); }
+      });
+    }).catch(function () {});
   }
 
   // ---- after 5 minutes without a tap, click or key ----
@@ -263,8 +293,10 @@
       syKept: "On, and kept with your account. On a new device, sign in and tap Join. You do not need the code.", syCodeShow: "Show the family code",
       syIs: "On. Your family code:", syScan: "On your other device, scan this or type the code under Family sync, Join with a code.",
       syNow: "Sync now", syNothing: "Nothing new from your other devices.",
-      kidJoinNote: "{a} and {b} may be the same child: Family sync made two. Join them to see all the stars in one place.",
-      kidJoin: "Join them as {name}", kidJoinSure: "Tap again to join. Their stars add up and nothing is lost.", syStop: "Turn off", syForget: "Turn off everywhere",
+      pairNote: "{a} and {b} may be the same child. Join them to see all the stars in one place.", pairJoin: "Join them as {name}", pairApart: "They are two kids",
+      pairSure: "Tap again to join. Their stars add up and nothing is lost. You can undo it for 7 days.",
+      pairTitle: "Same child?", pairText: "{a} and {b} look like the same child. Join them? The stars add up and nothing is lost. You can undo it for 7 days.",
+      pairYes: "Join them", pairNo: "No, two kids", pairUndo: "Undo join", pairDone: "Joined {a} and {b}.", syStop: "Turn off", syForget: "Turn off everywhere",
       syForgetSure: "Tap again to turn off sync on every device and delete the family copy. Stars on each device stay.",
       syForgetLater: "The family copy could not be deleted just now. Sync stays on. Try again in a moment.",
       syWhen: "Last sync at {time}.", syBusy: "Syncing…", syOffline: "Waiting for the internet. Stars are safe on this device.",
@@ -280,8 +312,10 @@
       syKept: "An, und bei deinem Konto gespeichert. Melde dich auf einem neuen Gerät an und tippe auf Beitreten. Den Code brauchst du nicht.", syCodeShow: "Familien-Code zeigen",
       syIs: "An. Euer Familien-Code:", syScan: "Scanne das auf deinem anderen Gerät oder tippe den Code dort unter Familien-Sync, Mit Code beitreten ein.",
       syNow: "Jetzt abgleichen", syNothing: "Nichts Neues von deinen anderen Geräten.",
-      kidJoinNote: "{a} und {b} sind vielleicht dasselbe Kind: Der Familien-Sync hat zwei gemacht. Füge sie zusammen, dann sind alle Sterne an einem Ort.",
-      kidJoin: "Zusammenfügen als {name}", kidJoinSure: "Tippe noch einmal zum Zusammenfügen. Ihre Sterne zählen zusammen und nichts geht verloren.", syStop: "Ausschalten", syForget: "Überall ausschalten",
+      pairNote: "{a} und {b} sind vielleicht dasselbe Kind. Füge sie zusammen, dann sind alle Sterne an einem Ort.", pairJoin: "Zusammenfügen als {name}", pairApart: "Das sind zwei Kinder",
+      pairSure: "Tippe noch einmal zum Zusammenfügen. Ihre Sterne zählen zusammen und nichts geht verloren. Du kannst es 7 Tage lang rückgängig machen.",
+      pairTitle: "Dasselbe Kind?", pairText: "{a} und {b} sehen aus wie dasselbe Kind. Zusammenfügen? Die Sterne zählen zusammen und nichts geht verloren. Du kannst es 7 Tage lang rückgängig machen.",
+      pairYes: "Zusammenfügen", pairNo: "Nein, zwei Kinder", pairUndo: "Rückgängig", pairDone: "{a} und {b} zusammengefügt.", syStop: "Ausschalten", syForget: "Überall ausschalten",
       syForgetSure: "Tippe noch einmal, um den Sync auf allen Geräten auszuschalten und die Familien-Kopie zu löschen. Die Sterne auf jedem Gerät bleiben.",
       syForgetLater: "Die Familien-Kopie konnte gerade nicht gelöscht werden. Der Sync bleibt an. Versuche es gleich noch einmal.",
       syWhen: "Zuletzt abgeglichen um {time}.", syBusy: "Wird abgeglichen …", syOffline: "Wartet auf Internet. Die Sterne sind auf diesem Gerät sicher.",
@@ -347,15 +381,16 @@
   // A box with a title, "Stars from the family's other devices ...", Not now and Join. Nothing happens until Join is tapped.
   // yes() runs then and answers a promise of "" (done, close the box), "stay" (the page is reloading) or a string key to show
   // in the box (it stays open and Join works again).
-  function ask(title, yes, extra) {
+  // o (optional): { text, yes, no, onNo } to ask something else than "Join this family?".
+  function ask(title, yes, extra, o) {
     if (typeof HTMLDialogElement !== "function") return;
     var t = Loopy.t, el = Loopy.el, dlg = el("dialog", "kid-dialog"), form = el("form"), h = el("h2", "", title), foot = el("div", "kid-foot"), say1 = el("span");
-    var no = el("button", "kid-btn quiet", t("syAskNo")), go = el("button", "kid-btn", t("syAskYes"));
+    var no = el("button", "kid-btn quiet", t(o && o.no || "syAskNo")), go = el("button", "kid-btn", t(o && o.yes || "syAskYes"));
     no.type = "button"; go.type = "submit";
     h.id = "sync-ask";
     dlg.setAttribute("aria-labelledby", "sync-ask");
     say1.setAttribute("aria-live", "polite");   // a span at the end of the last note: empty it takes no room, and a screen reader hears the text when it comes
-    no.addEventListener("click", function () { dlg.close(); });
+    no.addEventListener("click", function () { if (o && o.onNo) o.onNo(); dlg.close(); });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       go.disabled = true;
@@ -367,7 +402,7 @@
       }, function () { say1.textContent = " " + t("syError"); go.disabled = false; });
     });
     foot.append(no, go);
-    var notes = [el("p", "kid-note", t("syAskText"))];
+    var notes = [el("p", "kid-note", o && o.text || t("syAskText"))];
     if (extra) notes.push(el("p", "kid-note", extra));
     notes[notes.length - 1].appendChild(say1);
     form.append(h);
@@ -430,32 +465,43 @@
     }
     tell.push(shown);
 
-    // Family sync on and exactly two children, one with a name and one without: probably one child that Family sync split in
-    // two (named on one device, not on the other). The Kids part of Settings gets "Join them as <name>": the stars of both add up
-    // (Loopy.backup.joinKids), the child with no name goes, and the page reloads. Two taps, the second one asks.
+    // The Kids part of Settings: when two children may be one (Family sync on), "Join them as <name>" with two taps, and after
+    // a join "Undo join" for 7 days. Children already known to be one are joined by the page itself (tidy).
+    var offerToken = 0;
     function joinOffer() {
-      var kb = document.getElementById("kid-settings"), old = document.getElementById("kid-join");
+      var kb = document.getElementById("kid-settings"), old = document.getElementById("kid-join"), mine = ++offerToken;
       if (old) old.remove();
-      if (!kb || !st) return;
-      var list = Loopy.kids.list(), un = list.filter(function (k) { return !k.name; }), nm = list.filter(function (k) { return k.name; });
-      if (list.length !== 2 || un.length !== 1 || nm.length !== 1) return;
-      var from = un[0], to = nm[0], wrap = el("div"), note = el("p", "kid-note", t("kidJoinNote", { a: Loopy.kids.label(from), b: to.name })), b = btn(t("kidJoin", { name: to.name })), sure = false;
-      wrap.id = "kid-join";
-      note.setAttribute("aria-live", "polite");
-      b.addEventListener("click", function () {
-        if (!sure) { sure = true; note.textContent = t("kidJoinSure"); return; }
-        b.disabled = true;
-        // The part is loaded first: joinKids is in loopy-backup.js only, not in the small stand-in loopy.js keeps until then.
-        Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).joinKids(from.id, to.id); }).then(function (ok) {
-          if (!ok) { b.disabled = false; return; }
-          Loopy.kids.pick(to.id);
-          Loopy.kids.remove(from.id);   // reloads the page
-        }, function () { b.disabled = false; });
-      });
-      var foot = el("div", "kid-foot");
-      foot.append(b);
-      wrap.append(note, foot);
-      kb.append(wrap);
+      if (!kb) return;
+      Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).reconcile({ sync: !!st }); }).then(function (r) {
+        if (mine !== offerToken || (!r.ask && !r.undo) || document.getElementById("kid-join")) return;
+        var wrap = el("div"), list = Loopy.kids.list(), name = function (id) { var k = list.filter(function (x) { return x.id === id; })[0]; return k ? Loopy.kids.label(k) : ""; };
+        wrap.id = "kid-join";
+        if (r.ask) {
+          var from = r.ask[0], to = r.ask[1], note = el("p", "kid-note", t("pairNote", { a: name(from), b: name(to) })), foot = el("div", "kid-foot"), sure = false;
+          var b = btn(t("pairJoin", { name: name(to) })), apart = btn(t("pairApart"), "kid-btn quiet");
+          note.setAttribute("aria-live", "polite");
+          b.addEventListener("click", function () {
+            if (!sure) { sure = true; note.textContent = t("pairSure"); return; }
+            b.disabled = true;
+            joinNow(from, to).then(function (ok) { if (!ok) b.disabled = false; });
+          });
+          apart.addEventListener("click", function () { Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).apart(from, to); }).then(joinOffer); });
+          foot.append(apart, b);
+          wrap.append(note, foot);
+        }
+        if (r.undo) {
+          var line = el("p", "kid-note", t("pairDone", { a: r.undo.a || t("kidN", { n: 1 }), b: r.undo.b || t("kidN", { n: 2 }) })), un = el("div", "kid-foot"), back = btn(t("pairUndo"), "kid-btn quiet");
+          back.addEventListener("click", function () {
+            back.disabled = true;
+            Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).undo(); }).then(function (ok) {
+              if (ok) { try { sessionStorage.removeItem("loopy.pairAsk"); } catch (e) {} location.reload(); } else back.disabled = false;
+            });
+          });
+          un.append(back);
+          wrap.append(line, un);
+        }
+        kb.append(wrap);
+      }, function () {});
     }
 
     function draw() {

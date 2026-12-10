@@ -46,7 +46,7 @@ Family sync carries the same things as a [stars code](/loopy/guide/stars/move-st
 
 **Goes to every family device:**
 
-- Each child's name and picture. Children are matched by name. If one device has one child with no name, and the other has that child with a name, loopy treats them as the same child and gives the nameless one the name.
+- Each child's name and picture. Each child keeps their id, so a name that is missing or changed does not make a second child (see below).
 - Stars, badges, streaks and the day streak. The bigger number wins, nothing is taken away.
 - The answers for the grown-ups page, the Last 5 dots and the Try again list.
 - A child's age, their levels, Read aloud and their last game. Also their choices in a game, like the tables in Times Tables Sprint or the word list in Spelling Quiz. These only come to a device that has none for that child yet. A device that already has its own choice keeps it.
@@ -93,9 +93,18 @@ A grown-up who is signed in with Google can tick **Keep our family code with my 
 
 Either way, the stars on each device stay.
 
-## Two children where there should be one
+## One child on every device
 
-Family sync may have made a second child on a device, for example a child named Dio next to a child with no name. In **Kids**, in ⚙ **Settings**, loopy then says they may be the same child and shows **Join them as Dio**. Tap it, then tap again to say yes. The stars of both add up and nothing is lost. The nameless child goes away. This only shows when Family sync is on and there are exactly two children, one with a name and one without.
+Every child has a hidden id. Family sync uses it to know who is who, even when a name is missing, spelled differently or changed. A new name or picture on one device reaches the others.
+
+If loopy finds two children that are one child, it joins them by itself. The stars add up and nothing is lost. If it is not sure, for example Dio and Diyo with the same picture and age, it asks once: **Same child?**
+
+- **Join them** joins the two children.
+- **No, two kids** keeps them apart, and loopy does not ask again.
+
+In ⚙ **Settings**, **Kids** you can also tap **Join them as Dio**. Tap twice: the second tap asks you to be sure.
+
+After a join, **Undo join** stays in **Settings**, **Kids** for 7 days. It brings the second child back with their own stars. If a star was earned on the joined child since, that child keeps what it has, and only the second child comes back. Other devices that already joined stay joined.
 
 ## Messages you may see
 

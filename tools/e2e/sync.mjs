@@ -936,18 +936,92 @@ const U = await device("U"), V = await device("V"), T = await device("T");
   await T.page.goto(BASE);
   const split = await view(T.page);
   check("(setup) a phone with a child with no name and a named child", /-=5/.test(split) && /Dio=14/.test(split), split);
-  check("Without Family sync, there is no Join them offer", await T.page.getByRole("button", { name: /^Join them/ }).count() === 0, "");
+  check("Without Family sync, nobody is asked", await T.page.locator("dialog[open]").count() === 0 && await T.page.getByRole("button", { name: /^Join them/ }).count() === 0, "");
   await openSettings(T.page);
   await T.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
   await until(() => T.page.evaluate(() => localStorage.getItem("loopy.sync") !== null));
+  await T.page.evaluate(() => sessionStorage.removeItem("loopy.pairAsk"));
   await T.page.goto(BASE);
-  await openSettings(T.page);
-  const join = T.page.getByRole("button", { name: "Join them as Dio" });
-  check("With Family sync on, a split phone offers Join them", await until(async () => await join.count() === 1), "");
-  await join.click();
-  check("The first tap only asks", /Tap again to join/.test(await T.page.locator(".set-kids").innerText()), "");
-  await join.click();
+  const ask = T.page.getByRole("dialog");
+  check("With Family sync on, a split phone asks once: Same child?", await until(async () => /Same child\?/.test(await ask.innerText().catch(() => ""))), "");
+  await ask.getByRole("button", { name: "Join them" }).click();
   check("Join them leaves one child with both sets of stars added up", await until(async () => (await view(T.page)) === "*Dio=19"), await view(T.page).catch(() => "?"));
+  await T.page.goto(BASE); await openSettings(T.page);
+  check("Settings, Kids says what was joined and offers Undo join", await until(async () => /Joined .* and .*\./.test(await T.page.locator("#kid-join").innerText().catch(() => ""))), "");
+  await T.page.getByRole("button", { name: "Undo join" }).click();
+  await until(async () => /-=5/.test(await view(T.page).catch(() => "")));
+  const back = await view(T.page);
+  check("Undo join brings the second child back with their own stars", /-=5/.test(back) && /Dio=(14|19)/.test(back), back);
+  await T.page.goto(BASE); await wait(2000);
+  check("and it is not joined again by itself", await T.page.locator("dialog[open]").count() === 0 && /-=5/.test(await view(T.page)), await view(T.page));
+
+  // "No, two kids": the question is not asked again.
+  const T2 = await device("T2");
+  await T2.page.goto(BASE + "math/plus-minus/"); await earn(T2.page, 4);
+  await T2.page.evaluate(c => { Loopy.kids.create("Dio", "🦊"); return Loopy.load("backup").then(() => Loopy.backup.importCode(c)); }, code);
+  await T2.page.goto(BASE); await openSettings(T2.page);
+  await T2.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+  await until(() => T2.page.evaluate(() => localStorage.getItem("loopy.sync") !== null));
+  await T2.page.evaluate(() => sessionStorage.removeItem("loopy.pairAsk"));
+  await T2.page.goto(BASE);
+  const ask2 = T2.page.getByRole("dialog");
+  check("(setup) a second split phone is asked too", await until(async () => /Same child\?/.test(await ask2.innerText().catch(() => ""))), await view(T2.page));
+  await ask2.getByRole("button", { name: "No, two kids" }).click();
+  await T2.page.evaluate(() => sessionStorage.removeItem("loopy.pairAsk"));
+  await T2.page.goto(BASE); await wait(2500);
+  check("After No, two kids it never asks again, and Settings offers nothing", await T2.page.locator("dialog[open]").count() === 0 && await T2.page.locator("#kid-join").count() === 0, "");
+}
+
+// 13b. Players are matched by id and version, not only by name (the plan "smart merge", 10 Dec 2026).
+{
+  const view = page => page.evaluate(() => Loopy.kids.list().map(k => (Loopy.kids.current().id === k.id ? "*" : "") + (k.name || "-") + "=" + (JSON.parse(localStorage.getItem(Loopy.kids.key(k.id, "loopy.rewards")) || "{}").stars || 0)).join(" | "));
+  const turnOn = async p => { await p.goto(BASE); await openSettings(p); await p.locator(".set-sync").getByRole("button", { name: "Turn on" }).click(); await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await p.locator(".sync-code").innerText()).trim())); return (await p.locator(".sync-code").innerText()).trim(); };
+  const joinWith = async (p, c) => { await p.goto(BASE + "#family=" + c.replace(/-/g, "")); await p.getByRole("dialog").getByRole("button", { name: "Join" }).click(); await wait(2500); };
+  const home = async p => { await p.goto(BASE); await until(() => p.evaluate(() => !!(window.Loopy && Loopy.sync))); await wait(2500); };
+  const leave = p => p.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  // Two players with no name: they stay two players on the new phone, with their own stars.
+  const C1 = await device("C1"), C2 = await device("C2");
+  skew += 11000;
+  await C1.page.goto(BASE + "math/plus-minus/"); await earn(C1.page, 5);
+  await C1.page.evaluate(() => { const id = Loopy.kids.create("", "🦊"); localStorage.setItem(Loopy.kids.key(id, "loopy.rewards"), JSON.stringify({ stars: 2, best: {}, played: [], brave: false, b: 2, c: {} })); });
+  const cc = await turnOn(C1.page);
+  skew += 11000;
+  await joinWith(C2.page, cc);
+  await home(C2.page);
+  check("Two players with no name stay two players on a new phone, with their own stars", await view(C2.page) === "*-=5 | -=2", await view(C2.page));
+  skew += 11000;
+  await home(C1.page);
+  check("and nothing is added to the first player on the first phone", await view(C1.page) === "*-=5 | -=2", await view(C1.page));
+  // Dio on one phone, Diyo on the other (same picture, same age): asked once, then one player on both.
+  const D1 = await device("D1"), D2 = await device("D2");
+  skew += 11000;
+  await D1.page.goto(BASE + "math/plus-minus/"); await earn(D1.page, 5);
+  await D1.page.evaluate(() => Loopy.kids.edit(Loopy.kids.current().id, "Dio", "🐰"));
+  await D2.page.goto(BASE + "math/plus-minus/"); await earn(D2.page, 3);
+  await D2.page.evaluate(() => Loopy.kids.edit(Loopy.kids.current().id, "Diyo", "🐰"));
+  const dc = await turnOn(D1.page);
+  skew += 11000;
+  await joinWith(D2.page, dc);
+  await D2.page.evaluate(() => sessionStorage.removeItem("loopy.pairAsk"));   // the question may have come on the page that joined
+  await D2.page.goto(BASE);
+  const ask3 = D2.page.getByRole("dialog");
+  check("Dio and Diyo (same picture and age) are asked about once", await until(async () => /Same child\?/.test(await ask3.innerText().catch(() => ""))), await view(D2.page));
+  await ask3.getByRole("button", { name: "Join them" }).click();
+  check("Joined: one player with both sets of stars", await until(async () => (await view(D2.page)) === "*Diyo=8"), await view(D2.page).catch(() => "?"));
+  skew += 11000; await wait(3000);
+  await leave(D2.page); await wait(2000);
+  skew += 11000;
+  await home(D1.page);
+  check("The other phone has the same one player, with all the stars", (await view(D1.page)) === "*Dio=8", await view(D1.page));
+  // A rename: the higher version count has the new name.
+  skew += 11000;
+  await D1.page.evaluate(() => Loopy.kids.edit(Loopy.kids.current().id, "Dioni", "🐰"));
+  await D1.page.goto(BASE + "math/plus-minus/"); await until(() => D1.page.evaluate(() => !!(window.Loopy && Loopy.sync))); await earn(D1.page, 1);
+  await leave(D1.page); await wait(2500);
+  skew += 11000;
+  await home(D2.page);
+  check("A rename on one phone becomes the name on the other, no second player", (await view(D2.page)) === "*Dioni=9", await view(D2.page));
+  for (const d of [C1, C2, D1, D2]) await d.ctx.close();
 }
 
 // 14. Report a problem by mail (issue #410). The flag opens a box in two steps. Nothing goes to the sync server until Send is

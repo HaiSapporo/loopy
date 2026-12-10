@@ -165,7 +165,7 @@ interface LoopyKeep {
 
 interface LoopyBackup {
   /** light: true or 1 leaves out old history for a shorter code, 2 leaves out more (the QR code). */
-  exportCode(only?: any, light?: boolean | 1 | 2): any;
+  exportCode(only?: any, light?: boolean | 1 | 2, bare?: boolean): any;
   importCode(code: string, opts?: any): any;
   peek(code: string): any;
   joinKids?(from: number, to: number): any;
