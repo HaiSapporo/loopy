@@ -77,14 +77,14 @@
   function hider() {
     var names = [];
     Loopy.kids.list().forEach(function (k) {
-      String(k.name || "").split(/\s+/).forEach(function (w) {
+      String(k.name || "").normalize("NFC").split(/\s+/).forEach(function (w) {
         [w].concat(w.split("-")).forEach(function (p) { if (p && names.indexOf(p) < 0) names.push(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); });
       });
     });
     if (!names.length) return function (s) { return String(s); };
     names.sort(function (a, b) { return b.length - a.length; });
     var re = new RegExp("(^|[^\\p{L}\\p{N}])(?:" + names.join("|") + ")s?(?![\\p{L}\\p{N}])", "giu");
-    return function (s) { return String(s).replace(re, "$1…"); };
+    return function (s) { return String(s).normalize("NFC").replace(re, "$1…"); };   // NFC both sides: "Zoë" typed as one letter or as e + dots is the same name
   }
   // The folder of this page, like "math/plus-minus", or "" when it is not a game's page.
   function folder() {

@@ -741,14 +741,17 @@
           closeGate();
           // The gate card on a game sent the grown-up here: go back to that game (a kept family code asks its question here first).
           // Known limit: when that kept-family-code question is shown, the tab stays on the home page and the child taps the game again.
-          if (p.g && Loopy.syncPage === "home" && (st || !a.k || !a.kp)) { location.replace(Loopy.root + p.g + "#signin=back"); return; }
+          // A report on its way back (loopy.report) always goes back to its game: the question can wait, the report is lost if it does not.
+          var report = false;
+          try { report = !!sessionStorage.getItem("loopy.report"); } catch (e) {}
+          if (p.g && Loopy.syncPage === "home" && (st || !a.k || !a.kp || report)) { location.replace(Loopy.root + p.g + "#signin=back"); return; }
           announce("acDone"); keptAsk(a);
           // A device that already syncs reads the family copy now, so stars made elsewhere show up after signing in
           // instead of waiting for the next check. The page opened Settings itself, so that is not use: a reload may come.
           // A real tap since the page loaded (someone using Settings) still counts as use. A hidden page waits until it is shown.
           if (st && Loopy.syncPage === "home" && document.visibilityState !== "hidden") { if (tapped === openedAt) tapped = 0; home(); }
         } else announce("syError");
-      } else if (r.n === 404) { writeSignin(null); if (explicit) announce("syError"); }
+      } else if (r.n === 404) { writeSignin(null); try { sessionStorage.removeItem("loopy.report"); } catch (e) {} if (explicit) announce("syError"); }   // the sign-in is over: a report kept for it goes too
       else if (explicit) announce(r.n === 0 ? "syNoNet" : "stWait");   // 409: still at Google; the sign-in stays for the next time
     });
   }

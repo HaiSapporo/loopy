@@ -216,6 +216,8 @@ export async function auth(req, url, env, head, send) {
       if (err) return await done(err === "access_denied" ? "no" : "err");
       const code = url.searchParams.get("code") || "";
       if (!code || code.length > 2000) return await done("err");
+      // Started from Report a problem? Read it now, with the checked state: a row that expires while the token call waits must not change the answer.
+      const forReport = !!await db.prepare("SELECT h FROM signin_report WHERE h = ?").bind(h).first();
       // Claim the row before the token call, so one state is used once.
       const claim = await db.prepare("UPDATE signin_state SET a = '' WHERE h = ? AND a IS NULL AND e > ?").bind(h, Date.now()).run();
       if (!claim.meta || claim.meta.changes !== 1) return fail(303, "", "err");
@@ -277,11 +279,10 @@ export async function auth(req, url, env, head, send) {
         if (n && n.n >= MAX_ACCOUNTS) return await done("err");
         acc = { id: rand(16) };
         // A sign-in that only wanted to send a report: the new account is "no more news" from the start (the grown-up can
-        // still say yes by saving the email under Stay in touch). Before the account exists, so a failure here makes nothing.
-        if (await db.prepare("SELECT h FROM signin_report WHERE h = ?").bind(h).first()) {
-          await db.prepare("INSERT INTO quiet (a, t) VALUES (?, ?)").bind(acc.id, now).run();
-        }
-        await db.prepare("INSERT INTO accounts (id, m, l, f, c, t) VALUES (?, ?, ?, NULL, ?, ?)").bind(acc.id, m, row.l, now, now).run();
+        // still say yes by saving the email under Stay in touch). One batch, so the nightly clean-up never sees the note without its account.
+        const insAcc = db.prepare("INSERT INTO accounts (id, m, l, f, c, t) VALUES (?, ?, ?, NULL, ?, ?)").bind(acc.id, m, row.l, now, now);
+        if (forReport) await db.batch([insAcc, db.prepare("INSERT INTO quiet (a, t) VALUES (?, ?)").bind(acc.id, now)]);
+        else await insAcc.run();
         const idr = await db.prepare("INSERT INTO identities (p, u, a, t) VALUES (?, ?, ?, ?) ON CONFLICT(p, u) DO UPDATE SET t = excluded.t WHERE a = excluded.a")
           .bind(p, c.sub, acc.id, now).run();
         if (!idr.meta || idr.meta.changes !== 1) {

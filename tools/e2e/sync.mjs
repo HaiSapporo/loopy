@@ -67,6 +67,7 @@ async function until(f, ms = 15000) {
 
 // A device: its own browser profile. It counts what it loads: loopy-sync.js, and anything not from the site.
 const hop = (route, to, headers = {}) => { delete headers.location; delete headers["content-length"]; return route.fulfill({ status: 200, headers: { ...headers, "content-type": "text/html" }, body: `<!doctype html><script>location.replace(${JSON.stringify(to)})</script>` }); };
+const allDevices = [];   // every device made, so the final network check and the cleanup cannot miss one
 async function device(name) {
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   // The first-visit welcome sheet was seen already (tools/e2e/hello.mjs tests it); here Settings is the way in.
@@ -108,7 +109,9 @@ async function device(name) {
   });
   const page = await ctx.newPage();
   page.on("pageerror", e => problems.push(`${name}: page error ${e.message}`));
-  return { ctx, page, seen };
+  const d = { ctx, page, seen };
+  allDevices.push(d);
+  return d;
 }
 const stars = page => page.evaluate(() => Loopy.rewards.get().stars);
 const earn = (page, n) => page.evaluate(n => { for (let i = 0; i < n; i++) Loopy.rewards.correct("plus-minus", i + 1, null); }, n);
@@ -1075,7 +1078,7 @@ check("then the typed email sends it, as not checked", await until(async () => /
 const RM = await rdevice("RM");
 const pm = bodies.get(RM);
 await RM.page.goto(BASE + GAME_PAGE);
-await RM.page.evaluate(() => { Loopy.kids.edit(Loopy.kids.current().id, "Mia"); Loopy.kids.create("Anna-Lena"); Loopy.kids.create("Q"); });
+await RM.page.evaluate(() => { Loopy.kids.edit(Loopy.kids.current().id, "Mia"); Loopy.kids.create("Anna-Lena"); Loopy.kids.create("Q"); Loopy.kids.create("Zoe\u0308"); });
 await RM.page.reload();
 await RM.page.evaluate(() => {
   const p = document.createElement("p"); p.textContent = "Well done, Mia!"; document.getElementById("card").append(p);
@@ -1085,13 +1088,13 @@ await RM.page.evaluate(() => {
 });
 check("(setup) the page says Mia", await RM.page.evaluate(() => /Mia/.test(document.body.innerText)), "");
 await openBox(RM);
-await fillStep1(RM, "question", "Mia cannot see the 7. Mias Aufgabe ist falsch, Anna und Lena auch. Q kann nicht");
+await fillStep1(RM, "question", "Mia cannot see the 7. Mias Aufgabe ist falsch, Anna und Lena auch. Q kann nicht. Zo\u00eb cannot read this");
 await next(RM);
 await typed(RM, "mum@example.com");
 await sendBtn(RM).click();
 check("(setup) the report went", await until(async () => /Sent\. Thank you!/.test(await say(RM))), (await say(RM)).slice(0, 40));
 const svg = await RM.page.evaluate(() => window.__svg || "");
-check("With children called Mia, Anna-Lena and Q (one letter): no Mia, Anna, Lena or Q in the posted text, the note says …, and none in the picture's page copy", pm.length === 1 && !/mia|anna|lena/i.test(pm[0].t) && /Note: … cannot see the 7\. … Aufgabe ist falsch, … und … auch\. … kann nicht/.test(pm[0].t) && !/\bQ\b/.test(pm[0].t) && /On screen:.*…/.test(pm[0].t) && !/mia|anna|lena/i.test(lastMail().body.text) && svg.length > 1000 && !/Mia|Anna|Lena/.test(svg) && /Well done, …!/.test(svg) && /… Aufgabe, … und …/.test(svg), "text " + /mia|anna|lena/i.test(pm[0].t) + ", svg " + svg.length + " " + /Mia|Anna|Lena/.test(svg));
+check("With children called Mia, Anna-Lena, Q (one letter) and Zoë (typed another way): no Mia, Anna, Lena, Q or Zoë in the posted text, the note says …, and none in the picture's page copy", pm.length === 1 && !/mia|anna|lena/i.test(pm[0].t) && /Note: … cannot see the 7\. … Aufgabe ist falsch, … und … auch\. … kann nicht\. … cannot read this/.test(pm[0].t) && !/\bQ\b|Zo/.test(pm[0].t) && /On screen:.*…/.test(pm[0].t) && !/mia|anna|lena/i.test(lastMail().body.text) && svg.length > 1000 && !/Mia|Anna|Lena/.test(svg) && /Well done, …!/.test(svg) && /… Aufgabe, … und …/.test(svg), "text " + /mia|anna|lena/i.test(pm[0].t) + ", svg " + svg.length + " " + /Mia|Anna|Lena/.test(svg));
 
 // A picture that is still too big after scaling (over 400,000 characters) is left out, and the box says so. Enter in the note goes to step 2.
 const Bp = await rdevice("Bp");
@@ -1240,13 +1243,9 @@ check("Every mail went to REPORT_TO and nobody else", resend.calls.length > 5 &&
 
 globalThis.fetch = realFetch;
 
-const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, R1, R2, RM, Bp, D, RN, M, N].flatMap(d => d.seen.other);
+const others = allDevices.flatMap(d => d.seen.other);
 check("Nothing goes anywhere but the site and the sync server", others.length === 0, others.slice(0, 3).join(" "));
-await A.ctx.close();
-await B.ctx.close();
-await R.ctx.close();
-await J.ctx.close();
-for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, R1, R2, RM, Bp, D, RN, M, N]) await d.ctx.close();
+for (const d of allDevices) await d.ctx.close().catch(() => {});   // some are closed already
 
 console.log("| Check | Result | Got |\n| --- | --- | --- |");
 for (const r of rows) console.log(`| ${r.join(" | ")} |`);
