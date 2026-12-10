@@ -47,6 +47,8 @@
     for (var i = 0; i < 16; i++) if (ABC.indexOf(s[i]) < 0) return "";
     return s.match(/.{4}/g).join("-");
   }
+  // The first 4 letters of this device's family code: two devices that show different ones are in different families.
+  function famTag() { return st && st.c ? clean(st.c).slice(0, 4) : ""; }
   function newCode() {
     var r = crypto.getRandomValues(new Uint8Array(16)), s = "";
     for (var i = 0; i < 16; i++) s += ABC[r[i] & 31];
@@ -299,6 +301,8 @@
       pairYes: "Join them", pairNo: "No, two kids", pairUndo: "Undo join", pairDone: "Joined {a} and {b}.", syStop: "Turn off", syForget: "Turn off everywhere",
       syForgetSure: "Tap again to turn off sync on every device and delete the family copy. Stars on each device stay.",
       syForgetLater: "The family copy could not be deleted just now. Sync stays on. Try again in a moment.",
+      syFam: "Family {tag}.", keMove: "Join my account's family", keMoveTitle: "Join your account's family?",
+      keMoveText: "This device is in family {tag}, and your account keeps another family. Join it? The stars from both add up and nothing is lost. Children that match are joined.",
       syWhen: "Last sync at {time}.", syBusy: "Syncing…", syOffline: "Waiting for the internet. Stars are safe on this device.",
       syGone: "The family copy was deleted on another device. Turn off, then turn on or join again.", syError: "Something went wrong. Stars are safe on this device.",
       syBad: "That is not a family code. It has 16 letters and numbers.", syNone: "No family has this code. Check it on the other device.",
@@ -318,6 +322,8 @@
       pairYes: "Zusammenfügen", pairNo: "Nein, zwei Kinder", pairUndo: "Zusammenfügen rückgängig machen", pairDone: "{a} und {b} zusammengefügt.", syStop: "Ausschalten", syForget: "Überall ausschalten",
       syForgetSure: "Tippe noch einmal, um den Sync auf allen Geräten auszuschalten und die Familien-Kopie zu löschen. Die Sterne auf jedem Gerät bleiben.",
       syForgetLater: "Die Familien-Kopie konnte gerade nicht gelöscht werden. Der Sync bleibt an. Versuche es gleich noch einmal.",
+      syFam: "Familie {tag}.", keMove: "Der Familie meines Kontos beitreten", keMoveTitle: "Der Familie deines Kontos beitreten?",
+      keMoveText: "Dieses Gerät ist in der Familie {tag}, und dein Konto speichert eine andere Familie. Beitreten? Die Sterne von beiden werden zusammengezählt und nichts geht verloren. Passende Kinder werden zusammengelegt.",
       syWhen: "Zuletzt abgeglichen um {time}.", syBusy: "Wird abgeglichen …", syOffline: "Wartet auf Internet. Die Sterne sind auf diesem Gerät sicher.",
       syGone: "Die Familien-Kopie wurde auf einem anderen Gerät gelöscht. Schalte aus und dann wieder ein oder tritt neu bei.", syError: "Etwas ist schiefgegangen. Die Sterne sind auf diesem Gerät sicher.",
       syBad: "Das ist kein Familien-Code. Er hat 16 Buchstaben und Zahlen.", syNone: "Keine Familie hat diesen Code. Prüfe ihn auf dem anderen Gerät.",
@@ -419,29 +425,33 @@
   // Not now sends nothing. A device already in a family is never asked or switched.
   function keptAsk(a) {
     if (st || !a.k || !a.kp || Loopy.syncPage !== "home") return;
-    ask(Loopy.t("keAsk"), function () {
-      return send("/auth/code", { s: a.s }).then(function (r) {
-        if (st || sessionOf() !== a.s) return "";
-        if (r.n === 0) return "syNoNet";
-        if (r.n === 401) { writeAccount(null); if (refreshTouch) refreshTouch(); return "acGone"; }
-        if (r.n === 403) return "keAgain";
-        if (r.n === 429) return "stWait";
-        var c = r.n === 200 && r.j ? clean(r.j.c) : "";
-        // Another device replaced the kept family while this question was open: its code is valid, so keep it (no delete), just refresh.
-        if (r.n === 200 && c && r.j.f !== a.k) { if (refreshTouch) refreshTouch(); return "keGone"; }
-        if (r.n === 404 || (r.n === 200 && !c)) { if (r.n === 200) send("/auth/keep", { s: a.s, c: "" });   // a useless row: drop it
-          var cur = readAccount(); if (cur) { cur.k = ""; writeAccount(cur); } if (refreshTouch) refreshTouch(); return "keGone"; }
-        if (!c) return "syError";
-        return derive(c).then(function (/** @type {any} */ d) {
-          if (d.i !== r.j.f) { send("/auth/keep", { s: a.s, c: "" }); var bad = readAccount(); if (bad) { bad.k = ""; writeAccount(bad); } if (refreshTouch) refreshTouch(); return "keGone"; }   // the server cannot check this: the code must be that family's
-          return Loopy.sync.join(c).then(function (res) {
-            if (res === "changed") { location.reload(); return "stay"; }
-            if (res === "ok") { if (redrawSync) redrawSync(); if (refreshTouch) refreshTouch(); openUp(); return ""; }
-            return res === "offline" ? "syNoNet" : "keGone";
-          });
+    ask(Loopy.t("keAsk"), function () { return joinKept(a, ""); }, Loopy.t("keFam", { id: a.k.slice(0, 4) }));
+  }
+  // The yes of both questions: from is the family id this device is in now ("" when sync is off). A promise of "" (done),
+  // "stay" (reloading) or a string key.
+  function joinKept(a, from) {
+    return send("/auth/code", { s: a.s }).then(function (r) {
+      if ((st ? st.i : "") !== from || sessionOf() !== a.s) return "";
+      if (r.n === 0) return "syNoNet";
+      if (r.n === 401) { writeAccount(null); if (refreshTouch) refreshTouch(); return "acGone"; }
+      if (r.n === 403) return "keAgain";
+      if (r.n === 429) return "stWait";
+      var c = r.n === 200 && r.j ? clean(r.j.c) : "";
+      // Another device replaced the kept family while this question was open: its code is valid, so keep it (no delete), just refresh.
+      if (r.n === 200 && c && r.j.f !== a.k) { if (refreshTouch) refreshTouch(); return "keGone"; }
+      if (r.n === 404 || (r.n === 200 && !c)) { if (r.n === 200) send("/auth/keep", { s: a.s, c: "" });   // a useless row: drop it
+        var cur = readAccount(); if (cur) { cur.k = ""; writeAccount(cur); } if (refreshTouch) refreshTouch(); return "keGone"; }
+      if (!c) return "syError";
+      return derive(c).then(function (/** @type {any} */ d) {
+        if (d.i !== r.j.f) { send("/auth/keep", { s: a.s, c: "" }); var bad = readAccount(); if (bad) { bad.k = ""; writeAccount(bad); } if (refreshTouch) refreshTouch(); return "keGone"; }   // the server cannot check this: the code must be that family's
+        // A round that is running finishes first, so it cannot save into the family this device leaves.
+        return Promise.resolve(busy).then(function () { return Loopy.sync.join(c); }).then(function (res) {
+          if (res === "changed") { location.reload(); return "stay"; }
+          if (res === "ok") { if (redrawSync) redrawSync(); if (refreshTouch) refreshTouch(); openUp(); return ""; }
+          return res === "offline" ? "syNoNet" : "keGone";
         });
       });
-    }, Loopy.t("keFam", { id: a.k.slice(0, 4) }));
+    });
   }
 
   // Redraws the Family sync part of Settings, set while it is on screen.
@@ -461,7 +471,7 @@
       else if (s === "offline") msg.textContent = t("syOffline");
       else if (s === "gone") msg.textContent = t("syGone");
       else if (s === "error") msg.textContent = t("syError");
-      else if (s === "idle") msg.textContent = st && st.t ? t("syWhen", { time: new Date(st.t).toLocaleTimeString(Loopy.lang, { hour: "2-digit", minute: "2-digit" }) }) : "";
+      else if (s === "idle") msg.textContent = st && st.t ? t("syWhen", { time: new Date(st.t).toLocaleTimeString(Loopy.lang, { hour: "2-digit", minute: "2-digit" }) }) + " " + t("syFam", { tag: famTag() }) : "";
     }
     tell.push(shown);
 
@@ -941,7 +951,7 @@
     // "Keep our family code with my account" (issue #378): only while sync is on here and keeping is on at the server.
     // A device in another family than the kept one shows a line instead and never switches.
     function keepBox() {
-      var lab = el("label", "touch-link touch-keep"), tick = el("input"), words = el("span"), why = el("span", "touch-sub", t("keWhy")), note = el("p", "");
+      var lab = el("label", "touch-link touch-keep"), tick = el("input"), words = el("span"), why = el("span", "touch-sub", t("keWhy")), note = el("p", ""), move = btn(t("keMove"), "kid-btn");
       tick.type = "checkbox"; tick.setAttribute("aria-label", t("keKeep")); why.id = "touch-keep-why"; tick.setAttribute("aria-describedby", why.id);
       words.append(t("keKeep"), why);
       lab.append(tick, words);
@@ -956,7 +966,16 @@
         }
         note.textContent = line ? t(line) : "";
         note.hidden = !line;
+        // Signed in only a moment ago (the server gives the code only for 10 minutes): one tap to the account's family.
+        move.hidden = !(line === "keOther" && a && a.n && Date.now() - a.n <= PENDING);
+        if (line === "keOther" && move.hidden) note.textContent += " " + t("keAgain");
       }
+      move.addEventListener("click", function () {
+        var a = readAccount();
+        if (!a || !st || !a.k || a.k === st.i) return;
+        var from = st.i;
+        ask(t("keMoveTitle"), function () { return joinKept(a, from); }, t("keFam", { id: a.k.slice(0, 4) }), { text: t("keMoveText", { tag: famTag() }) });
+      });
       function watch() {
         if (lab.parentNode !== body) { var i = tell.indexOf(watch); if (i >= 0) tell.splice(i, 1); return; }
         if (!tick.disabled) show();
@@ -983,7 +1002,7 @@
           else msg.textContent = r.n === 0 ? t("syNoNet") : r.n === 429 ? t("stWait") : t("syError");
         });
       });
-      return { lab: lab, note: note };
+      return { lab: lab, note: note, move: move };
     }
     function accountPart(acc) {
       var who = el("div", "acct-row"), av = el("span", "acct-av", acc.m.charAt(0).toUpperCase()), txt = el("div", "acct-who");
@@ -995,7 +1014,7 @@
       var lk = linkBox(!!st && acc.f === st.i, true, !!acc.kp && !acc.f), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-rows acct-foot"), sure = false;
       row.append(out, del);   // one row that wraps, as in the child dialog
       var kb = keepBox();
-      body.append(who, lk.lab, kb.lab, kb.note, el("p", "", t("acKeeps")), row);
+      body.append(who, lk.lab, kb.lab, kb.note, kb.move, el("p", "", t("acKeeps")), row);
       lk.tick.addEventListener("change", function () {
         var want = lk.tick.checked, a = readAccount();
         if (!a || !st) { lk.tick.checked = !want; return; }

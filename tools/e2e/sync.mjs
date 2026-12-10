@@ -619,6 +619,30 @@ check("A device in another family: no question, the tick is there but unticked, 
   && await P.page.locator(".touch-keep input").isVisible() && !(await P.page.locator(".touch-keep input").isChecked()), "");
 check("and it stays in its own family", await P.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i) === ownP && ownP !== famNow.i, "");
 
+// Family check: the Sync now line names the family by the first 4 letters of its code, and a device that signed in a moment
+// ago in another family can join the account's family in one tap. Two taps: the question, then Join.
+{
+  const tagP = await P.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).c.slice(0, 4));
+  check("The status line names the family by the first 4 letters of its code", await until(async () => (await P.page.locator(".set-sync").innerText()).includes("Family " + tagP + ".")), tagP);
+  check("A device in another family, signed in a moment ago, offers 'Join my account's family'", await P.page.getByRole("button", { name: "Join my account's family" }).isVisible(), "");
+  // an old sign-in (this device's own clock, 10 minutes) gets the sign-in-again line instead of the button
+  const oldN = await P.page.evaluate(() => { const a = JSON.parse(localStorage.getItem("loopy.account")), n = a.n; a.n = n - 11 * 60000; localStorage.setItem("loopy.account", JSON.stringify(a)); return n; });
+  await P.page.reload();
+  await openSettings(P.page);
+  check("After 10 minutes there is no button, only the sign-in-again line", await until(async () => /Sign out and sign in again here to join/.test(await grownText(P.page))) && await P.page.getByRole("button", { name: "Join my account's family" }).isHidden(), "");
+  await P.page.evaluate(n => { const a = JSON.parse(localStorage.getItem("loopy.account")); a.n = n; localStorage.setItem("loopy.account", JSON.stringify(a)); }, oldN);
+  await P.page.reload();
+  await openSettings(P.page);
+  await until(async () => await P.page.getByRole("button", { name: "Join my account's family" }).isVisible());
+  await P.page.getByRole("button", { name: "Join my account's family" }).click();
+  check("The question names this device's family and Not now changes nothing", await askBox(P, "Join your account's family?").count() === 1 && (await P.page.locator("dialog[open]").innerText()).includes(tagP), "");
+  await P.page.locator("dialog[open]").getByRole("button", { name: "Not now" }).click();
+  check("(Not now) the device stays in its own family", await P.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i) === ownP, "");
+  await P.page.getByRole("button", { name: "Join my account's family" }).click();
+  await P.page.locator("dialog[open]").getByRole("button", { name: "Join", exact: true }).click();
+  check("Join moves this device to the account's family", await until(async () => (await P.page.evaluate(() => JSON.parse(localStorage.getItem("loopy.sync")).i)) === famNow.i), "");
+}
+
 // A kept code that does not make the family it names is refused: nothing is joined, and Join goes. A session
 // older than 10 minutes gets the "sign in again" line first.
 {
