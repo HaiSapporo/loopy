@@ -1,0 +1,98 @@
+/* loopy: Little mode, the look (src/loopy-little.js). A game page loads it with a link tag in its head; the home
+   page loads it through Loopy.load("little"). Colours come from the theme (--ink, --card, --c1 ...), sizes from the
+   size-class variables in loopy.css (--tap-little for taps, --col, --row-gap ...). */
+
+/* ---- the Little home: one screen, no scrolling ---- */
+:root[data-little="home"] body { overflow: hidden; }
+.lt-home {
+  position: fixed; inset: 0; width: min(100%, var(--col)); margin-inline: auto; display: flex; flex-direction: column; gap: var(--row-gap);
+  padding: calc(var(--safe-top) + var(--page-pad-top)) 14px calc(var(--safe-bottom) + var(--page-pad-bottom));
+  background: var(--bg); color: var(--ink); font-family: var(--font, "Lexend", sans-serif);
+}
+.lt-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lt-logo { color: var(--ink); line-height: 0; min-width: 0; }
+.lt-logo-svg { height: clamp(28px, 5dvh, 48px); width: auto; overflow: visible; }
+.lt-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lt-stars { font-size: clamp(1.1rem, 2.4dvh, 1.5rem); }
+.lt-stars svg { width: 1.3em; height: 1.3em; }
+.lt-kid {
+  display: inline-flex; align-items: center; gap: 6px; min-height: max(48px, calc(var(--tap-little) * 0.8)); padding: 0 14px 0 10px; border: 0; border-radius: 999px;
+  background: var(--chip); box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); font: inherit; font-size: clamp(1rem, 2.4dvh, 1.4rem); font-weight: 700; touch-action: manipulation;
+}
+button.lt-kid { cursor: pointer; }
+.lt-kid-pic { font-size: 1.6rem; line-height: 1; }
+.lt-kid-name { max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 440px) { .lt-kid-name { display: none; } .lt-kid { padding: 0 10px; } }
+.lt-kid:focus-visible, .lt-lock:focus-visible, .lt-say:focus-visible, .lt-tile:focus-visible, .lt-ring:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
+
+/* The lock: the way to Settings, behind the gate. On a game page it takes the place of the Settings button. */
+.lt-lock {
+  flex: none; display: grid; place-items: center; width: max(48px, calc(var(--tap-little) * 0.8)); height: max(48px, calc(var(--tap-little) * 0.8)); padding: 0;
+  border: 0; border-radius: 50%; background: var(--chip); box-shadow: inset 0 0 0 2px var(--line); color: var(--muted); cursor: pointer; touch-action: manipulation;
+}
+.lt-lock svg { width: 46%; height: 46%; }
+html.lt-locked #settings-toggle, html.lt-locked .settings-panel { display: none; }
+
+/* The greeting and the speaker. */
+.lt-hi { flex: none; display: flex; align-items: center; gap: 12px; }
+.lt-hi p { margin: 0; font-family: "Fredoka", "Lexend", sans-serif; font-weight: 700; font-size: clamp(1.2rem, 3.4dvh, 2rem); line-height: 1.15; text-wrap: balance; }
+.lt-say {
+  flex: none; display: grid; place-items: center; width: var(--tap-little); height: var(--tap-little); padding: 0; border: 0; border-radius: 50%;
+  background: var(--c1); color: var(--on-accent); box-shadow: 0 5px 0 var(--line); cursor: pointer; touch-action: manipulation;
+}
+.lt-say[hidden] { display: none; }
+.lt-say svg { width: 52%; height: 52%; }
+.lt-say:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--line); }
+.lt-idle { animation: lt-pulse 1.6s ease-in-out infinite; }
+@keyframes lt-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .lt-idle { animation: none; } }
+
+/* The tiles: a picture and a name. Two columns upright, three on their side; rows share the height. */
+.lt-grid {
+  flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);
+  gap: calc(var(--row-gap) * 1.5); padding-bottom: 8px; align-content: center;
+}
+.lt-grid.many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (orientation: landscape) {
+  .lt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lt-grid.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .lt-hi p { font-size: 1.1rem; }
+  .lt-grid { gap: var(--row-gap); padding-bottom: 6px; }
+}
+.lt-t1 { --tone: var(--c1); } .lt-t2 { --tone: var(--c2); } .lt-t3 { --tone: var(--c3); } .lt-t4 { --tone: var(--c4); } .lt-t5 { --tone: var(--c5); }
+.lt-tile {
+  container-type: size; align-self: center; height: 100%; max-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4cqh;
+  min-height: 0; padding: 6px; border: 4px solid var(--tone); border-radius: 28px; background: var(--card); box-shadow: 0 8px 0 var(--tone);
+  color: var(--ink); text-decoration: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.lt-tile:active { transform: translateY(4px); box-shadow: 0 4px 0 var(--tone); }
+.lt-pic { display: grid; place-items: center; height: 52cqh; width: 100%; }
+.lt-pic svg { height: 100%; width: auto; max-width: 70cqw; fill: none; stroke: var(--tone); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.lt-name { font-family: "Fredoka", "Lexend", sans-serif; font-weight: 700; font-size: clamp(1.05rem, min(13cqh, 11cqw), 2rem); line-height: 1.1; text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+
+/* ---- the grown-up gate: press and hold the ring ---- */
+.lt-gate { text-align: center; }
+.lt-gate form { align-items: center; }
+.lt-ring {
+  position: relative; width: min(60vw, 160px); aspect-ratio: 1; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer;
+  touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.lt-ring > svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.lt-track, .lt-prog { fill: none; stroke-width: 14; }
+.lt-track { stroke: var(--line); }
+.lt-prog { stroke: var(--c1); stroke-linecap: round; }
+.lt-ring-ic { position: absolute; inset: 0; display: grid; place-items: center; }
+.lt-ring-ic svg { width: 40%; height: 40%; }
+.holding .lt-ring-ic { color: var(--c1); }
+.lt-back { align-self: center; min-height: 52px; }
+.lt-back[hidden] { display: none; }
+.lt-novoice { flex: 1 1 100%; }
+.lt-novoice[hidden] { display: none; }
+
+/* ---- pieces of a Little game (Loopy.little.ui) ---- */
+.lt-dots { display: flex; gap: 10px; justify-content: center; flex: none; }
+.lt-dots i { width: clamp(16px, 3dvh, 28px); height: clamp(16px, 3dvh, 28px); border-radius: 50%; border: 3px solid var(--line); }
+.lt-dots i.on { background: var(--c5); border-color: var(--c5); }
+.lt-soft { opacity: 0.35; transform: rotate(-3deg); }

@@ -155,11 +155,13 @@
     "loopy-review"
   ],
   "built_files": [
+    "little.css",
     "loopy-backup.js",
     "loopy-hello.js",
     "loopy-hint.js",
     "loopy-install.js",
     "loopy-levels.js",
+    "loopy-little.js",
     "loopy-report.js",
     "loopy-sheet.js",
     "loopy-sync.js",

@@ -11,7 +11,7 @@ import pathlib, re, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from common import repo, duplicate, event
 
-BUILT = {"loopy.js", "loopy.css", "sw.js", "loopy-report.js", "loopy-backup.js", "loopy-sheet.js", "loopy-levels.js", "loopy-install.js", "loopy-sync.js", "loopy-hello.js", "loopy-hint.js", "print.css"}
+BUILT = {"loopy.js", "loopy.css", "sw.js", "loopy-report.js", "loopy-backup.js", "loopy-sheet.js", "loopy-levels.js", "loopy-install.js", "loopy-sync.js", "loopy-hello.js", "loopy-hint.js", "loopy-little.js", "print.css", "little.css"}
 # The rules files every coding agent reads: written by plugins/sync.py from plugins/loopy/RULES.md and ORCHESTRATION.md.
 WRITTEN = {"AGENTS.md", "CLAUDE.md"}
 STYLE = re.compile(r"<[a-zA-Z][^>]*\sstyle\s*=", re.S)

@@ -21,6 +21,7 @@
     "../../src/loopy-install.js",
     "../../src/loopy-sync.js",
     "../../src/loopy-hello.js",
-    "../../src/loopy-hint.js"
+    "../../src/loopy-hint.js",
+    "../../src/loopy-little.js"
   ]
 }
