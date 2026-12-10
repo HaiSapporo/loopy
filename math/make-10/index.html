@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4fMIqdvDX9PUfdBovPO8pN8RZKTvRbDCZd91wrsdGVQ='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-irfFxHS8qWDzHe2BhK1PhX+h8NXrBfkWSa75vaWWvUU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-Q2SjlSgdb7UbU0mU9zEhUOD4+lFEp9eY4HY263rusbk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hD1K2CEqL5oEtg/ShR4N/zcQ18W3FGkEPE0/jCqTcB4='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-irfFxHS8qWDzHe2BhK1PhX+h8NXrBfkWSa75vaWWvUU=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-Q2SjlSgdb7UbU0mU9zEhUOD4+lFEp9eY4HY263rusbk='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -295,8 +295,8 @@ Loopy.addStrings({
     mkPair: "{a} and {b} make {n}.",
     mkVia10: "{a} needs {c} more to make 10. Then 10 more makes 20. {c} + 10 = {b}.",
     mkTeen: "{a} is 10 and {o}. {o} needs {b} more to make 10, and 10 + 10 = 20.",
-    mkTensWhy: "{x} tens and {y} tens make 10 tens, and 10 tens are 100.",
-    mkHundredsWhy: "{x} hundreds and {y} hundreds make 10 hundreds, and 10 hundreds are 1,000.",
+    mkTensWhy: "{x} and {y} make 10 tens, and 10 tens are 100.", mkTen: "1 ten", mkTensN: "{n} tens",
+    mkHundredsWhy: "{x} and {y} make 10 hundreds, and 10 hundreds are 1,000.", mkHundred: "1 hundred", mkHundredsN: "{n} hundreds",
     mkVia: "{a} needs {o} more to make {next}. Then {r} more makes {n}. {o} + {r} = {b}.",
     mkEmpty: "The boxes that filled in show {b}.",
    
@@ -310,8 +310,8 @@ Loopy.addStrings({
     mkPair: "{a} und {b} ergeben {n}.",
     mkVia10: "{a} braucht {c} bis zur 10. Dann noch 10 bis zur 20. {c} + 10 = {b}.",
     mkTeen: "{a} ist 10 und {o}. {o} braucht {b} bis zur 10, und 10 + 10 = 20.",
-    mkTensWhy: "{x} Zehner und {y} Zehner sind 10 Zehner, und 10 Zehner sind 100.",
-    mkHundredsWhy: "{x} Hunderter und {y} Hunderter sind 10 Hunderter, und 10 Hunderter sind 1.000.",
+    mkTensWhy: "{x} und {y} sind 10 Zehner, und 10 Zehner sind 100.", mkTen: "1 Zehner", mkTensN: "{n} Zehner",
+    mkHundredsWhy: "{x} und {y} sind 10 Hunderter, und 10 Hunderter sind 1.000.", mkHundred: "1 Hunderter", mkHundredsN: "{n} Hunderter",
     mkVia: "{a} braucht {o} bis zur {next}. Dann noch {r} bis zur {n}. {o} + {r} = {b}.",
     mkEmpty: "Die neu gefüllten Kästchen zeigen {b}.",
    
@@ -359,6 +359,8 @@ function makeProblem(lv, avoid) {
 // A short, friendly reason: pairs to 10 first, then the next ten (or hundred), then the rest.
 function explain(p) {
   const a = p.a, b = p.answer;
+  // "1 ten" and "9 tens": a count of one takes the singular.
+  const count = (n, one, many) => n === 1 ? t(one) : t(many, { n: fmt(n) });
   if (p.n === 10) return t("mkPair", { a, b, n: 10 });
   if (p.n === 20) {
     if (a === 10) return t("mkPair", { a, b, n: 20 });
@@ -367,12 +369,12 @@ function explain(p) {
   }
   if (p.n === 1000) {
     // 600 + 400: whole hundreds. 640: up to 700, then 300 more. 647: up to 650, then 350 more.
-    if (a % 100 === 0) return t("mkHundredsWhy", { x: a / 100, y: b / 100 });
+    if (a % 100 === 0) return t("mkHundredsWhy", { x: count(a / 100, "mkHundred", "mkHundredsN"), y: count(b / 100, "mkHundred", "mkHundredsN") });
     const step = a % 10 === 0 ? 100 : 10, next = Math.ceil(a / step) * step;
     if (next === 1000) return t("mkPair", { a: fmt(a), b: fmt(b), n: fmt(1000) });
     return t("mkVia", { a: fmt(a), b: fmt(b), o: next - a, next: fmt(next), r: fmt(1000 - next), n: fmt(1000) });
   }
-  if (a % 10 === 0) return t("mkTensWhy", { x: a / 10, y: b / 10 });
+  if (a % 10 === 0) return t("mkTensWhy", { x: count(a / 10, "mkTen", "mkTensN"), y: count(b / 10, "mkTen", "mkTensN") });
   const next = Math.ceil(a / 10) * 10;
   if (next === 100) return t("mkPair", { a, b, n: 100 });
   return t("mkVia", { a, b, o: next - a, next, r: 100 - next, n: 100 });
