@@ -888,7 +888,6 @@ const M = await device("M"), N = await device("N");
   });
   check("An old copy without counts per device only lifts the total, old saved stars are kept, and a 65th device loses no star", old.join() === "10,9,7,65", old.join());
 }
-globalThis.fetch = realFetch;
 
 // 13. Report a problem by mail (issue #410). The flag opens a box in two steps. Nothing goes to the sync server until Send is
 // tapped; Send makes one puzzle request and one report request, and the Worker (this process) mails the owner through the

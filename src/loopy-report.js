@@ -359,7 +359,6 @@
     // One line under the buttons; mail: also the link that opens the mail app.
     function say(key, mail, ok) {
       result.textContent = key ? Loopy.t(key) : "";
-      result.classList.toggle("ok", !!ok);
       mailRow.hidden = !mail;
       if (mail) mailLink.href = mailHref();
     }
