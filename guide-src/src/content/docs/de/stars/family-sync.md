@@ -104,7 +104,7 @@ Findet loopy zwei Kinder, die in Wahrheit ein Kind sind, fügt es sie selbst zus
 
 In ⚙ **Einstellungen**, **Kinder** kannst du auch auf **Zusammenfügen als Dio** tippen. Tippe zweimal: Beim zweiten Tippen fragt loopy, ob du sicher bist.
 
-Nach dem Zusammenfügen bleibt **Rückgängig** 7 Tage lang in **Einstellungen**, **Kinder**. Es holt das zweite Kind mit seinen eigenen Sternen zurück. Wurde seitdem ein Stern auf dem zusammengefügten Kind verdient, behält dieses Kind, was es hat, und nur das zweite Kind kommt zurück. Andere Geräte, die schon zusammengefügt haben, bleiben zusammengefügt.
+Nach dem Zusammenfügen zeigt ⚙ **Einstellungen**, **Kinder** den Knopf **Zusammenfügen rückgängig machen**. Er holt das zweite Kind mit seinen eigenen Sternen zurück, so wie es vorher war. Das geht, bis das zusammengefügte Kind etwas Neues gespeichert hat, zum Beispiel einen Stern. So wird kein Stern doppelt gezählt. Andere Geräte, die schon zusammengefügt haben, bleiben zusammengefügt.
 
 ## Meldungen, die du sehen kannst
 

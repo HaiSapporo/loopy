@@ -169,6 +169,9 @@ interface LoopyBackup {
   importCode(code: string, opts?: any): any;
   peek(code: string): any;
   joinKids?(from: number, to: number): any;
+  reconcile?(opts?: { sync?: boolean }): any;
+  apart?(a: number, b: number): any;
+  undo?(): any;
   link(code: string): string;
   /** The QR code of `text` as { n: modules per side, path: an SVG path, v: version }, or null when it does not fit. */
   qr?(text: string, maxVersion?: number): any;

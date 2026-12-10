@@ -234,7 +234,7 @@
   function joinNow(from, to) {
     return Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).joinKids(from, to); }).then(function (ok) {
       if (!ok) return false;
-      Loopy.kids.pick(to);
+      if (Loopy.kids.current().id === from) Loopy.kids.pick(to);   // the child playing stays, unless it is the one that goes
       Loopy.kids.remove(from);   // reloads the page
       return true;
     });
@@ -294,8 +294,8 @@
       syIs: "On. Your family code:", syScan: "On your other device, scan this or type the code under Family sync, Join with a code.",
       syNow: "Sync now", syNothing: "Nothing new from your other devices.",
       pairNote: "{a} and {b} may be the same child. Join them to see all the stars in one place.", pairJoin: "Join them as {name}", pairApart: "They are two kids",
-      pairSure: "Tap again to join. Their stars add up and nothing is lost. You can undo it for 7 days.",
-      pairTitle: "Same child?", pairText: "{a} and {b} look like the same child. Join them? The stars add up and nothing is lost. You can undo it for 7 days.",
+      pairSure: "Tap again to join. Their stars add up and nothing is lost. You can undo it until the child has saved something new.",
+      pairTitle: "Same child?", pairText: "{a} and {b} look like the same child. Join them? The stars add up and nothing is lost. You can undo it until the child has saved something new.",
       pairYes: "Join them", pairNo: "No, two kids", pairUndo: "Undo join", pairDone: "Joined {a} and {b}.", syStop: "Turn off", syForget: "Turn off everywhere",
       syForgetSure: "Tap again to turn off sync on every device and delete the family copy. Stars on each device stay.",
       syForgetLater: "The family copy could not be deleted just now. Sync stays on. Try again in a moment.",
@@ -313,9 +313,9 @@
       syIs: "An. Euer Familien-Code:", syScan: "Scanne das auf deinem anderen Gerät oder tippe den Code dort unter Familien-Sync, Mit Code beitreten ein.",
       syNow: "Jetzt abgleichen", syNothing: "Nichts Neues von deinen anderen Geräten.",
       pairNote: "{a} und {b} sind vielleicht dasselbe Kind. Füge sie zusammen, dann sind alle Sterne an einem Ort.", pairJoin: "Zusammenfügen als {name}", pairApart: "Das sind zwei Kinder",
-      pairSure: "Tippe noch einmal zum Zusammenfügen. Ihre Sterne zählen zusammen und nichts geht verloren. Du kannst es 7 Tage lang rückgängig machen.",
-      pairTitle: "Dasselbe Kind?", pairText: "{a} und {b} sehen aus wie dasselbe Kind. Zusammenfügen? Die Sterne zählen zusammen und nichts geht verloren. Du kannst es 7 Tage lang rückgängig machen.",
-      pairYes: "Zusammenfügen", pairNo: "Nein, zwei Kinder", pairUndo: "Rückgängig", pairDone: "{a} und {b} zusammengefügt.", syStop: "Ausschalten", syForget: "Überall ausschalten",
+      pairSure: "Tippe noch einmal zum Zusammenfügen. Die Sterne werden zusammengezählt und nichts geht verloren. Du kannst es rückgängig machen, solange das Kind nichts Neues gespeichert hat.",
+      pairTitle: "Dasselbe Kind?", pairText: "{a} und {b} sehen aus wie dasselbe Kind. Zusammenfügen? Die Sterne werden zusammengezählt und nichts geht verloren. Du kannst es rückgängig machen, solange das Kind nichts Neues gespeichert hat.",
+      pairYes: "Zusammenfügen", pairNo: "Nein, zwei Kinder", pairUndo: "Zusammenfügen rückgängig machen", pairDone: "{a} und {b} zusammengefügt.", syStop: "Ausschalten", syForget: "Überall ausschalten",
       syForgetSure: "Tippe noch einmal, um den Sync auf allen Geräten auszuschalten und die Familien-Kopie zu löschen. Die Sterne auf jedem Gerät bleiben.",
       syForgetLater: "Die Familien-Kopie konnte gerade nicht gelöscht werden. Der Sync bleibt an. Versuche es gleich noch einmal.",
       syWhen: "Zuletzt abgeglichen um {time}.", syBusy: "Wird abgeglichen …", syOffline: "Wartet auf Internet. Die Sterne sind auf diesem Gerät sicher.",
@@ -466,18 +466,19 @@
     tell.push(shown);
 
     // The Kids part of Settings: when two children may be one (Family sync on), "Join them as <name>" with two taps, and after
-    // a join "Undo join" for 7 days. Children already known to be one are joined by the page itself (tidy).
+    // a join "Undo join" (until the joined child saves something new). Children already known to be one are joined by the page itself (tidy).
     var offerToken = 0;
     function joinOffer() {
       var kb = document.getElementById("kid-settings"), old = document.getElementById("kid-join"), mine = ++offerToken;
       if (old) old.remove();
       if (!kb) return;
       Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).reconcile({ sync: !!st }); }).then(function (r) {
-        if (mine !== offerToken || (!r.ask && !r.undo) || document.getElementById("kid-join")) return;
+        var pair = r.ask || r.maybe;
+        if (mine !== offerToken || (!pair && !r.undo) || document.getElementById("kid-join")) return;
         var wrap = el("div"), list = Loopy.kids.list(), name = function (id) { var k = list.filter(function (x) { return x.id === id; })[0]; return k ? Loopy.kids.label(k) : ""; };
         wrap.id = "kid-join";
-        if (r.ask) {
-          var from = r.ask[0], to = r.ask[1], note = el("p", "kid-note", t("pairNote", { a: name(from), b: name(to) })), foot = el("div", "kid-foot"), sure = false;
+        if (pair) {
+          var from = pair[0], to = pair[1], note = el("p", "kid-note", t("pairNote", { a: name(from), b: name(to) })), foot = el("div", "kid-foot"), sure = false;
           var b = btn(t("pairJoin", { name: name(to) })), apart = btn(t("pairApart"), "kid-btn quiet");
           note.setAttribute("aria-live", "polite");
           b.addEventListener("click", function () {

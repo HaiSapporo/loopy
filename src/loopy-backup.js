@@ -97,7 +97,7 @@
   // s: { child id: "name|picture|age" last seen, to count a version when it changes }, same: { id: the smaller id it is one with },
   // apart: [[id, id]] pairs a grown-up said are two children, gone: ids of children removed here (a code does not bring them back),
   // undo: the last join, kept 7 days so it can be undone }.
-  var META = "loopy.kidmeta", UID = /^[0-9a-z]{10}$/, DAY = 86400000, UNDO_DAYS = 7, UNDO_MAX = 400000;
+  var META = "loopy.kidmeta", UID = /^[0-9a-z]{10}$/, DAY = 86400000, UNDO_DAYS = 7, UNDO_MAX = 60000;
   var newUid = function () {
     var out = "";
     try { var a = crypto.getRandomValues(new Uint8Array(10)); for (var i = 0; i < 10; i++) out += (a[i] % 36).toString(36); } catch (e) { out = (Math.random().toString(36) + "0000000000").slice(2, 12); }
@@ -127,17 +127,24 @@
     try { raw = JSON.parse(localStorage.getItem(META)); } catch (e) {}
     if (!raw || typeof raw !== "object") raw = {};
     Loopy.kids.list().forEach(function (k) { ids[k.id] = 1; });
-    var lost = [];
-    Object.keys(raw.u && typeof raw.u === "object" ? raw.u : {}).forEach(function (id) {
+    var lost = [], known = Object.keys(raw.u && typeof raw.u === "object" ? raw.u : {});
+    // The list of children was reset (none of the ids is here any more): nothing was removed on purpose.
+    var reset = known.length > 0 && !known.some(function (id) { return ids[id]; });
+    known.forEach(function (id) {
       if (!UID.test(raw.u[id])) return;
       if (ids[id]) {
         m.u[id] = raw.u[id];
         var r = raw.r && Number(raw.r[id]);
         if (r >= 0 && r <= 1000000) m.r[id] = Math.floor(r);
         if (raw.s && typeof raw.s[id] === "string" && raw.s[id].length < 200) m.s[id] = raw.s[id];
-      } else lost.push(raw.u[id]);   // a child removed on this device
+      } else if (!reset) lost.push(raw.u[id]);   // a child removed on this device
     });
     m.same = cleanSame(raw.same);
+    // Only links that a child here depends on are kept (two passes follow a link of a link).
+    var mine = {}, keep = {};
+    Object.keys(m.u).forEach(function (id) { mine[m.u[id]] = 1; });
+    for (var pass = 0; pass < 2; pass++) Object.keys(m.same).forEach(function (hi) { if (mine[hi] || mine[m.same[hi]] || keep[m.same[hi]]) keep[hi] = 1; });
+    Object.keys(m.same).forEach(function (hi) { if (!keep[hi]) delete m.same[hi]; });
     m.apart = (Array.isArray(raw.apart) ? raw.apart : []).map(cleanPair).filter(Boolean).slice(-20);
     m.gone = (Array.isArray(raw.gone) ? raw.gone : []).filter(function (u) { return UID.test(u); }).concat(lost);
     m.gone = cap(m.gone.filter(function (u, i, a) { return a.indexOf(u) === i; }), 30);
@@ -147,6 +154,7 @@
     m.gone = m.gone.filter(function (g) { return !Object.keys(m.u).some(function (id) { return canon(m, m.u[id]) === canon(m, g); }); });
     return m;
   }
+  function sortedSame(o) { var out = {}; Object.keys(o).sort().forEach(function (k) { out[k] = o[k]; }); return out; }
   function canon(m, u) { for (var i = 0; i < 10 && m.same[u]; i++) u = m.same[u]; return u; }
   // Only written when it changed, so reading a code to send never starts another save.
   function saveMeta(m) {
@@ -212,7 +220,7 @@
         g: gOf(id)
       };
     });
-    return { v: 2, p: p, same: bare ? undefined : m.same, theme: choice("theme", get("theme")), font: choice("font", get("font")), sound: choice("sound", get("sound")), lang: choice("lang", get("lang")) };
+    return { v: 2, p: p, same: bare || light >= 2 ? undefined : sortedSame(m.same), theme: choice("theme", get("theme")), font: choice("font", get("font")), sound: choice("sound", get("sound")), lang: choice("lang", get("lang")) };
   }
 
   // Adds a checked child from a code to what this device has. Everything is cleaned again before it is saved.
@@ -285,20 +293,27 @@
   function load(d, quiet) {
     var kids = kidsOf(d);
     if (!kids) return false;
-    var m = look(meta()), here = Loopy.kids.list(), now = Loopy.kids.current().id, empty = blank(), last = null, unnamed = here.filter(function (k) { return !k.name; });
-    var got = cleanSame(d.same);
+    var m = look(meta()), now = Loopy.kids.current().id, empty = blank(), last = null, used = {};
+    var got = cleanSame(d.same), inCode = {};
     Object.keys(got).forEach(function (hi) { link(m, hi, got[hi]); });
+    kids.forEach(function (c) { if (UID.test(c.u)) inCode[canon(m, c.u)] = 1; });
     kids.forEach(function (c) {
+      var here = Loopy.kids.list(), unnamed = here.filter(function (k) { return !k.name; });
       var name = Loopy.kids.cleanName(c.n), cu = UID.test(c.u) ? canon(m, c.u) : "", rev = c.r >= 0 && c.r <= 1000000 ? Math.floor(c.r) : 0;
-      var same = function (k) { return name && k.name.toLowerCase() === name.toLowerCase(); };
+      // A child here that another child in the code is (by its id) is not for this one.
+      var free = function (k) { return !used[k.id] && !(m.u[k.id] && inCode[canon(m, m.u[k.id])] && canon(m, m.u[k.id]) !== cu); };
+      var same = function (k) { return name && free(k) && k.name.toLowerCase() === name.toLowerCase(); };
       var byId = cu ? here.filter(function (k) { return m.u[k.id] && canon(m, m.u[k.id]) === cu; })[0] : null;
       var id = byId ? byId.id : null, fresh = false;
-      if (!id) id = !name ? (cu && kids.length > 1 ? null : now) : (here.filter(same)[0] || {}).id || null;
+      // With an id, "the child playing" is only safe when this device has one child; without (an old code) it is as it always was.
+      if (!id) id = !name ? (cu && (kids.length > 1 || here.length > 1) ? null : now) : (here.filter(same)[0] || {}).id || null;
       if (!id && empty) { id = empty.id; Loopy.kids.edit(id, name, c.pic); empty = null; }
-      if (!id && quiet && kids.length === 1 && unnamed.length === 1 && name) { id = unnamed[0].id; Loopy.kids.edit(id, name, c.pic); }
-      if (!id && cu && m.gone.indexOf(cu) >= 0) return;
+      if (!id && quiet && kids.length === 1 && unnamed.length === 1 && name && free(unnamed[0])) { id = unnamed[0].id; Loopy.kids.edit(id, name, c.pic); }
+      // A child removed here does not come back from Family sync (a stars code typed in by hand still brings it).
+      if (!id && quiet && cu && m.gone.indexOf(cu) >= 0) return;
       if (!id) { id = Loopy.kids.create(name, c.pic); fresh = true; }
       if (!id) return;
+      used[id] = 1;
       if (cu) {
         if (fresh) { m.u[id] = cu; m.r[id] = rev; }
         else {
@@ -381,18 +396,21 @@
     // { join: [from, to] when two children are already known to be one, ask: [a, b] when they may be (not known),
     // undo: { t, a, b } for the last join kept for 7 days }. opts.sync: Family sync is on here (only then is anyone asked).
     reconcile: function (opts) {
-      var m = look(meta()), list = Loopy.kids.list(), out = { join: null, ask: null, undo: null };
+      var m = look(meta()), list = Loopy.kids.list(), out = { join: null, ask: null, maybe: null, undo: null };
       saveMeta(m);
       var top = function (a, b) { return a.name && !b.name ? [b.id, a.id] : b.name && !a.name ? [a.id, b.id] : a.id < b.id ? [b.id, a.id] : [a.id, b.id]; };
       for (var i = 0; i < list.length && !out.join; i++) for (var j = i + 1; j < list.length && !out.join; j++) {
         var a = list[i], b = list[j], ua = canon(m, m.u[a.id]), ub = canon(m, m.u[b.id]);
         if (ua === ub) out.join = top(a, b);
         else if (opts && opts.sync && !out.ask && !m.apart.some(function (p) { return p[0] === (ua < ub ? ua : ub) && p[1] === (ua < ub ? ub : ua); })) {
-          var oneEach = list.length === 2 && !a.name !== !b.name;
-          if (oneEach || (a.name && b.name && a.pic === b.pic && Loopy.kids.ageOf(a.id) === Loopy.kids.ageOf(b.id) && near(a.name, b.name))) out.ask = top(a, b);
+          // Asked in a box only with evidence: the same picture, the same age and a name one letter off. One child with a name and one
+          // without (the way Family sync used to split one child) is only offered quietly in Settings, Kids.
+          if (a.name && b.name && a.pic === b.pic && Loopy.kids.ageOf(a.id) === Loopy.kids.ageOf(b.id) && near(a.name, b.name)) out.ask = top(a, b);
+          else if (list.length === 2 && !a.name !== !b.name) out.maybe = out.maybe || top(a, b);
         }
       }
-      if (m.undo) out.undo = { t: m.undo.t, a: String(m.undo.a.n || ""), b: String(m.undo.b.n || "") };
+      // Undo is offered while nothing was saved for the joined child since (so no star is counted twice).
+      if (m.undo && fingerprint(m.undo.ti) === m.undo.h) out.undo = { t: m.undo.t, a: String(m.undo.a.l || m.undo.a.n || ""), b: String(m.undo.b.l || m.undo.b.n || "") };
       return Promise.resolve(out);
     },
     // Two children are not one child: reconcile does not ask about them again.
@@ -416,26 +434,30 @@
         try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(pre) === 0) o[k.slice(pre.length)] = localStorage.getItem(k); } } catch (e) {}
         return o;
       };
-      var undo = { t: Date.now(), fu: m.u[from], tu: m.u[to], ti: to, a: { n: f.name, pic: f.pic, raw: raw(from) }, b: { n: t.name, pic: t.pic, raw: raw(to) } };
+      var undo = { t: Date.now(), fu: m.u[from], tu: m.u[to], ti: to, a: { n: f.name, pic: f.pic, l: Loopy.kids.label(f), raw: raw(from) }, b: { n: t.name, pic: t.pic, l: Loopy.kids.label(t), raw: raw(to) } };
       if (JSON.stringify(undo).length > UNDO_MAX) undo = null;
       merge(snapshot(from).p[0], to);
       m = meta();
+      var hi = canon(m, m.u[from]) > canon(m, m.u[to]) ? canon(m, m.u[from]) : canon(m, m.u[to]);
       link(m, m.u[from], m.u[to]);
       m.u[to] = canon(m, m.u[to]);
+      m.r[to] = (m.r[to] || 0) + 1;   // the joined child's name and picture are the latest everywhere
       var cu = m.u[to];
       m.apart = m.apart.filter(function (p) { return p[0] !== cu && p[1] !== cu; });
       m.undo = undo;
       var now = find(to);
       if (now) m.s[to] = sig(now);
-      if (m.undo) m.undo.h = fingerprint(to);
+      if (m.undo) { m.undo.h = fingerprint(to); m.undo.lk = hi; }
       saveMeta(m);
       if (Loopy.keep) Loopy.keep.soon();
       return Promise.resolve(true);
     },
-    // A promise of true when the last join was undone: both children look as they did before it, and loopy will not join them again by itself.
+    // A promise of true when the last join was undone: both children look as they did before it, with new ids so the other
+    // devices' copy of the joined child is not mistaken for either. Only while nothing was saved for the joined child since
+    // (then no star is counted twice). Other devices that already joined stay joined.
     undo: function () {
       var m = look(meta()), u = m.undo, find = function (id) { return Loopy.kids.list().filter(function (k) { return k.id === id; })[0]; };
-      if (!u || !find(u.ti) || canon(m, m.u[u.ti]) !== canon(m, u.tu)) return Promise.resolve(false);
+      if (!u || !find(u.ti) || canon(m, m.u[u.ti]) !== canon(m, u.tu) || fingerprint(u.ti) !== u.h) return Promise.resolve(false);
       var okRaw = function (o) { return o && typeof o === "object" && Object.keys(o).every(function (k) { return k.length < 120 && typeof o[k] === "string" && o[k].length < 300000; }); };
       if (!okRaw(u.a.raw) || !okRaw(u.b.raw)) return Promise.resolve(false);
       var back = Loopy.kids.create(String(u.a.n || ""), u.a.pic);
@@ -449,14 +471,12 @@
           Object.keys(o).forEach(function (k) { localStorage.setItem(pre + k, o[k]); });
         } catch (e) {}
       };
-      // The child that took the other in is put back as it was only if nothing was saved for them since the join; if it was,
-      // they keep what they have now (the stars added up stay), and only the other child comes back.
-      var same = fingerprint(u.ti) === u.h;
-      if (same) { put2(u.ti, u.b.raw); Loopy.kids.edit(u.ti, u.b.n, u.b.pic); }
+      put2(u.ti, u.b.raw);
       put2(back, u.a.raw);
-      delete m.same[u.fu]; delete m.same[u.tu];
-      m.u[u.ti] = u.tu; m.u[back] = u.fu;
-      m.apart = cap(m.apart.concat([[u.fu, u.tu].sort()]), 20);
+      Loopy.kids.edit(u.ti, u.b.n, u.b.pic);
+      if (UID.test(u.lk)) delete m.same[u.lk];
+      m.u[u.ti] = newUid(); m.u[back] = newUid();
+      m.apart = cap(m.apart.concat([[m.u[u.ti], m.u[back]].sort()]), 20);   // not asked about again
       m.undo = null;
       Loopy.kids.list().forEach(function (k) { m.s[k.id] = sig(k); });
       saveMeta(m);

@@ -104,7 +104,7 @@ If loopy finds two children that are one child, it joins them by itself. The sta
 
 In ⚙ **Settings**, **Kids** you can also tap **Join them as Dio**. Tap twice: the second tap asks you to be sure.
 
-After a join, **Undo join** stays in **Settings**, **Kids** for 7 days. It brings the second child back with their own stars. If a star was earned on the joined child since, that child keeps what it has, and only the second child comes back. Other devices that already joined stay joined.
+After a join, **Undo join** shows in **Settings**, **Kids**. It brings the second child back with their own stars, as they were before. It works until the joined child has saved something new, such as a star, so no star is counted twice. Other devices that already joined stay joined.
 
 ## Messages you may see
 
