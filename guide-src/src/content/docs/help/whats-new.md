@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 10 December 2026
+
+- **Report a problem now goes by email, with no GitHub account.** Tap the 🚩 flag in a game, pick what is wrong, add a note and a picture, and tap **Next**. Then a grown-up signs in with Google or types an email, and taps **Send**. The report goes to loopy's owner, who answers by hand. The child's name is never in it. Security problems go by plain email to `info@loopykids.de` too. See [Report a problem](/loopy/guide/help/report-a-problem/) and the [privacy note](/loopy/privacy/).
+
 ## 9 December 2026
 
 - **Family sync adds stars up.** A child who plays on two devices at the same time, or on one that is offline, now keeps every star on both. Before, only the bigger number stayed.
@@ -19,7 +23,6 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 7 December 2026
 
-- **Report a problem now goes by email, with no GitHub account.** Tap the 🚩 flag in a game, pick what is wrong, add a note and a picture, and tap **Next**. Then a grown-up signs in with Google or types an email, and taps **Send**. The report goes to loopy's owner, who answers by hand. The child's name is never in it. Security problems go by plain email to info@loopykids.de too. See [Report a problem](/loopy/guide/help/report-a-problem/) and the [privacy note](/loopy/privacy/).
 - **A grown-up can sign in with Google on the very first visit.** It is a new, optional step in the welcome, after the family code. Tap **Later** to skip it. Settings are simpler too: when the family code is kept with your account, Family sync says a new device only needs to sign in, and the code waits behind **Show the family code**.
 - **Change a child's age from Who is playing?** Each child has a ✎ next to their name. Tap it to change the name, picture or age, without going into ⚙ Settings. The top age now reads **16+**, for everyone 16 and older.
 - **On loopykids.de, a card may now ask a grown-up to sign in.** It comes after about 5 questions, and again after every 5 more. Tap **Not now, keep playing** and your child plays on. loopy is still free, with no sign-up to play, and the stars stay on the device. Signing in is optional and only for grown-ups. The old address never asks.

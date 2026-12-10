@@ -7,7 +7,7 @@
 // then one POST. Nothing goes to that server before Send is tapped: opening the box reads only loopy's own files.
 // A signed-in grown-up sends as that account; otherwise a typed email, or "Sign in with Google": the tab goes to Google and
 // comes back to the same game with #signin=back (loopy-sync.js), and the box opens again at step 2 from "loopy.report" in
-// sessionStorage (kept 10 minutes, deleted when read). With no sync server, or when its part does not load, there is no Send:
+// sessionStorage (used only within 10 minutes; deleted when read, when the box opens or closes, or when the tab closes). With no sync server, or when its part does not load, there is no Send:
 // Copy text and a link that opens the mail app. A child's name never leaves the device: each name from Loopy.kids.list() is
 // "…" in the text, the note and the picture. The picture is made in the browser when the flag is tapped (the page is copied
 // into an SVG and drawn on a canvas, 1000 px on the long side at most). Some browsers cannot make it; then the box says to
@@ -40,14 +40,14 @@
       reportPick: "Was ist falsch?", rpChoose: "Bitte wählen…", rpQuestion: "Die Aufgabe ist falsch", rpAnswer: "Die Lösung scheint falsch",
       rpLooks: "Etwas sieht falsch aus", rpBroken: "Etwas funktioniert nicht", rpLevel: "Zu schwer oder zu leicht", rpIdea: "Idee, Frage oder Dank",
       rpNote: "Noch etwas? (freiwillig)", rpH: "Erzähl uns etwas mehr", rpHquestion: "Was ist falsch daran?",
-      rpHanswer: "Zum Beispiel: 7 + 5 ist 12", rpHlooks: "Z. B. Wort abgeschnitten", rpHbroken: "Ton, Vorlesen, Sterne…",
+      rpHanswer: "Z. B. 7 + 5 sollte 12 sein", rpHlooks: "Z. B. Wort abgeschnitten", rpHbroken: "Ton, Vorlesen, Sterne…",
       rpHlevel: "Z. B. Stufe 3 zu leicht", rpHidea: "Deine Idee, Frage, Dank",
       rpPicture: "Bild vom Bildschirm", rpMaking: "Bild wird gemacht…", rpSendPic: "Bild mitsenden", rpSave: "Bild speichern",
       rpNoPic: "Auf diesem Gerät gibt es kein Bild. Mach stattdessen ein Bildschirmfoto mit den Tasten deines Geräts.", rpBig: "Das Bild ist zu groß zum Senden und bleibt weg.",
       rpPickFirst: "Wähl zuerst etwas aus.", rpCancel: "Schließen", rpBack: "Zurück", rpCopy: "Text kopieren", rpCopied: "Kopiert",
       rpWho: "Das geht per E-Mail an den Besitzer von loopy: Notiz, Angaben zur Seite und das Bild, wenn es an ist. Schreib bitte keinen Kindernamen.",
       rpNoSend: "loopy kann das von hier nicht senden. Kopiere den Text und schick ihn per E-Mail an den Besitzer von loopy. Schreib bitte keinen Kindernamen.",
-      rpAs: "Senden als {mail}", rpMail: "Deine E-Mail zum Antworten", rpSend: "Senden", rpSending: "Wird gesendet …",
+      rpAs: "Senden als {mail}", rpMail: "Deine E-Mail zum Antworten", rpSend: "Senden", rpSending: "Wird gesendet…",
       rpSent: "Gesendet. Danke!", rpFail: "Nicht gesendet. Bitte versuche es noch einmal.", rpMany: "loopy hat heute viele Meldungen. Versuche es morgen noch einmal.",
       rpOut: "Du wurdest abgemeldet. Gib deine E-Mail ein oder melde dich neu an.", rpEmail: "Oder per E-Mail:"
     }
@@ -68,15 +68,18 @@
     }).catch(function () { return null; });
   }
 
-  // A child's name never leaves the device: a function that turns each name of Loopy.kids.list() (and each word of it, as a whole word) into "…".
+  // A child's name never leaves the device: a function that turns each name of Loopy.kids.list() (and each word of it, and each part of a name with a
+  // hyphen, as a whole word, with an s after it: "Mias") into "…".
   function hider() {
     var names = [];
     Loopy.kids.list().forEach(function (k) {
-      String(k.name || "").split(/\s+/).forEach(function (w) { if (w.length > 1 && names.indexOf(w) < 0) names.push(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); });
+      String(k.name || "").split(/\s+/).forEach(function (w) {
+        [w].concat(w.split("-")).forEach(function (p) { if (p.length > 1 && names.indexOf(p) < 0) names.push(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); });
+      });
     });
     if (!names.length) return function (s) { return String(s); };
     names.sort(function (a, b) { return b.length - a.length; });
-    var re = new RegExp("(^|[^\\p{L}\\p{N}])(?:" + names.join("|") + ")(?![\\p{L}\\p{N}])", "giu");
+    var re = new RegExp("(^|[^\\p{L}\\p{N}])(?:" + names.join("|") + ")s?(?![\\p{L}\\p{N}])", "giu");
     return function (s) { return String(s).replace(re, "$1…"); };
   }
   // The folder of this page, like "math/plus-minus", or "" when it is not a game's page.
@@ -107,7 +110,8 @@
     return state.hide(lines.join("\n")).slice(0, 3000);
   }
 
-  // The report on its way to Google: kept in sessionStorage for 10 minutes, for this game only, and deleted when read.
+  // The report on its way to Google: kept in sessionStorage, used only within 10 minutes and for this game only, and deleted when read
+  // (also when the box opens or closes, and when a sign-in ends in an error word, in loopy-sync.js; the browser drops it with the tab).
   function drop() { try { sessionStorage.removeItem(DRAFT); } catch (e) {} }
   function put(o) { try { sessionStorage.setItem(DRAFT, JSON.stringify(o)); return true; } catch (e) { return false; } }
   function take() {
@@ -175,8 +179,8 @@
     var walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT), texts = [], t;
     while ((t = walk.nextNode())) texts.push(t);
     texts.forEach(function (n) { n.nodeValue = hide(n.nodeValue); });
-    body.querySelectorAll("[aria-label], [title], [alt]").forEach(function (n) {
-      ["aria-label", "title", "alt"].forEach(function (a) { var v = n.getAttribute(a); if (v) n.setAttribute(a, hide(v)); });
+    body.querySelectorAll("[aria-label], [title], [alt], [data-stars-label]").forEach(function (n) {
+      ["aria-label", "title", "alt", "data-stars-label"].forEach(function (a) { var v = n.getAttribute(a); if (v) n.setAttribute(a, hide(v)); });
     });
     return { body: body, w: innerWidth, h: innerHeight, x: scrollX, y: scrollY, max: LONG,
       attrs: ["data-theme", "data-font", "lang"].map(function (a) { return [a, root.getAttribute(a)]; }), cls: root.className };
@@ -259,7 +263,8 @@
     getVersion();
     // Send needs the sync server's part (the account, Google). It loads now; the box does not wait for it.
     var ready = Loopy.syncHost && !Loopy.sync ? Loopy.load("sync").then(null, function () {}) : Promise.resolve();
-    var canSend = function () { return !!(Loopy.syncHost && Loopy.sync && Loopy.sync.account); };
+    var off = false;   // the server said it is switched off (503): from then on this box is the "cannot send" one
+    var canSend = function () { return !off && !!(Loopy.syncHost && Loopy.sync && Loopy.sync.account); };
     var button = function (key, cls) { var b = el("button", cls, Loopy.t(key)); b.type = "button"; return b; };
 
     var dlg = el("dialog", "kid-dialog report-dialog");
@@ -316,6 +321,8 @@
     if (!d || d.pic) b1.append(pics);
     var foot1 = el("div", "kid-foot"), close1 = button("rpCancel", "kid-btn quiet"), next = button("next", "kid-btn");
     close1.addEventListener("click", function () { dlg.close(); });
+    next.disabled = true;   // until the sync part is ready (Send needs it), so a tap is never silent
+    ready.then(function () { next.disabled = false; });
     next.addEventListener("click", function () { toTwo(); });
     foot1.append(close1, next);
     b1.append(foot1);
@@ -357,7 +364,7 @@
       return "mailto:" + MAIL + "?subject=" + encodeURIComponent("[loopy problem] " + (folder() || "home") + ": " + kind[1]) + "&body=" + encodeURIComponent(textNow().slice(0, 1800));
     }
     // One line under the buttons; mail: also the link that opens the mail app.
-    function say(key, mail, ok) {
+    function say(key, mail) {
       result.textContent = key ? Loopy.t(key) : "";
       mailRow.hidden = !mail;
       if (mail) mailLink.href = mailHref();
@@ -412,17 +419,18 @@
       var body = { k: kind[0], g: folder(), t: textNow(), l: Loopy.lang === "de" ? "de" : "en" };
       if (acc) body.s = acc.s; else body.m = typed;
       if (shotUrl && sendPic && !big) body.p = shotUrl.slice(shotUrl.indexOf(",") + 1);
-      sending = true; go.disabled = true; say("rpSending");
+      sending = true; go.disabled = back.disabled = true; say("rpSending");
       post(body, false).then(function (r) {
-        sending = false; go.disabled = false;
+        sending = false; go.disabled = back.disabled = false;
         var why = r.j && r.j.why;
         if (r.n === 200 && r.j && r.j.ok === true) {
-          a2.hidden = slotB.hidden = foot2.hidden = true; done.hidden = false; two.classList.add("sent");
-          say("rpSent", false, true);
+          a2.hidden = slotB.hidden = foot2.hidden = true; done.hidden = false;
+          say("rpSent");
           close2.focus();
         } else if (r.n === 401 && acc) { Loopy.sync.forget(acc.s); draw2(); say("rpOut"); }
         else if (r.n === 400 && why === "email") say("stBad");
         else if (r.n === 429 && (why === "day" || why === "you")) say("rpMany", true);
+        else if (r.n === 503 && why === "off") { off = true; draw2(); say("", true); back.focus(); }
         else say("rpFail", true);
       });
     }
@@ -436,7 +444,7 @@
     });
     document.body.appendChild(dlg);
     dlg.showModal();
-    if (d) { sel.value = d.k; pick(); input.value = d.note; toTwo(); } else sel.focus();
+    if (d) { sel.value = d.k; pick(); input.value = d.note; toTwo(); ready.then(function () { agree.checked = true; }); } else sel.focus();   // the grown-up ticked before leaving (the draft is saved only then)
   }
 
   // Back from Google (loopy-sync.js calls this): open the box again at step 2 with the report that was kept. false when there is none.

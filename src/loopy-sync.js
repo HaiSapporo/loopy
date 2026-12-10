@@ -770,6 +770,7 @@
     if (word === "done") { if (readSignin()) finish(true); else announce("acElse"); return; }
     // A word that is not "done" says what to show and leaves a live sign-in alone: it ends by itself (the server
     // answers 404 once its row is gone, or after 10 minutes), so a stale or made-up link cannot cancel a real one.
+    try { sessionStorage.removeItem("loopy.report"); } catch (e) {}   // the way to Google ended in an error: a report kept for it goes too
     announce({ no: "acNo", mail: "acMail", taken: "acTaken", off: "acOff", wait: "stWait", from: "acFrom", err: "syError" }[word]);
   }
   document.addEventListener("visibilitychange", function () { if (document.visibilityState !== "hidden" && readSignin()) finish(false); });

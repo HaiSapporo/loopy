@@ -10,7 +10,7 @@ If you find a security problem in loopy, please report it privately. **Do not po
 
 ## Report it by email
 
-1. Write an email to **info@loopykids.de**. You do not need a GitHub account, and you do not need to sign in anywhere.
+1. Write an email to **`info@loopykids.de`**. You do not need a GitHub account, and you do not need to sign in anywhere.
 2. Say what the problem is.
 3. Say where it is: which page or file.
 4. Write how to see it happen, step by step.

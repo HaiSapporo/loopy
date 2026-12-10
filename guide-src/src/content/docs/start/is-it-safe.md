@@ -41,7 +41,7 @@ The small flag at the top of a game is for a wrong question or answer, something
 
 1. Tap the flag, pick what is wrong and add a note. loopy makes a picture of the screen on your device. You can leave it out.
 2. A grown-up ticks the box for the privacy note. Then they sign in with Google or type an email, so loopy's owner can answer.
-3. Tap **Send**. The report goes through loopy's own server, by email, to info@loopykids.de. A mail service called Resend delivers it.
+3. Tap **Send**. The report goes through loopy's own server, by email, to `info@loopykids.de`. A mail service called Resend delivers it.
 4. Nothing goes anywhere until a grown-up taps **Send**.
 
 The child's name is never in it: loopy takes it out of the text and the picture on your device. loopy's server keeps only counts for one day, to stop too many reports. It keeps no copy of the note or the picture. The mail stays in the owner's mailbox until it is answered, and for 12 months at most. See [Report a problem](/loopy/guide/help/report-a-problem/) and the [privacy note](/loopy/privacy/).

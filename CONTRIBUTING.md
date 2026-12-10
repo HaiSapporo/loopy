@@ -12,7 +12,7 @@ You do not need a GitHub account to send feedback. A grown-up should send it.
 | Suggest a new game or feature, or ask how something works | Pick **Idea, question or thanks** in the same box, or write to [info@loopykids.de](mailto:info@loopykids.de). Check the [FAQ](FAQ.md) first. |
 | Report a security problem | Write a plain email to [info@loopykids.de](mailto:info@loopykids.de). See [SECURITY.md](SECURITY.md). |
 
-Never share a child's name, photo, school or other personal details. The box takes the child's name out of the text and the picture, but your own note is yours to keep clean.
+Never share a child's name, photo or school. The box takes the child's name out of the text and the picture. It takes the name out of your note too. Please add no other personal details.
 
 ## How feedback is handled
 

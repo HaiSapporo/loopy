@@ -41,7 +41,7 @@ Die kleine Flagge oben im Spiel ist für eine falsche Aufgabe oder Lösung, wenn
 
 1. Tippe auf die Flagge, wähle, was falsch ist, und schreib eine Notiz. loopy macht auf deinem Gerät ein Bild vom Bildschirm. Du kannst es weglassen.
 2. Ein Erwachsener kreuzt das Kästchen für die Datenschutzerklärung an. Dann meldet er sich mit Google an oder tippt eine E-Mail, damit der Besitzer von loopy antworten kann.
-3. Tippe auf **Senden**. Die Meldung geht über loopys eigenen Server per E-Mail an info@loopykids.de. Ein Mail-Dienst namens Resend stellt sie zu.
+3. Tippe auf **Senden**. Die Meldung geht über loopys eigenen Server per E-Mail an `info@loopykids.de`. Ein Mail-Dienst namens Resend stellt sie zu.
 4. Nichts geht irgendwohin, bis ein Erwachsener auf **Senden** tippt.
 
 Der Name des Kindes steht nie darin: loopy entfernt ihn auf deinem Gerät aus dem Text und aus dem Bild. loopys Server behält nur Zahlen, einen Tag lang, damit es nicht zu viele Meldungen gibt. Er behält keine Kopie der Notiz oder des Bildes. Die E-Mail bleibt im Postfach des Besitzers, bis sie beantwortet ist, höchstens 12 Monate. Siehe [Problem melden](/loopy/guide/de/help/report-a-problem/) und die [Datenschutzerklärung](/loopy/privacy/).
