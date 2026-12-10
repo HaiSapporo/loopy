@@ -93,6 +93,9 @@ for (const page of PAGES) {
     for (const lang of theme === "black" ? ["en", "de"] : ["en"]) {
       const p = await open(page, theme, lang);
       const where = `${page || "home"} [${theme}, ${lang}]`;
+      // The phone's bar above the page (theme-color) is the theme's own background, not Black's on a light theme.
+      const bar = await p.evaluate(() => { const m = document.querySelector('meta[name="theme-color"]'); return [m ? m.content : "", getComputedStyle(document.documentElement).getPropertyValue("--bg").trim()]; });
+      if (bar[0].toLowerCase() !== bar[1].toLowerCase().replace(/^#000$/, "#000000")) fail(where, `theme-color is ${bar[0] || "missing"}, the theme's background is ${bar[1]}`);
       await axe(p, where);
       if (await p.$("#settings-toggle")) { await p.click("#settings-toggle"); await axe(p, where + " Settings open"); }
       // The "Add a child" window, from Kids in the home page's Settings.

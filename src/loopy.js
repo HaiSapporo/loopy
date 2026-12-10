@@ -763,7 +763,13 @@ document.documentElement.classList.add("loopy-building");
   // Clean (2026-11) became Meadow, the other calm light look: a saved "clean" moves over once.
   if (saved === "clean") { saved = "meadow"; try { localStorage.setItem(KEY, saved); } catch (e) {} }
   if (!THEMES.some(function (t) { return t.id === saved; })) saved = "black";
-  document.documentElement.setAttribute("data-theme", saved);
+  // The theme on <html>, and the phone's bar above the page (theme-color) in the theme's background.
+  function paint(id) {
+    document.documentElement.setAttribute("data-theme", id);
+    var meta = document.querySelector('meta[name="theme-color"]');
+    THEMES.forEach(function (t) { if (meta && t.id === id) meta.setAttribute("content", t.bg); });
+  }
+  paint(saved);
 
   function build() {
     var box = document.getElementById("theme-picker");
@@ -780,7 +786,7 @@ document.documentElement.classList.add("loopy-building");
       b.style.setProperty("--sw-bg", t.bg);
       b.style.setProperty("--sw-dot", t.dot);
       b.addEventListener("click", function () {
-        document.documentElement.setAttribute("data-theme", t.id);
+        paint(t.id);
         try { localStorage.setItem(KEY, t.id); } catch (e) {}
         sync();
       });
