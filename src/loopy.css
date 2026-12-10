@@ -582,7 +582,8 @@ a.home-link.loopy-back:focus-visible { outline: 3px solid var(--mark); outline-o
 .set-guide { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 16px; background: var(--chip); color: var(--ink); text-decoration: none; }
 .set-guide-ic { font-size: 1.5rem; line-height: 1; color: var(--c1); }
 .set-guide-ic svg { display: block; width: 1em; height: 1em; }
-.hint-hand { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.2em; }
+/* A Lucide icon in a line of text or a label (DESIGN.md "Icons"): text-sized, in the text's colour. */
+.lu { display: inline-block; flex: none; width: 1.15em; height: 1.15em; vertical-align: -.2em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .set-guide b { display: block; }
 .set-guide small { display: block; color: var(--muted); line-height: 1.25; }
 .set-guide-go { margin-left: auto; font-weight: 700; font-size: 1.3rem; }

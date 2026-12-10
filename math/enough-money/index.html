@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DsFyy6KmUUJioyLUa8Yte26/xbada+IFkvQguBVi5cc='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-eYAHp0cjupW8ixlzPwcjYkFMzXT8hBZWUYUVAxLh5eY='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UQzQgB23gkVNIhvDwU+cho4kNiJ9z0YMZA3eCTCGnu4='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-LxBqi/eylUzaCDuZIJkUZtdUXTbSWr6KCF8sQzqLcK0=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-eYAHp0cjupW8ixlzPwcjYkFMzXT8hBZWUYUVAxLh5eY='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -328,6 +328,21 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
 </div>
 
 <script>
+// Lucide icons (ISC, icons/LICENSE.txt) in place of the emoji in this page's labels. luText() swaps a
+// leading or trailing emoji it knows for its icon, in the label's own colour, and keeps the words.
+const LU = {
+  "💶": '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h0M18 12h0"/>',
+  "🛒": '<path d="m2 2 1.1 0a1 1 0 0 1 1 .8l2.7 14.3A1 1 0 0 0 7.8 18H18"/><path d="M4.6 5h16.4a1 1 0 0 1 1 1.2l-1 6.2A2 2 0 0 1 19 14H6.2"/><circle cx="18" cy="20" r="2"/><circle cx="8" cy="20" r="2"/>'
+};
+const luSvg = (k) => '<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">' + LU[k] + "</svg>";
+function luText(node, s) {
+  const w = String(s).split(" "), head = LU[w[0]] ? w.shift() : "", tail = !head && w.length > 1 && LU[w[w.length - 1]] ? w.pop() : "";
+  if (!head && !tail) { node.textContent = s; return; }
+  node.textContent = "";
+  if (head) node.insertAdjacentHTML("beforeend", luSvg(head));
+  node.append((head ? " " : "") + w.join(" ") + (tail ? " " : ""));
+  if (tail) node.insertAdjacentHTML("beforeend", luSvg(tail));
+}
 Loopy.addStrings({
   en: {
     emName: "Is It Enough?", emLevel: "Level",
@@ -519,7 +534,7 @@ Loopy.addStrings({
   }
   function draw() {
     const p = current, id = cur();
-    tagEl.textContent = t(p.type === "c" ? "emTagCount" : "emTagShop");
+    luText(tagEl, t(p.type === "c" ? "emTagCount" : "emTagShop"));
     shopEl.hidden = p.type !== "s"; hasEl.hidden = p.type !== "s";
     if (p.type === "s") { drawShop(p); hasEl.textContent = t("emHas", { name: p.name }); }
     drawMoney(moneyEl, p.type === "c" ? p.pieces : p.purse);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jJtVsv4EAS++errWdorfVsKCWw/gK2qp7SHqhMg54eE='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-ntAZBWOl7Rehcr58lovxULAgP7acNClddsy2eCDVToA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-GA/IjeAzZC4PlvvYTwf4ILn05like+tLkZP4TqkoZug='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vLtbqr4Nf2u0w31mBijxUOCCb8szn9KOUbp3z8pGBLc='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-ntAZBWOl7Rehcr58lovxULAgP7acNClddsy2eCDVToA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-GA/IjeAzZC4PlvvYTwf4ILn05like+tLkZP4TqkoZug='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -328,6 +328,24 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
 </div>
 
 <script>
+// Lucide icons (ISC, icons/LICENSE.txt) in place of the emoji in this page's labels. luText() swaps a
+// leading or trailing emoji it knows for its icon, in the label's own colour, and keeps the words.
+const LU = {
+  "📏": '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.4 2.4 0 0 1 0-3.4l2.6-2.6a2.4 2.4 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
+  "⚖️": '<circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.9 1.5L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.9-2.5L19.4 9.5A2 2 0 0 0 17.5 8Z"/>',
+  "🥤": '<path d="M8 2h8"/><path d="M9 2v2.8a4 4 0 0 1-.7 2.2l-.7 1A4 4 0 0 0 7 10.2V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.8a4 4 0 0 0-.7-2.2l-.7-1A4 4 0 0 1 15 4.8V2"/><path d="M7 15a6.5 6.5 0 0 1 5 0 6.5 6.5 0 0 0 5 0"/>',
+  "🌡️": '<path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0"/>',
+  "⏱️": '<line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/>'
+};
+const luSvg = (k) => '<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">' + LU[k] + "</svg>";
+function luText(node, s) {
+  const w = String(s).split(" "), head = LU[w[0]] ? w.shift() : "", tail = !head && w.length > 1 && LU[w[w.length - 1]] ? w.pop() : "";
+  if (!head && !tail) { node.textContent = s; return; }
+  node.textContent = "";
+  if (head) node.insertAdjacentHTML("beforeend", luSvg(head));
+  node.append((head ? " " : "") + w.join(" ") + (tail ? " " : ""));
+  if (tail) node.insertAdjacentHTML("beforeend", luSvg(tail));
+}
 Loopy.addStrings({
   en: {
     miName: "Measure It", miLevel: "Level",
@@ -700,7 +718,7 @@ Loopy.addStrings({
   function newRound() {
     current = Loopy.retry.fresh("measure-it", recent, makeProblem, rebuild, 12);
     typed = ""; answered = false;
-    tagEl.textContent = t(current.tag);
+    luText(tagEl, t(current.tag));
     drawPic();
     qEl.textContent = current.q;
     choicesEl.textContent = "";

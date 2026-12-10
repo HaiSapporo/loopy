@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CSJDcnMqSWwQdIn46rYRkqgWQwEi53wFAuv1Vxio7Bw='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-TsRdcKdaxeo5vPHObICGQDXi1Af7L2GI/zl6jL/Vt7E=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-oMgrrIUOMei2K/9c4uul+ajBCMTl13TIRIFoGE2xaM8='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1j7mjnJ+ESrolTKGWgIIzTEMkjOKzV33YYV4bL27JhU='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-TsRdcKdaxeo5vPHObICGQDXi1Af7L2GI/zl6jL/Vt7E=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-oMgrrIUOMei2K/9c4uul+ajBCMTl13TIRIFoGE2xaM8='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -323,6 +323,22 @@ body { min-height: 100vh; min-height: 100dvh; padding-block: var(--page-pad-top)
 </div>
 
 <script>
+// Lucide icons (ISC, icons/LICENSE.txt) in place of the emoji in this page's labels. luText() swaps a
+// leading or trailing emoji it knows for its icon, in the label's own colour, and keeps the words.
+const LU = {
+  "🔎": '<path d="m21 21-4.3-4.3"/><circle cx="11" cy="11" r="8"/>',
+  "🔀": '<path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h2a4 4 0 0 0 3.3-1.7l5.5-8.6a4 4 0 0 1 3.3-1.7H22"/><path d="M2 6h2a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6a4 4 0 0 1-3.3-1.8l-.4-.5"/>',
+  "⭐": '<path d="M11.5 2.3a.5.5 0 0 1 .9 0l2.3 4.7a2.1 2.1 0 0 0 1.6 1.2l5.2.8a.5.5 0 0 1 .3.9l-3.7 3.6a2.1 2.1 0 0 0-.6 1.9l.9 5.1a.5.5 0 0 1-.8.6l-4.6-2.4a2.1 2.1 0 0 0-2 0L6.4 21a.5.5 0 0 1-.8-.6l.9-5.1a2.1 2.1 0 0 0-.6-1.9L2.2 9.8a.5.5 0 0 1 .3-.9l5.2-.8a2.1 2.1 0 0 0 1.6-1.2z"/>'
+};
+const luSvg = (k) => '<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">' + LU[k] + "</svg>";
+function luText(node, s) {
+  const w = String(s).split(" "), head = LU[w[0]] ? w.shift() : "", tail = !head && w.length > 1 && LU[w[w.length - 1]] ? w.pop() : "";
+  if (!head && !tail) { node.textContent = s; return; }
+  node.textContent = "";
+  if (head) node.insertAdjacentHTML("beforeend", luSvg(head));
+  node.append((head ? " " : "") + w.join(" ") + (tail ? " " : ""));
+  if (tail) node.insertAdjacentHTML("beforeend", luSvg(tail));
+}
 Loopy.addStrings({
   en: {
     wordsNote: "The words follow loopy's language. Pick the other one here to practise it.",
@@ -631,7 +647,7 @@ function makeGrid(lang, lv, topic, avoid, must) {
     $("streak").textContent = streak;
     wordsBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.words === wordsLang)));
     levelBtns.forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.level === level)));
-    topicBtns.forEach(b => { b.textContent = (b.dataset.topic === "mix" ? "🔀 " : themePic(b.dataset.topic) + " ") + themeName(b.dataset.topic); b.setAttribute("aria-pressed", String(b.dataset.topic === topic)); });
+    topicBtns.forEach(b => { luText(b, (b.dataset.topic === "mix" ? "🔀 " : themePic(b.dataset.topic) + " ") + themeName(b.dataset.topic)); b.setAttribute("aria-pressed", String(b.dataset.topic === topic)); });
     topicEl.textContent = themePic(grid.theme) + " " + themeName(grid.theme);
     const found = grid.words.filter(w => w.done).length;
     foundEl.textContent = t("wtFound", { n: Loopy.num(found), m: Loopy.num(grid.words.length) });
@@ -639,7 +655,7 @@ function makeGrid(lang, lv, topic, avoid, must) {
     drawWords();
     spellEl.textContent = trail.map(i => grid.cells[i]).join("");
     const left = maxClues() - clues;
-    moreBtn.textContent = t("wtClue") + " · " + (left ? t("wtLeft", { n: Loopy.num(left) }) : t("wtNoClues"));
+    luText(moreBtn, t("wtClue") + " · " + (left ? t("wtLeft", { n: Loopy.num(left) }) : t("wtNoClues")));
     moreBtn.disabled = answered || !left;
     nextBtn.hidden = !answered;
     nextBtn.textContent = t(remaining().length ? "wtGo" : "wtNext");
@@ -748,7 +764,7 @@ function makeGrid(lang, lv, topic, avoid, must) {
     // A level up by itself (Loopy.levels) has started a new grid already.
     if (grid !== g) return;
     feedbackEl.className = "feedback good";
-    feedbackEl.textContent = t("wtGot", { w: w.e.word });
+    luText(feedbackEl, t("wtGot", { w: w.e.word }));
     if (w !== target) { render(); return; }
     if (remaining().length) { const fb = feedbackEl.textContent; newQuestion(); feedbackEl.className = "feedback good"; feedbackEl.textContent = fb; }
     else summary();
