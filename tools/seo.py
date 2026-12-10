@@ -26,13 +26,13 @@ BRAND = " · loopy"
 CARD = "og-card.png"
 NOINDEX = {"progress/"}
 SKIP = {".git", ".github", ".claude", ".claude-plugin", ".ralph", ".well-known", "docs", "plugins", "src", "sync", "tools",
-        "node_modules", "guide-src", "fonts", "icons"}
+        "node_modules", "guide-src", "fonts", "icons", "lighthouse-out", "pictures-out", "design-plans", "design-system", ".taste-skill"}
 OPEN, CLOSE = "<!-- seo -->", "<!-- /seo -->"
 BLOCK = re.compile(re.escape(OPEN) + r".*?" + re.escape(CLOSE) + r"\n?", re.S)
 TITLE = re.compile(r"<title([^>]*)>(.*?)</title>", re.S)
 DESC = re.compile(r'<meta name="description" content="([^"]*)">')
 GAME = re.compile(r'\{ subject: "([a-z]+)", path: "([a-z0-9/-]+)", id: "[a-z]+", pic: "[a-z0-9-]+", ages: \[(\d+), (\d+)\] \}')
-TODAY = ("mix/daily-mix/", (5, 16))
+TODAY = ("mix/daily-mix/", (5, 16))  # Today's 10 is not in the home GAMES list; it suits every age loopy has
 
 
 def pages():
@@ -110,7 +110,7 @@ def seo_block(path, src, age):
              f'<meta property="og:image" content="{SITE}{CARD}">', '<meta property="og:image:width" content="1200">',
              '<meta property="og:image:height" content="630">', '<meta name="twitter:card" content="summary_large_image">']
     if data:
-        lines.append('<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "</script>")
+        lines.append('<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + "</script>")
     lines.append(CLOSE)
     return "\n".join(lines) + "\n"
 

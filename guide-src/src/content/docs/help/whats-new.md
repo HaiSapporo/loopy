@@ -10,6 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 10 December 2026
 
+- **Easier to find, and nicer to share.** A link to loopy now shows the loopy picture and a short line in WhatsApp, iMessage and Signal. Search engines get a sitemap and a clear address for every game. Nothing changes for children: still no ads, no tracking.
 - **Report a problem now goes by email, with no GitHub account.** Tap the 🚩 flag in a game, pick what is wrong, and a grown-up signs in with Google or types an email and taps **Send**. See [Report a problem](/loopy/guide/help/report-a-problem/).
 - **Sync now works when only one device knows the child's name.** Before, the stars went to a second child on the other device, so the numbers looked stuck. Now it is one child, with the name. If a device already has two children, ⚙ **Settings**, **Kids** shows **Join them as** and puts them back into one. Nothing is lost. **Sync now** also says when nothing is new.
 
