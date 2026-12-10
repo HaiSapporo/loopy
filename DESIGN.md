@@ -173,6 +173,10 @@ Each theme sets the same names. Use the name, not the hex.
 - `--on-accent`: text on a `c1` or `c5` button.
 - Older names still work: `--accent` (= `c1`), `--mark` (= `c2`), `--hour` (= `c1`), `--minute` (= `c2`), `--accent-ink` (= `on-accent`).
 
+### Icons
+
+Every line icon is a [Lucide](https://lucide.dev) icon (ISC licence, `icons/LICENSE.txt`), copied into the page as inline SVG: 24 × 24, stroke 2, round ends, `currentColor`. So an icon takes the colour of its button or text and changes with every theme. Copy only the icons a page uses, never the whole set. Filled shapes (stars, medals, the flame badge) use the same Lucide outline as a fill. Emoji game pictures, the logo, coins, flags and the chess pieces are not icons and keep their own look.
+
 ### Logo colors
 
 The logo files (`logo.svg`, `logo-white.svg`, the app icon) have fixed colors and do not follow the theme. Ink #1d2a3f (white in `logo-white.svg`), ears #3ddc84, eyes white. The app icon is the bunny face on a #0a0a0c tile.
