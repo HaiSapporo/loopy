@@ -2055,8 +2055,8 @@ window.Loopy.fresh = function (recent, make, keep) {
 (function () {
   var FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2q2 0 3.1-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/></svg>';
   Loopy.addStrings({
-    en: { report: "Report a problem", rpWhat: "Problem, idea, thanks." },
-    de: { report: "Problem melden", rpWhat: "Problem, Idee, Dank." }
+    en: { report: "Report a problem", rpWhat: "Problem or idea." },
+    de: { report: "Problem melden", rpWhat: "Problem oder Idee." }
   });
   var el = Loopy.el;
   // The box, the picture and Send are in loopy-report.js, loaded the first time the flag is tapped.
