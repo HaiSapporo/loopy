@@ -23,7 +23,7 @@ HANDLER = re.compile(r'<[^>]+\son[a-z]+="', re.I)
 def hashes(html, kind):
     out = []
     for tag, attrs, body in BLOCK.findall(html):
-        if tag != kind or (attrs and "src=" in attrs):
+        if tag != kind or (attrs and ("src=" in attrs or "ld+json" in attrs)):  # JSON-LD is data, the browser never runs it
             continue
         out.append("'sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode() + "'")
     return out

@@ -1,0 +1,5 @@
+# loopy is for everyone. Search engines are welcome; the progress page is a child's own and says noindex.
+User-agent: *
+Allow: /
+
+Sitemap: https://loopykids.de/sitemap.xml

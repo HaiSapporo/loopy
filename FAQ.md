@@ -151,6 +151,10 @@ Yes. In Word Detective any letters count as a try, so a child can try sounds wit
 
 Yes. On the grown-ups' page, tap **Share this week**. You get a card with the week's numbers, what went well and what to practise. **Share picture** sends it as a picture with your phone's share sheet. A browser that cannot share pictures saves it instead. **Print** prints it. To print straight away, tap **Print** next to **Share this week**. Under Practise next, **Print a practice sheet** prints 20 problems of the kinds your child missed most, with answers on page 2. The picture and the sheet are made on your device. Nothing is sent anywhere unless you share the picture.
 
+## How do I share loopy with another family?
+
+Send the link https://loopykids.de. In WhatsApp, iMessage and Signal it shows the loopy picture and a short line. Add #lang=de to the link (https://loopykids.de/#lang=de) and loopy opens in German, or #lang=en for English. The German home page is https://loopykids.de/de/. The link carries nothing about your child.
+
 ## How do I send feedback or report a problem?
 
 Tap the flag in a game, or write to info@loopykids.de. You do not need a GitHub account. See [Helping with Loopy](CONTRIBUTING.md). Never share a child's personal details.

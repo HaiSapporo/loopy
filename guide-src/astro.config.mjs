@@ -25,6 +25,7 @@ export default defineConfig({
         root: { label: "English", lang: "en" },
         de: { label: "Deutsch", lang: "de" },
       },
+      routeMiddleware: "./src/routeData.ts",
       customCss: ["./src/styles/loopy.css"],
       expressiveCode: false,
       pagination: true,
@@ -39,6 +40,10 @@ export default defineConfig({
         { tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: "pending" } },
         { tag: "meta", attrs: { name: "referrer", content: "strict-origin-when-cross-origin" } },
         { tag: "meta", attrs: { name: "theme-color", content: "#0a0a0c" } },
+        // The link preview picture, the same as the games' (a plain address, nothing is loaded from there).
+        { tag: "meta", attrs: { property: "og:image", content: "https://loopykids.de/og-card.png" } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1200" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "630" } },
         { tag: "link", attrs: { rel: "preload", href: "/loopy/fonts/lexend-latin.woff2", as: "font", type: "font/woff2", crossorigin: "" } },
       ],
       sidebar: [

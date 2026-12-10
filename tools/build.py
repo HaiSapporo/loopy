@@ -67,6 +67,8 @@ def minified():
 # folders and file types below, which are for people working on loopy, not for the site.
 SKIP_DIRS = {".git", ".github", ".claude", ".ralph", ".claude-plugin", ".well-known", "docs", "plugins", "src", "sync", "tools", "node_modules", "guide-src"}
 SAVE = {".html", ".js", ".css", ".woff2", ".png", ".svg", ".webmanifest"}
+# Served, but not worth saving on every phone: only link previews (WhatsApp, search) ask for them.
+NOT_OFFLINE = {"og-card.png"}
 
 
 def offline_files():
@@ -74,7 +76,7 @@ def offline_files():
     out = {}
     for p in sorted(ROOT.rglob("*")):
         rel = p.relative_to(ROOT)
-        if not p.is_file() or p.suffix not in SAVE or SKIP_DIRS & set(rel.parts) or rel.as_posix() == "sw.js":
+        if not p.is_file() or p.suffix not in SAVE or SKIP_DIRS & set(rel.parts) or rel.as_posix() == "sw.js" or rel.as_posix() in NOT_OFFLINE:
             continue
         url = rel.as_posix()
         if p.name == "index.html":
@@ -168,6 +170,8 @@ def main():
     if (SRC / "loopy.css").read_text(encoding="utf-8").count(f"unicode-range: {UNICODES};") != len(FONTS):
         print("The unicode-range of the -latin fonts in src/loopy.css does not match UNICODES in tools/build.py.")
         stale += 1
+    # The search and share tags go in the pages first: the policy and sw.js hash what the pages say.
+    seo = subprocess.run([sys.executable, str(ROOT / "tools" / "seo.py")] + (["--check"] if check else []))
     csp = subprocess.run([sys.executable, str(ROOT / "tools" / "csp.py")] + (["--check"] if check else []))
     # Last, because its hash covers the files written above and the pages csp.py just updated.
     sw, path = service_worker(), ROOT / "sw.js"
@@ -180,7 +184,7 @@ def main():
             print(f"sw.js: {len(sw.encode()):,} bytes, saves {len(offline_files())} files for offline use")
     if check and not stale:
         print("loopy.js, loopy.css and sw.js match their sources in src/.")
-    sys.exit(1 if stale or csp.returncode else 0)
+    sys.exit(1 if stale or csp.returncode or seo.returncode else 0)
 
 
 if __name__ == "__main__":

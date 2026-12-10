@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'sha256-ClSjFIjwaTm/zWVbrhRUPtJJFWpXHIZ/DCr+T6aFG9Q='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="loopy">
+<title>loopy: kostenlose Lernspiele für Kinder, Klasse 1 bis 10</title>
+<meta name="description" content="Mathe, Wörter, Naturwissenschaft und Erdkunde für Kinder von 5 bis 16 Jahren. Kostenlos, ohne Werbung, ohne Anmeldung, ohne Tracking. Auf Deutsch und Englisch, auf Handy und Tablet.">
+<!-- seo -->
+<link rel="canonical" href="https://loopykids.de/de/">
+<link rel="alternate" hreflang="en" href="https://loopykids.de/">
+<link rel="alternate" hreflang="de" href="https://loopykids.de/de/">
+<link rel="alternate" hreflang="x-default" href="https://loopykids.de/">
+<meta property="og:site_name" content="loopy">
+<meta property="og:type" content="website">
+<meta property="og:title" content="loopy: kostenlose Lernspiele für Kinder, Klasse 1 bis 10">
+<meta property="og:url" content="https://loopykids.de/de/">
+<meta property="og:image" content="https://loopykids.de/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- /seo -->
+<link rel="preload" href="../fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* The German front door (made by tools/seo.py from the home page's words, do not edit by hand). */
+:root {
+  --bg: #fff8ec; --card: #ffffff; --ink: #1d2a3f; --muted: #5d6b82; --line: #f0e2c8;
+  --c1: #2457c5; --c2: #e2622b; --c3: #1f8a4c; --c4: #b0359c; --c5: #d9a400; --chip: #fdeccc;
+  --display: "Fredoka", "Lexend", "Segoe UI", Arial, sans-serif;
+  --font: "Lexend", "Lexend Fallback", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: max(16px, var(--safe-top)) calc(40px + var(--safe-bottom));
+}
+.wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+header { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.brand { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.6rem; color: var(--c2); }
+h1 { margin: 0; font-family: var(--display); font-size: clamp(2rem, 8vw, 2.8rem); line-height: 1.1; text-wrap: balance; }
+h2 { margin: 0 0 10px; font-family: var(--display); font-size: 1.4rem; }
+p { margin: 0; }
+.lead { font-family: var(--display); font-weight: 600; font-size: 1.25rem; color: var(--muted); }
+.play { display: inline-flex; align-items: center; min-height: 48px; padding: 8px 26px; font-family: var(--display); font-weight: 700; font-size: 1.2rem; color: var(--bg); background: var(--ink); border-radius: 16px; text-decoration: none; }
+section { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 16px 18px; }
+section p, section li { color: var(--muted); }
+ul { margin: 0; padding: 0; list-style: none; }
+li + li { margin-top: 2px; }
+li a { display: inline-block; min-height: 32px; padding: 3px 0; font-weight: 600; }
+li span { font-size: 0.92rem; }
+a { color: var(--c1); }
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+nav ul { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+nav li + li { margin-top: 0; }
+</style>
+<link rel="stylesheet" href="../loopy.css">
+<script src="../loopy.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <p class="brand">loopy</p>
+    <h1>Kostenlose Lernspiele für Kinder</h1>
+    <p class="lead">Lernen. Spielen. Wiederholen.</p>
+    <a class="play" href="../">Jetzt spielen</a>
+  </header>
+  <section aria-labelledby="was">
+    <h2 id="was">Was ist loopy?</h2>
+    <p>loopy ist eine Spielesammlung zum Üben für Kinder von Klasse 1 bis 10 (5 bis 16 Jahre): Mathe, Wörter, Naturwissenschaft und Erdkunde. Kostenlos, ohne Werbung, ohne Anmeldung und ohne Tracking. Alles gibt es auf Deutsch und auf Englisch, und die Aufgaben wachsen mit dem Alter deines Kindes.</p>
+  </section>
+  <section aria-labelledby="s-math">
+    <h2 id="s-math">Mathe</h2>
+    <ul><li><a href="../math/plus-minus/">Plus und Minus</a> <span>Plus und Minus rechnen</span></li><li><a href="../math/times-share/">Mal und Teilen</a> <span>Malnehmen und Teilen</span></li><li><a href="../math/what-time-is-it/">Wie spät ist es?</a> <span>Uhr lesen</span></li><li><a href="../math/make-10/">Ergänze bis 10</a> <span>Zahlenpartner</span></li><li><a href="../math/bigger-or-smaller/">Größer oder kleiner</a> <span>Zahlen vergleichen</span></li><li><a href="../math/pizza-fractions/">Pizza-Brüche</a> <span>Brüche</span></li><li><a href="../math/coins-change/">Münzen und Wechselgeld</a> <span>Geld</span></li><li><a href="../math/equation-balance/">Waage</a> <span>Erste Schritte in Algebra</span></li><li><a href="../math/times-sprint/">Einmaleins-Sprint</a> <span>Einmaleins gegen die Uhr</span></li><li><a href="../math/percent-ratio/">Prozent und Verhältnis</a> <span>Prozent, Rabatt und Verhältnis</span></li><li><a href="../math/graphs-data/">Diagramme und Daten</a> <span>Diagramme und Tabellen lesen</span></li><li><a href="../math/box-multiply/">Malkreuz</a> <span>Malnehmen im Kreuz</span></li><li><a href="../math/step-by-step/">Schrittweise rechnen</a> <span>Plus und Minus in Schritten</span></li><li><a href="../math/shapes-angles/">Formen und Winkel</a> <span>Formen, Symmetrie, Fläche und Winkel</span></li><li><a href="../math/calendar-dates/">Kalender und Datum</a> <span>Tage, Wochen, Monate</span></li><li><a href="../math/number-patterns/">Zahlenmuster</a> <span>Was kommt als Nächstes?</span></li><li><a href="../math/times-grid/">Einmaleins-Tabelle</a> <span>Tabelle füllen, Zahl am Rand finden</span></li><li><a href="../math/tens-ones/">Zehner und Einer</a> <span>Striche sind Zehner, Punkte Einer</span></li><li><a href="../math/enough-money/">Reicht das Geld?</a> <span>Geld zählen, dann einkaufen</span></li><li><a href="../math/which-way/">Welcher Weg?</a> <span>Wähl einen Weg und sag, warum</span></li><li><a href="../mix/class-test/">Klassenarbeit</a> <span>Zwei Blätter der 3. Klasse</span></li><li><a href="../math/measure-it/">Messen</a> <span>Lineal, Messbecher, Waage, Thermometer</span></li><li><a href="../mix/daily-mix/">Die 10 von heute</a> <span>Jeden Tag</span></li></ul>
+  </section>
+  <section aria-labelledby="s-languages">
+    <h2 id="s-languages">Sprachen</h2>
+    <ul><li><a href="../languages/sound-spell/">Anlaut und Endlaut</a> <span>Anlaute und Endlaute</span></li><li><a href="../languages/word-match/">Bild und Wort</a> <span>Wörter und Bilder</span></li><li><a href="../languages/spell-it/">Wörter schreiben</a> <span>Rechtschreibung</span></li><li><a href="../languages/sentence-builder/">Satzbau</a> <span>Wortstellung</span></li><li><a href="../languages/spelling-quiz/">Rechtschreib-Quiz</a> <span>Richtig geschrieben?</span></li><li><a href="../languages/word-detective/">Wortdetektiv</a> <span>Rate das Rätselwort</span></li><li><a href="../languages/word-trail/">Wortpfad</a> <span>Finde die versteckten Wörter</span></li><li><a href="../languages/my-words/">Meine Wörter</a> <span>Hören und tippen</span></li><li><a href="../languages/word-forms/">Wortformen</a> <span>Ein Wort, eine neue Form</span></li><li><a href="../languages/read-answer/">Lesen und Antworten</a> <span>Ein kurzer Text, eine Frage</span></li></ul>
+  </section>
+  <section aria-labelledby="s-science">
+    <h2 id="s-science">Naturwissenschaft</h2>
+    <ul><li><a href="../science/quick-facts/">Blitzwissen</a> <span>Wissens-Quiz</span></li><li><a href="../science/sort-it/">Sortieren</a> <span>Dinge sortieren</span></li></ul>
+  </section>
+  <section aria-labelledby="s-geography">
+    <h2 id="s-geography">Erdkunde</h2>
+    <ul><li><a href="../geography/where-is-it/">Wo liegt das?</a> <span>Landkarten</span></li><li><a href="../geography/flags-capitals/">Flaggen und Hauptstädte</a> <span>Flaggen</span></li></ul>
+  </section>
+  <section aria-labelledby="s-brain">
+    <h2 id="s-brain">Denkspiele</h2>
+    <ul><li><a href="../brain/chess-puzzles/">Schachrätsel</a> <span>Einen Zug vorausdenken</span></li></ul>
+  </section>
+  <nav aria-label="Mehr über loopy">
+    <ul>
+      <li><a href="../guide/de/">Anleitung</a></li>
+      <li><a href="../help/teachers/">Für Lehrkräfte und Eltern</a></li>
+      <li><a href="../help/">Hilfe</a></li>
+      <li><a href="../privacy/">Datenschutz</a></li>
+      <li><a href="../#lang=en" hreflang="en" lang="en">English</a></li>
+    </ul>
+  </nav>
+</main>
+</body>
+</html>

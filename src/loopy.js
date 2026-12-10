@@ -19,7 +19,7 @@ document.documentElement.classList.add("loopy-building");
   } catch (e) {}
   // A link with #lang=de or #lang=en (the invite text has one for each) opens in that language and keeps it,
   // like a tap on the language pill. The hint comes off the address.
-  var named = /^#lang=(en|de)$/.exec(location.hash);
+  var named = /\/de\/$/.test(location.pathname) ? ["", "de"] : /^#lang=(en|de)$/.exec(location.hash);  // the German home page, /de/, is always German
   if (named) {
     lang = named[1];
     try { localStorage.setItem(KEY, lang); } catch (e) {}
@@ -133,6 +133,8 @@ document.documentElement.classList.add("loopy-building");
 
   function apply() {
     document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = Loopy.t(el.getAttribute("data-t")); });
+    // A page title keeps its brand suffix (tools/seo.py writes data-sfx) after the translation above.
+    var tt = document.querySelector("title[data-sfx]"); if (tt) tt.textContent += tt.getAttribute("data-sfx");
     document.querySelectorAll("[data-t-aria]").forEach(function (el) { el.setAttribute("aria-label", Loopy.t(el.getAttribute("data-t-aria"))); });
     document.querySelectorAll("[data-t-placeholder]").forEach(function (el) { el.setAttribute("placeholder", Loopy.t(el.getAttribute("data-t-placeholder"))); });
     var box = document.getElementById("lang-picker");

@@ -104,6 +104,10 @@ Tap the **Grown-ups** button at the bottom of the home page. To print the week, 
 
 Tap the 🚩 flag at the top of the game. A grown-up sends the report by email, with a picture of the screen if you like. No GitHub account is needed. See [Report a problem](/loopy/guide/help/report-a-problem/).
 
+## How do I share loopy with another family?
+
+Send the link `https://loopykids.de`. In WhatsApp, iMessage and Signal it shows the loopy picture and a short line. Add `#lang=de` to the link (`https://loopykids.de/#lang=de`) and loopy opens in German, or `#lang=en` for English. The German home page is `https://loopykids.de/de/`. The link carries nothing about your child.
+
 ## I found a security problem.
 
 Please do not post it in public. Write a plain email to `info@loopykids.de`. See [Security](/loopy/guide/help/security/).
