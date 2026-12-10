@@ -11,3 +11,4 @@ Read this only when someone wants to use one of them on loopy. In loopy the UI c
 Why the folders matter: every file in the repo goes live on the site. Both folders are in `.gitignore` as a second guard.
 
 The sister skills of UI/UX Pro Max (design, brand, slides, banner-design, ui-styling, design-system) need image APIs or Tailwind and are not installed for loopy.
+| claude-seo ([AgriciDaniel/claude-seo](https://github.com/AgriciDaniel/claude-seo), MIT) | A Claude Code plugin with `/seo audit`, `schema`, `hreflang` and `sitemap` skills. Optional connectors (Google, Bing, SE Ranking) need accounts. | Not a loopy check. Owner's choice, 10 Dec 2026: run `/seo audit https://loopykids.de` from the Mac, outside the loopy folder, after the SEO work is live, as a second opinion. Do not connect the Google or paid extensions; loopy has no tracking. `tools/seo.py` stays the rule. |

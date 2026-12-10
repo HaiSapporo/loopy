@@ -147,6 +147,7 @@
     "tools/ralph/issue.py",
     "tools/ralph/status.py",
     "tools/review.py",
+    "tools/seo.py",
     "tools/site_security.py"
   ],
   "repo_skills": [
@@ -184,5 +185,5 @@
     "844 × 390"
   ],
   "games_lists": 1,
-  "learned_at": "a8e4abf"
+  "learned_at": "838f8bb"
 }

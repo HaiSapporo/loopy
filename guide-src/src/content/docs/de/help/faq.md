@@ -104,6 +104,10 @@ Tippe unten auf der Startseite auf den Knopf **Erwachsene**. Um die Woche zu dru
 
 Tippe oben im Spiel auf die 🚩 Fahne. Ein Erwachsener sendet die Meldung per E-Mail, auf Wunsch mit einem Bild vom Bildschirm. Du brauchst kein GitHub-Konto. Mehr unter [Problem melden](/loopy/guide/de/help/report-a-problem/).
 
+## Wie teile ich loopy mit einer anderen Familie?
+
+Schick den Link `https://loopykids.de`. In WhatsApp, iMessage und Signal zeigt er das loopy-Bild und eine kurze Zeile. Ein Link mit `#lang=de` am Ende öffnet loopy auf Deutsch, mit `#lang=en` auf Englisch. Im Link steckt nichts über dein Kind.
+
 ## Ich habe ein Sicherheitsproblem gefunden.
 
 Bitte poste es nicht öffentlich. Schreib eine einfache E-Mail an `info@loopykids.de`. Mehr unter [Sicherheit](/loopy/guide/de/help/security/).

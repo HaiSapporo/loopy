@@ -5,6 +5,7 @@ Loopy promises that the browser only talks to Loopy. Links to GitHub on the help
 the one exception (they are plain links, not files the page loads). Family sync's server
 (Loopy.syncHost) is not a file a page loads: it is reached with fetch() only on devices where a
 grown-up turned sync on, and the page policy (tools/csp.py) allows that one address and no other.
+A page's <link rel="canonical"> to its own address on loopykids.de is not a request either.
 """
 import pathlib, re, sys
 
@@ -24,6 +25,8 @@ for f in FILES:
         is_link = m.group(1) and m.group(1).lower() == "href" and "<a " in tag.lower()
         if is_link and url.startswith("https://" + ALLOWED_LINK_HOSTS[0]):
             continue
+        if 'rel="canonical"' in tag and url.startswith("https://loopykids.de/"):
+            continue  # the page's own address for search engines (tools/seo.py), nothing is loaded
         if url.startswith("http://www.w3.org/"):
             continue  # XML namespace, nothing is downloaded
         print(f"{rel}: loads or links to {url}")

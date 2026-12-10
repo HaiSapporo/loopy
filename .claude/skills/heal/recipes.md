@@ -7,6 +7,11 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Cause: `src/` or a page changed and the build was not run (or a merge mixed two builds).
 - Fix: `python3 tools/build.py`, commit the result. The Stop hook does this by itself.
 
+## Search and share tags out of date, or a title or description rule
+- Looks like: `build.py --check` prints `<page>: the search and share tags are out of date`, `the description is 209 characters, it should be 60 to 200`, `the same title as ...` or an `og-card.png` size line.
+- Cause: a page's `<title>`, description or `GAMES` ages changed, or someone edited between `<!-- seo -->` and `<!-- /seo -->` (tools/seo.py writes it, with robots.txt and sitemap.xml).
+- Fix: `python3 tools/build.py`. Then give each page its own title (10 to 60 characters) and description (60 to 200). A new page needs a title and description; a game page also needs its line in the home GAMES list. The share picture is made by `node tools/og-card.mjs` (1200 x 630, under 60 KB). (10 Dec 2026)
+
 ## Page security policy out of date
 - Looks like: `csp.py --check` names a page, or CI "security policy matches its code".
 - Cause: a page's inline `<script>` or `<style>` changed.

@@ -59,8 +59,8 @@ def paths(pattern):
 
 # name, command, what it proves, when it runs, what it needs, why a red one matters, its heal recipe
 CHECKS = [
-    ("build", f"{PY} tools/build.py --check", "loopy.js, loopy.css, sw.js and the page policies match src/", ALWAYS, BUILD,
-     "Run python3 tools/build.py and commit the result. Never edit the built files.", "Built files out of date"),
+    ("build", f"{PY} tools/build.py --check", "loopy.js, loopy.css, sw.js, the page policies and the search and share tags (tools/seo.py) match src/ and the pages", ALWAYS, BUILD,
+     "Run python3 tools/build.py and commit the result. Never edit the built files or the <!-- seo --> block. A title must be 10 to 60 characters, a description 60 to 200.", "Built files out of date"),
     ("types", "node tools/build/node_modules/typescript/bin/tsc -p tools/build", "src/ type-checks against src/loopy.d.ts",
      paths(r"^(src/|tools/build/)"), BUILD,
      "A new Loopy member or a changed signature goes in src/loopy.d.ts too.", "Type check fails"),
