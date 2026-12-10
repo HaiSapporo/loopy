@@ -884,15 +884,73 @@ const M = await device("M"), N = await device("N");
   });
   check("An old copy without counts per device only lifts the total, old saved stars are kept, and a 65th device loses no star", old.join() === "10,9,7,65", old.join());
 }
+
+// 13. A child with no name on one device and the same child named on the other: one child on each, the same stars. A split
+// phone (a child with no name and a named child) offers "Join them", and the stars of both add up.
+const U = await device("U"), V = await device("V"), T = await device("T");
+{
+  const view = page => page.evaluate(() => Loopy.kids.list().map(k => (Loopy.kids.current().id === k.id ? "*" : "") + (k.name || "-") + "=" + (JSON.parse(localStorage.getItem(Loopy.kids.key(k.id, "loopy.rewards")) || "{}").stars || 0)).join(" "));
+  const home = async p => { await p.goto(BASE); await until(() => p.evaluate(() => !!(window.Loopy && Loopy.sync))); await wait(1500); };
+  const game = async p => { await p.goto(BASE + "math/plus-minus/"); await until(() => p.evaluate(() => !!(window.Loopy && Loopy.sync))); };
+  const leave = p => p.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+  skew += 11000;
+  await V.page.goto(BASE + "math/plus-minus/"); await earn(V.page, 2);
+  await V.page.evaluate(() => Loopy.kids.edit(Loopy.kids.current().id, "Dio", "🐰"));
+  await U.page.goto(BASE + "math/plus-minus/"); await earn(U.page, 5);
+  await U.page.goto(BASE); await openSettings(U.page);
+  await U.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+  await until(async () => /^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/.test((await U.page.locator(".sync-code").innerText()).trim()));
+  const uCode = (await U.page.locator(".sync-code").innerText()).trim();
+  skew += 11000;
+  await V.page.goto(BASE + "#family=" + uCode.replace(/-/g, ""));
+  await V.page.getByRole("dialog").getByRole("button", { name: "Join" }).click();
+  await until(async () => (await view(V.page)) === "*Dio=7");
+  skew += 11000;
+  await game(V.page); await earn(V.page, 3); await leave(V.page); await wait(2000);
+  skew += 11000;
+  await home(U.page);
+  check("A child with no name takes the name of the same child on the other device: one child, no second one", await view(U.page) === "*Dio=10", await view(U.page));
+  skew += 11000;   // the server takes one save per 10 seconds
+  await game(U.page); await earn(U.page, 4); await leave(U.page); await wait(2000);
+  skew += 11000;
+  await home(V.page);
+  check("and its new stars come across the other way", await view(V.page) === "*Dio=14", await view(V.page));
+  // Sync now says so when nothing is new.
+  await openSettings(V.page);
+  await V.page.locator(".set-sync").getByRole("button", { name: "Sync now" }).click();
+  check("Sync now says when nothing is new", await until(async () => /Nothing new from your other devices/.test(await syncText(V.page))), await syncText(V.page));
+
+  // A phone split in two before this fix: no name + Dio (stars from another device).
+  await T.page.goto(BASE + "math/plus-minus/"); await earn(T.page, 5);
+  await V.page.evaluate(() => Loopy.load("backup"));
+  const code = await V.page.evaluate(() => Loopy.backup.exportCode());
+  await T.page.goto(BASE); await T.page.evaluate(() => Loopy.load("backup"));
+  await T.page.evaluate(c => Loopy.backup.importCode(c), code);
+  await T.page.goto(BASE);
+  const split = await view(T.page);
+  check("(setup) a phone with a child with no name and a named child", /-=5/.test(split) && /Dio=14/.test(split), split);
+  check("Without Family sync, there is no Join them offer", await T.page.getByRole("button", { name: /^Join them/ }).count() === 0, "");
+  await openSettings(T.page);
+  await T.page.locator(".set-sync").getByRole("button", { name: "Turn on" }).click();
+  await until(() => T.page.evaluate(() => localStorage.getItem("loopy.sync") !== null));
+  await T.page.goto(BASE);
+  await openSettings(T.page);
+  const join = T.page.getByRole("button", { name: "Join them as Dio" });
+  check("With Family sync on, a split phone offers Join them", await until(async () => await join.count() === 1), "");
+  await join.click();
+  check("The first tap only asks", /Tap again to join/.test(await T.page.locator(".set-kids").innerText()), "");
+  await join.click();
+  check("Join them leaves one child with both sets of stars added up", await until(async () => (await view(T.page)) === "*Dio=19"), await view(T.page).catch(() => "?"));
+}
 globalThis.fetch = realFetch;
 
-const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, M, N].flatMap(d => d.seen.other);
+const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, M, N, U, V, T].flatMap(d => d.seen.other);
 check("Nothing goes anywhere but the site and the sync server", others.length === 0, others.slice(0, 3).join(" "));
 await A.ctx.close();
 await B.ctx.close();
 await R.ctx.close();
 await J.ctx.close();
-for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, M, N]) await d.ctx.close();
+for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, M, N, U, V, T]) await d.ctx.close();
 
 console.log("| Check | Result | Got |\n| --- | --- | --- |");
 for (const r of rows) console.log(`| ${r.join(" | ")} |`);

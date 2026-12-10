@@ -262,7 +262,9 @@
       syOn: "Turn on", syJoin: "Join with a code", syJoinGo: "Join", syCodeLabel: "Family code from your other device",
       syKept: "On, and kept with your account. On a new device, sign in and tap Join. You do not need the code.", syCodeShow: "Show the family code",
       syIs: "On. Your family code:", syScan: "On your other device, scan this or type the code under Family sync, Join with a code.",
-      syNow: "Sync now", syStop: "Turn off", syForget: "Turn off everywhere",
+      syNow: "Sync now", syNothing: "Nothing new from your other devices.",
+      kidJoinNote: "{a} and {b} may be the same child: Family sync made two. Join them to see all the stars in one place.",
+      kidJoin: "Join them as {name}", kidJoinSure: "Tap again to join. Their stars add up and nothing is lost.", syStop: "Turn off", syForget: "Turn off everywhere",
       syForgetSure: "Tap again to turn off sync on every device and delete the family copy. Stars on each device stay.",
       syForgetLater: "The family copy could not be deleted just now. Sync stays on. Try again in a moment.",
       syWhen: "Last sync at {time}.", syBusy: "Syncing…", syOffline: "Waiting for the internet. Stars are safe on this device.",
@@ -277,7 +279,9 @@
       syOn: "Einschalten", syJoin: "Mit Code beitreten", syJoinGo: "Beitreten", syCodeLabel: "Familien-Code von deinem anderen Gerät",
       syKept: "An, und bei deinem Konto gespeichert. Melde dich auf einem neuen Gerät an und tippe auf Beitreten. Den Code brauchst du nicht.", syCodeShow: "Familien-Code zeigen",
       syIs: "An. Euer Familien-Code:", syScan: "Scanne das auf deinem anderen Gerät oder tippe den Code dort unter Familien-Sync, Mit Code beitreten ein.",
-      syNow: "Jetzt abgleichen", syStop: "Ausschalten", syForget: "Überall ausschalten",
+      syNow: "Jetzt abgleichen", syNothing: "Nichts Neues von deinen anderen Geräten.",
+      kidJoinNote: "{a} und {b} sind vielleicht dasselbe Kind: Der Familien-Sync hat zwei gemacht. Füge sie zusammen, dann sind alle Sterne an einem Ort.",
+      kidJoin: "Zusammenfügen als {name}", kidJoinSure: "Tippe noch einmal zum Zusammenfügen. Ihre Sterne zählen zusammen und nichts geht verloren.", syStop: "Ausschalten", syForget: "Überall ausschalten",
       syForgetSure: "Tippe noch einmal, um den Sync auf allen Geräten auszuschalten und die Familien-Kopie zu löschen. Die Sterne auf jedem Gerät bleiben.",
       syForgetLater: "Die Familien-Kopie konnte gerade nicht gelöscht werden. Der Sync bleibt an. Versuche es gleich noch einmal.",
       syWhen: "Zuletzt abgeglichen um {time}.", syBusy: "Wird abgeglichen …", syOffline: "Wartet auf Internet. Die Sterne sind auf diesem Gerät sicher.",
@@ -426,8 +430,37 @@
     }
     tell.push(shown);
 
+    // Family sync on and exactly two children, one with a name and one without: probably one child that Family sync split in
+    // two (named on one device, not on the other). The Kids part of Settings gets "Join them as <name>": the stars of both add up
+    // (Loopy.backup.joinKids), the child with no name goes, and the page reloads. Two taps, the second one asks.
+    function joinOffer() {
+      var kb = document.getElementById("kid-settings"), old = document.getElementById("kid-join");
+      if (old) old.remove();
+      if (!kb || !st) return;
+      var list = Loopy.kids.list(), un = list.filter(function (k) { return !k.name; }), nm = list.filter(function (k) { return k.name; });
+      if (list.length !== 2 || un.length !== 1 || nm.length !== 1) return;
+      var from = un[0], to = nm[0], wrap = el("div"), note = el("p", "kid-note", t("kidJoinNote", { a: Loopy.kids.label(from), b: to.name })), b = btn(t("kidJoin", { name: to.name })), sure = false;
+      wrap.id = "kid-join";
+      note.setAttribute("aria-live", "polite");
+      b.addEventListener("click", function () {
+        if (!sure) { sure = true; note.textContent = t("kidJoinSure"); return; }
+        b.disabled = true;
+        // The part is loaded first: joinKids is in loopy-backup.js only, not in the small stand-in loopy.js keeps until then.
+        Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).joinKids(from.id, to.id); }).then(function (ok) {
+          if (!ok) { b.disabled = false; return; }
+          Loopy.kids.pick(to.id);
+          Loopy.kids.remove(from.id);   // reloads the page
+        }, function () { b.disabled = false; });
+      });
+      var foot = el("div", "kid-foot");
+      foot.append(b);
+      wrap.append(note, foot);
+      kb.append(wrap);
+    }
+
     function draw() {
       var row = el("div", "kid-foot");
+      joinOffer();
       body.replaceChildren();
       if (!st) {
         msg.textContent = "";
@@ -468,7 +501,12 @@
       } else body.append(el("p", "", t("syIs")), code, row, end);
       shown(status === "off" ? "idle" : status);
       qrSvg(st.c).then(function (svg) { if (svg && code.isConnected) code.after(svg, el("p", "", t("syScan"))); });
-      now.addEventListener("click", function () { loaded.then(Loopy.sync.now); });
+      // A read that brought stars reloads the page. One that brought nothing says so, so the tap is not silent.
+      now.addEventListener("click", function () {
+        loaded.then(Loopy.sync.now).then(function (r) {
+          if (r && !(/** @type {any} */ (r)).changed && status === "idle" && st && st.t && msg.isConnected) msg.textContent += " " + t("syNothing");
+        });
+      });
       stop.addEventListener("click", function () { Loopy.sync.off(false).then(draw); });
       forget.addEventListener("click", function () {
         if (!sure) { sure = true; forget.classList.add("sure"); msg.textContent = t("syForgetSure"); return; }

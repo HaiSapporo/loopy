@@ -178,11 +178,14 @@
   function load(d, quiet) {
     var kids = kidsOf(d);
     if (!kids) return false;
-    var here = Loopy.kids.list(), now = Loopy.kids.current().id, empty = blank(), last = null;
+    var here = Loopy.kids.list(), now = Loopy.kids.current().id, empty = blank(), last = null, unnamed = here.filter(function (k) { return !k.name; });
     kids.forEach(function (c) {
       var name = Loopy.kids.cleanName(c.n), same = function (k) { return name && k.name.toLowerCase() === name.toLowerCase(); };
       var id = !name ? now : (here.filter(same)[0] || {}).id || null;
       if (!id && empty) { id = empty.id; Loopy.kids.edit(id, name, c.pic); empty = null; }
+      // Family sync, one child in the copy, and here exactly one child with no name (who already has stars): the same child,
+      // named on the other device. Taking the name keeps the stars on one child, so every device shows the same number.
+      if (!id && quiet && kids.length === 1 && unnamed.length === 1) { id = unnamed[0].id; Loopy.kids.edit(id, name, c.pic); }
       if (!id) id = Loopy.kids.create(name, c.pic);
       if (id) { merge(c, id); last = id; }
     });
@@ -243,6 +246,15 @@
         var kids = kidsOf(got.v2);
         return kids ? kids.map(function (c) { return Loopy.kids.cleanName(c.n); }) : null;
       }).catch(function () { return null; });
+    },
+    // A promise of true when one child was joined into another on this device (two children that are the same child): everything
+    // of from is added to to, the same way a code is (stars add up, nothing is lost). It does not remove from; the caller does that.
+    joinKids: function (from, to) {
+      var c = snapshot(from).p[0];
+      if (!c || from === to) return Promise.resolve(false);
+      merge(c, to);
+      if (Loopy.keep) Loopy.keep.soon();
+      return Promise.resolve(true);
     },
     // The link that opens the home page and offers to load code.
     link: function (code) { return Loopy.root + "#load=" + code; },
