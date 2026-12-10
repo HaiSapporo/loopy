@@ -63,7 +63,7 @@ Family sync carries the same things as a [stars code](/loopy/guide/stars/move-st
 - **The home page** gets new stars from the other devices each time it opens. If something new came, it loads once more to show it.
 - **A game** sends its new stars soon after you play, and when you leave the game. If another device saved first, the game reads the family's stars as it is left, adds them, and sends everything together. The game loads once more when you come back to it.
 - **A device left open** catches up by itself, also with Settings open. After 5 minutes with no tap, it gets the new stars and loads the page once more. A game then shows a new question, and the level and stars stay. While nobody touches it, it checks again every 15 minutes, for up to an hour.
-- **Sync now** in ⚙ Settings does it right away. After you sign in with Google on a device that syncs, it gets the family's stars at once too. On the home page, new stars from the family's other devices load the page once more, even with Settings open. Under the button, "Last sync at" shows the time this device last synced.
+- **Sync now** in ⚙ Settings does it right away. After you sign in with Google on a device that syncs, it gets the family's stars at once too. On the home page, new stars from the family's other devices load the page once more, even with Settings open. Under the button, "Last sync at" shows the time this device last synced, and "Family 7K2M" shows the first 4 letters of its family code. If two devices show different letters, they are in different families and will not share stars.
 
 On its own, it never loads the page while a child is tapping, while a box is open, while you are using Settings (a tap in the last 5 minutes, or an email half typed) or while loopy is in the background. Settings left open and untouched does not hold it back. Only a tap on **Sync now** loads the page at once, even with Settings open. The games never wait for the internet. Stars are saved on the device first, as always. Without internet, Settings says "Waiting for the internet", and loopy syncs when it is back.
 
@@ -81,7 +81,7 @@ Keep the family code private, like a house key. Anyone with the code can join yo
 A grown-up who is signed in with Google can tick **Keep our family code with my account** in ⚙ Settings, under **For grown-ups**. With Family sync on it is always there (when loopy's server has the feature switched on), and off until you tick it. With sync off it shows (ticked) only while a code is kept, so you can remove it.
 
 - A new device that signs in with Google asks once: **Join your family's sync?** Tap **Join** and it joins with the kept code. Tap **Not now** and nothing happens. It never joins without a tap.
-- A device that is already in another family is never asked and never switched. There the box is unticked with a short line under it, and ticking replaces the kept code with this device's family.
+- A device that is already in another family is never asked and never switched. There the box is unticked with a short line under it, and ticking replaces the kept code with this device's family. If you signed in on that device a moment ago (within 10 minutes), the button **Join my account's family** is there too. It asks first, then moves this device to the account's family. The stars of both add up and nothing is lost. Children that match are joined.
 - **loopy's server can then open your family copy**, with your children's names and stars, because it holds the key to the kept code. So can anyone who can run loopy's server. Only tick it if you are happy with that.
 - A device can get the code only in the 10 minutes after it signed in. If that time has passed, sign out and sign in again.
 - **Untick** deletes the code from the server at once. **Sign out** keeps it, so your other devices still work. **Delete my account**, **Turn off everywhere**, a family copy that expires and an account that expires delete it too.
@@ -102,9 +102,11 @@ If loopy finds two children that are one child, it joins them by itself. The sta
 - **Join them** joins the two children.
 - **No, two kids** keeps them apart, and loopy does not ask again.
 
-In ⚙ **Settings**, **Kids** you can also tap **Join them as Dio**. Tap twice: the second tap asks you to be sure.
+Stars that two children earned on the same device are not added twice: the joined child keeps the bigger number, so no star is counted twice. Stars earned on different devices add up.
 
-After a join, **Undo join** shows in **Settings**, **Kids**. It brings the second child back with their own stars, as they were before. It works until the joined child has saved something new, such as a star, so no star is counted twice. Other devices that already joined stay joined.
+In ⚙ **Settings**, **Kids** you can also tap **Join them as Dio**. Tap twice: the first tap asks you to be sure, and the second tap joins them.
+
+After a join, **Undo join** shows in **Settings**, **Kids**. It brings the second child back with their own stars, as they were before. It works until the joined child has saved something new, such as a star, and for up to 7 days, so no star is counted twice. Other devices that already joined stay joined.
 
 ## Messages you may see
 

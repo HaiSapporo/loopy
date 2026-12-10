@@ -105,6 +105,12 @@
     return out;
   };
   var cap = function (list, n) { return list.slice(-n); };
+  // Everything saved for a child: { key without the child's prefix: text }.
+  function rawOf(id) {
+    var pre = Loopy.kids.key(id, ""), o = {};
+    try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(pre) === 0) o[k.slice(pre.length)] = localStorage.getItem(k); } } catch (e) {}
+    return o;
+  }
   // A short fingerprint of a child's saved things, to see whether anything was saved since a join.
   function fingerprint(id) {
     var pre = Loopy.kids.key(id, ""), keys = [], h = 2166136261;
@@ -141,10 +147,13 @@
       } else if (!reset) lost.push(raw.u[id]);   // a child removed on this device
     });
     m.same = cleanSame(raw.same);
-    // Only links that a child here depends on are kept (two passes follow a link of a link).
+    // Only links that a child here depends on are kept, however long the chain of joins is (it grows until nothing is added).
     var mine = {}, keep = {};
     Object.keys(m.u).forEach(function (id) { mine[m.u[id]] = 1; });
-    for (var pass = 0; pass < 2; pass++) Object.keys(m.same).forEach(function (hi) { if (mine[hi] || mine[m.same[hi]] || keep[m.same[hi]]) keep[hi] = 1; });
+    for (var more = true; more;) {
+      more = false;
+      Object.keys(m.same).forEach(function (hi) { if (!keep[hi] && (mine[hi] || mine[m.same[hi]] || keep[m.same[hi]])) { keep[hi] = 1; more = true; } });
+    }
     Object.keys(m.same).forEach(function (hi) { if (!keep[hi]) delete m.same[hi]; });
     m.apart = (Array.isArray(raw.apart) ? raw.apart : []).map(cleanPair).filter(Boolean).slice(-20);
     m.gone = (Array.isArray(raw.gone) ? raw.gone : []).filter(function (u) { return UID.test(u); }).concat(lost);
@@ -306,12 +315,13 @@
       var same = function (k) { return name && free(k) && k.name.toLowerCase() === name.toLowerCase(); };
       var byId = cu ? here.filter(function (k) { return m.u[k.id] && canon(m, m.u[k.id]) === cu; })[0] : null;
       var id = byId ? byId.id : null, fresh = false;
+      // A child removed here does not come back from Family sync, whatever its name now matches (a stars code typed in by hand still brings it).
+      if (!id && quiet && cu && m.gone.indexOf(cu) >= 0) return;
+      if (empty && id === empty.id) empty = null;   // the blank profile is this child's now
       // With an id, "the child playing" is only safe when this device has one child; without (an old code) it is as it always was.
       if (!id) id = !name ? (cu && (kids.length > 1 || here.length > 1) ? null : now) : (here.filter(same)[0] || {}).id || null;
-      if (!id && empty) { id = empty.id; Loopy.kids.edit(id, name, c.pic); empty = null; }
+      if (!id && empty && free(empty)) { id = empty.id; Loopy.kids.edit(id, name, c.pic); empty = null; }
       if (!id && quiet && kids.length === 1 && unnamed.length === 1 && name && free(unnamed[0])) { id = unnamed[0].id; Loopy.kids.edit(id, name, c.pic); }
-      // A child removed here does not come back from Family sync (a stars code typed in by hand still brings it).
-      if (!id && quiet && cu && m.gone.indexOf(cu) >= 0) return;
       if (!id) { id = Loopy.kids.create(name, c.pic); fresh = true; }
       if (!id) return;
       used[id] = 1;
@@ -430,14 +440,14 @@
       if (!f || !t || from === to) return Promise.resolve(false);
       var m = look(meta());
       saveMeta(m);
-      var raw = function (id) {
-        var pre = Loopy.kids.key(id, ""), o = {};
-        try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(pre) === 0) o[k.slice(pre.length)] = localStorage.getItem(k); } } catch (e) {}
-        return o;
-      };
+      var raw = rawOf;
       var undo = { t: Date.now(), fu: m.u[from], tu: m.u[to], ti: to, a: { n: f.name, pic: f.pic, l: Loopy.kids.label(f), raw: raw(from) }, b: { n: t.name, pic: t.pic, l: Loopy.kids.label(t), raw: raw(to) } };
       if (JSON.stringify(undo).length > UNDO_MAX) undo = null;
+      // A full storage makes put() quiet: the caller removes the source child, so check the joined stars were really saved first.
+      var want = Loopy.rewards.join(read("rewards", to), read("rewards", from)).stars;
       merge(snapshot(from).p[0], to);
+      var saved = read("rewards", to);
+      if (want > 0 && !(saved && Number(saved.stars) >= want)) return Promise.resolve(false);
       m = meta();
       var hi = canon(m, m.u[from]) > canon(m, m.u[to]) ? canon(m, m.u[from]) : canon(m, m.u[to]);
       link(m, m.u[from], m.u[to]);
@@ -461,8 +471,9 @@
       if (!u || !find(u.ti) || canon(m, m.u[u.ti]) !== canon(m, u.tu) || fingerprint(u.ti) !== u.h) return Promise.resolve(false);
       var okRaw = function (o) { return o && typeof o === "object" && Object.keys(o).every(function (k) { return k.length < 120 && typeof o[k] === "string" && o[k].length < 300000; }); };
       if (!okRaw(u.a.raw) || !okRaw(u.b.raw)) return Promise.resolve(false);
-      var back = Loopy.kids.create(String(u.a.n || ""), u.a.pic);
+      var cur = rawOf(u.ti), back = Loopy.kids.create(String(u.a.n || ""), u.a.pic);
       if (!back) return Promise.resolve(false);
+      // A write that fails (storage full) puts the joined child back as it was and leaves the undo for another try.
       var put2 = function (id, o) {
         var pre = Loopy.kids.key(id, "");
         try {
@@ -470,12 +481,18 @@
           for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(pre) === 0) gone.push(k); }
           gone.forEach(function (k) { localStorage.removeItem(k); });
           Object.keys(o).forEach(function (k) { localStorage.setItem(pre + k, o[k]); });
-        } catch (e) {}
+          return true;
+        } catch (e) { return false; }
       };
-      put2(u.ti, u.b.raw);
-      put2(back, u.a.raw);
+      if (!put2(back, u.a.raw) || !put2(u.ti, u.b.raw)) {
+        put2(u.ti, cur);
+        Loopy.kids.remove(back);   // takes the half-made child away again (the page reloads)
+        return Promise.resolve(false);
+      }
       Loopy.kids.edit(u.ti, u.b.n, u.b.pic);
       if (UID.test(u.lk)) delete m.same[u.lk];
+      // The other devices still send the joined child under its old id: it must not land on either restored child.
+      m.gone = cap(m.gone.concat([u.fu, u.tu, u.lk].filter(function (x) { return UID.test(x); })), 30);
       m.u[u.ti] = newUid(); m.u[back] = newUid();
       m.apart = cap(m.apart.concat([[m.u[u.ti], m.u[back]].sort()]), 20);   // not asked about again
       m.undo = null;

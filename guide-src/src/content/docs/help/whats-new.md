@@ -13,6 +13,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 - **Easier to find, and nicer to share.** A link to loopy now shows the loopy picture and a short line in WhatsApp, iMessage and Signal. Search engines get a sitemap and a clear address for every game. loopy also has a German home page, loopykids.de/de/, with every game named in German. Nothing changes for children: still no ads, no tracking.
 - **Report a problem now goes by email, with no GitHub account.** Tap the 🚩 flag in a game, pick what is wrong, and a grown-up signs in with Google or types an email and taps **Send**. See [Report a problem](/loopy/guide/help/report-a-problem/).
 - **Sync now knows who is who.** Every child has a hidden id, so a missing, misspelled or changed name no longer makes a second child on another device. Two children that are one are joined, and the stars add up. If loopy is not sure, it asks once: **Same child?** **Undo join** shows in ⚙ **Settings**, **Kids** until the joined child saves something new. **Sync now** also says when nothing is new.
+- **Sync now shows which family a device is in.** "Family 7K2M" are the first 4 letters of the family code. If two devices show different letters, they are in different families and do not share stars. A grown-up who just signed in on such a device can tap **Join my account's family**, and the stars of both add up.
 
 ## 9 December 2026
 
