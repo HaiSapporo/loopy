@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 9 December 2026
+
+- **Family sync adds stars up.** A child who plays on two devices at the same time, or on one that is offline, now keeps every star on both. Before, only the bigger number stayed.
+
 ## 8 December 2026
 
 - **A new look called Meadow takes the place of Clean.** A calm, fresh light theme with a pale mint page, white cards, deep green text and green, blue and gold colours. If you picked Clean, loopy opens in Meadow by itself. An old backup with Clean picks Meadow on a device that has no colour chosen yet.
