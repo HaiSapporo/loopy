@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CsMHeNE0L92M/Y1QCKpoWjcZxDR9AgerfRikRYRd++c='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-UdF0Za+oKIw059Ieos1g7lX17SW1MZlr/PboBPYkuxA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0M8nLzPuVN5v8O4OKfW9XCdYCgEUmH/XSMhKV9yQ74A='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-UdF0Za+oKIw059Ieos1g7lX17SW1MZlr/PboBPYkuxA='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -422,7 +422,7 @@ Loopy.addStrings({
     ctG1: "What Time Is It?", ctG2: "Tens and Ones", ctG3: "Step by Step", ctG8: "Which Way?", ctG9: "Is It Enough?", ctG11: "Times Table Grid",
     ctAskClock: "What time is it?", ctSubClock: "Pick the time.", ctItIs: "It is {time}.", clockAsk: "Analog clock showing a time to read",
     ctHourOn: "The short hand points to {h}.", ctHourPast: "The short hand is just past {h}.", ctHourBetween: "The short hand is between {h} and {n}.", ctHourNear: "The short hand is almost at {n}.", ctOclock: "The long hand points to 12, so it is {h} o'clock.", ctMin: "The long hand points to {n}, which is {m} minutes.",
-    ctAskPic: "What number is this?", ctSubPic: "A line is a ten, a dot is a one.", ctWhyPic: "{t} lines are {t} tens and {o} dots are {o} ones: {n}.", ctPicAria: "{t} lines and {o} dots",
+    ctAskPic: "What number is this?", ctSubPic: "A line is a ten, a dot is a one.", ctWhyPic: "{lines} for {tens} and {dots} for {ones}: {n}.", ctPicAria: "{lines} and {dots}", ctLine: "1 line", ctLinesN: "{n} lines", ctDot: "1 dot", ctDotsN: "{n} dots",
     ctAskToTen: "First to the ten, then the rest.", ctAskPlace: "Tens with tens, ones with ones, then together.", ctAskHelpBack: "Take 10 away, then give {d} back.", ctAskHelpMore: "Take 10 away, then {d} more.",
     ctAskSubTens: "First the tens, then the ones.", ctWhySteps: "{steps}.", ctThen: ", then ", ctComma: ", ",
     ctAskDwarf: "The dwarf takes {u} away.", ctAskGiant: "The giant takes {u} away.", ctSubGd: "Which digit changes?",
@@ -471,7 +471,7 @@ Loopy.addStrings({
     ctG1: "Wie spät ist es?", ctG2: "Zehner und Einer", ctG3: "Schrittweise rechnen", ctG8: "Welcher Weg?", ctG9: "Reicht das Geld?", ctG11: "Einmaleins-Tabelle",
     ctAskClock: "Wie spät ist es?", ctSubClock: "Wähle die Uhrzeit.", ctItIs: "Es ist {time}.", clockAsk: "Analoguhr mit einer Uhrzeit zum Ablesen",
     ctHourOn: "Der kurze Zeiger zeigt auf die {h}.", ctHourPast: "Der kurze Zeiger ist kurz nach der {h}.", ctHourBetween: "Der kurze Zeiger ist zwischen der {h} und der {n}.", ctHourNear: "Der kurze Zeiger ist fast bei der {n}.", ctOclock: "Der lange Zeiger zeigt auf die 12, also ist es {h} Uhr.", ctMin: "Der lange Zeiger zeigt auf die {n}, das sind {m} Minuten.",
-    ctAskPic: "Welche Zahl ist das?", ctSubPic: "Ein Strich ist ein Zehner, ein Punkt ein Einer.", ctWhyPic: "{t} Striche sind {t} Zehner und {o} Punkte sind {o} Einer: {n}.", ctPicAria: "{t} Striche und {o} Punkte",
+    ctAskPic: "Welche Zahl ist das?", ctSubPic: "Ein Strich ist ein Zehner, ein Punkt ein Einer.", ctWhyPic: "{lines} für {tens} und {dots} für {ones}: {n}.", ctPicAria: "{lines} und {dots}", ctLine: "1 Strich", ctLinesN: "{n} Striche", ctDot: "1 Punkt", ctDotsN: "{n} Punkte",
     ctAskToTen: "Erst bis zum Zehner, dann der Rest.", ctAskPlace: "Zehner mit Zehnern, Einer mit Einern, dann zusammen.", ctAskHelpBack: "Erst 10 weg, dann {d} wieder dazu.", ctAskHelpMore: "Erst 10 weg, dann noch {d} weg.",
     ctAskSubTens: "Erst die Zehner, dann die Einer.", ctWhySteps: "{steps}.", ctThen: ", dann ", ctComma: ", ",
     ctAskDwarf: "Der Zwerg nimmt {u} weg.", ctAskGiant: "Der Riese nimmt {u} weg.", ctSubGd: "Welche Ziffer ändert sich?",
@@ -593,16 +593,18 @@ Loopy.addStrings({
     return svg;
   }
 
-  // 2. Lines and dots: read the picture, type the number.
+  // 2. Lines and dots: read the picture, type the number. "1 line", "4 dots": a count of one takes the singular.
+  const count = (n, one, many) => n === 1 ? t(one) : t(many, { n: num(n) });
+  const lineWords = (tt, o) => ({ lines: count(tt, "ctLine", "ctLinesN"), dots: count(o, "ctDot", "ctDotsN"), tens: count(tt, "ctTen", "ctTensN"), ones: count(o, "ctOne", "ctOnes") });
   function picTask(n) {
     const tt = Math.floor(n / 10), o = n % 10;
-    return { slot: 2, qs: [{ note: "ct:2:" + n, kind: "to-num", pts: 2, mode: "pad", answer: n, ask: () => t("ctAskPic"), sub: () => t("ctSubPic"), why: () => t("ctWhyPic", { t: num(tt), o: num(o), n: num(n) }), log: () => t("ctT2") }],
+    return { slot: 2, qs: [{ note: "ct:2:" + n, kind: "to-num", pts: 2, mode: "pad", answer: n, ask: () => t("ctAskPic"), sub: () => t("ctSubPic"), why: () => t("ctWhyPic", { ...lineWords(tt, o), n: num(n) }), log: () => t("ctT2") }],
       draw: (box, q, st) => { box.appendChild(pic(tt, o)); box.appendChild(askLine(q, st, "=")); },
       sheet: (box) => { box.appendChild(pic(tt, o)); line(box, "="); }, answers: () => num(n) };
   }
   function pic(tt, o) {
     const p = el("div", "pic");
-    p.setAttribute("role", "img"); p.setAttribute("aria-label", t("ctPicAria", { t: num(tt), o: num(o) }));
+    p.setAttribute("role", "img"); p.setAttribute("aria-label", t("ctPicAria", lineWords(tt, o)));
     const group = (cls, n) => { if (!n) return; const g = el("div", cls); for (let i = 0; i < n; i++) g.appendChild(el("i", "")); p.appendChild(g); };
     group("lines", tt); group("dots", o);
     return p;
