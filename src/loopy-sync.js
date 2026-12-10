@@ -1071,7 +1071,8 @@
     }
     gated = true;
     var t = Loopy.t, el = Loopy.el, back = document.activeElement, stay = hard;
-    var dlg = el("dialog", "kid-dialog gate"), form = el("form"), h = el("h2", "", t(hard ? "gaHardHead" : "gaHead")), pic = el("span", "kid-pic", "🌟");
+    var dlg = el("dialog", "kid-dialog gate"), form = el("form"), h = el("h2", "", t(hard ? "gaHardHead" : "gaHead")), pic = el("span", "kid-pic");
+    pic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.8a1 1 0 0 1 2 0l1.1 5.6a2 2 0 0 0 1.6 1.6l5.6 1.1a1 1 0 0 1 0 2l-5.6 1.1a2 2 0 0 0-1.6 1.6l-1.1 5.6a1 1 0 0 1-2 0l-1.1-5.6a2 2 0 0 0-1.6-1.6l-5.6-1.1a1 1 0 0 1 0-2l5.6-1.1a2 2 0 0 0 1.6-1.6z"/><path d="M20 2v4"/><path d="M22 4h-4"/><circle cx="4" cy="20" r="2"/></svg>';
     h.id = "gate-head";
     dlg.setAttribute("aria-labelledby", "gate-head");
     pic.setAttribute("aria-hidden", "true");

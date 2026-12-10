@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GJ8s9CC2E5f1QXDVUcP/oy240uNgTkEWEO0fbQZ/FoA='; style-src 'self' 'sha256-iWZKUE4QwACUylTxwNFZ3gMtSgw2iLujuu+z3aPgwAE='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1VsnoA8X+5Yyt5vMdVjtSLdPh0R3wo6YLsRWWkYE6HU='; style-src 'self' 'sha256-pPc76vQHadXkMm/hqDY4vLXS0Jq32kwetC+1cxu3Fok='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
@@ -41,6 +41,11 @@ section { background: var(--card); border: 2px solid var(--line); border-radius:
 section[hidden] { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 999px; background: var(--chip); font-weight: 600; }
+.chips svg { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ic-star svg { color: var(--c5); fill: currentColor; }
+.ic-flame svg { color: var(--c2); }
+.ic-medal svg { color: var(--c4); }
+.ic-trophy svg { color: var(--c5); }
 .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 .game {
   --tone: var(--c1); display: flex; flex-direction: column; gap: 10px; padding: 16px;
@@ -288,7 +293,7 @@ Loopy.addStrings({
     prBrand: "Learn. Play. Repeat.",
     prSheet: "Print a practice sheet", prSheetMaking: "Making the sheet…", prSheetGo: "Print the sheet", prSheetReady: "The sheet is ready. Tap Print the sheet.", prSheetFail: "The sheet could not be made. Open a game and print its worksheet from Settings instead.",
     prSheetTitle: "Practice sheet", prSheetTitleKid: "Practice sheet for {name}", prSheetHow: "20 problems of the kinds missed most. Answers on the last page.",
-    prStars: "⭐ {n} stars", prDays: "🔥 {n} days in a row", prDay: "🔥 1 day in a row", prBadge: "🏅 {name}", prBest: "🏆 Best streak: {n}", prGameBest: "Best streak: {n} in a row", prPlay: "Play →",
+    prStars: "{n} stars", prDays: "{n} days in a row", prDay: "1 day in a row", prBadge: "{name}", prBest: "Best streak: {n}", prGameBest: "Best streak: {n} in a row", prPlay: "Play →",
     gPlusMinus: "Plus and Minus", gTimesShare: "Times and Share", gTimesSprint: "Times Tables Sprint", gClock: "What Time Is It?", gSoundSpell: "Sound Spell", gDailyMix: "Today's 10", gMake10: "Make 10", gBiggerSmaller: "Bigger or Smaller", gPizza: "Pizza Fractions", gCoinsChange: "Coins and Change", gWordMatch: "Word Match", gSpellIt: "Spell It", gSentence: "Sentence Builder", gQuickFacts: "Quick Facts", gSortIt: "Sort It", gGraphs: "Graphs and Data", gBox: "Box Multiplication", gWhereIsIt: "Where Is It?", gFlags: "Flags and Capitals", gEquation: "Equation Balance", gPercent: "Percent and Ratio", gStep: "Step by Step", gShapes: "Shapes and Angles", gCalendar: "Calendar and Dates", gMeasure: "Measure It", gPatterns: "Number Patterns", gTimesGrid: "Times Table Grid", gTensOnes: "Tens and Ones", gEnough: "Is It Enough?", gWhichWay: "Which Way?", gClassTest: "Class Test", gSpellQuiz: "Spelling Quiz", gWordTrail: "Word Trail", gWordDetective: "Word Detective", gMyWords: "My Words", gWordForms: "Word Forms", gReadAnswer: "Read and Answer", gChess: "Chess Puzzles",
     tipNone: "Not played this week. A few minutes a day helps.", tipAll: "All right this week. Try a harder level in Settings.",
     tipLast: "Mostly right. Keep going.",
@@ -471,7 +476,7 @@ Loopy.addStrings({
     prBrand: "Lernen. Spielen. Wiederholen.",
     prSheet: "Übungsblatt drucken", prSheetMaking: "Blatt wird gemacht…", prSheetGo: "Blatt drucken", prSheetReady: "Das Blatt ist fertig. Tippe auf Blatt drucken.", prSheetFail: "Das Blatt konnte nicht gemacht werden. Öffnet ein Spiel und druckt dort in den Einstellungen das Arbeitsblatt.",
     prSheetTitle: "Übungsblatt", prSheetTitleKid: "Übungsblatt für {name}", prSheetHow: "20 Aufgaben der Arten, die am häufigsten falsch waren. Lösungen auf der letzten Seite.",
-    prStars: "⭐ {n} Sterne", prDays: "🔥 {n} Tage hintereinander", prDay: "🔥 1 Tag hintereinander", prBadge: "🏅 {name}", prBest: "🏆 Beste Serie: {n}", prGameBest: "Beste Serie: {n} hintereinander", prPlay: "Spielen →",
+    prStars: "{n} Sterne", prDays: "{n} Tage hintereinander", prDay: "1 Tag hintereinander", prBadge: "{name}", prBest: "Beste Serie: {n}", prGameBest: "Beste Serie: {n} hintereinander", prPlay: "Spielen →",
     gPlusMinus: "Plus und Minus", gTimesShare: "Mal und Teilen", gTimesSprint: "Einmaleins-Sprint", gClock: "Wie spät ist es?", gSoundSpell: "Anlaut und Endlaut", gDailyMix: "Die 10 von heute", gMake10: "Ergänze bis 10", gBiggerSmaller: "Größer oder kleiner", gPizza: "Pizza-Brüche", gCoinsChange: "Münzen und Wechselgeld", gWordMatch: "Bild und Wort", gSpellIt: "Wörter schreiben", gSentence: "Satzbau", gQuickFacts: "Blitzwissen", gSortIt: "Sortieren", gGraphs: "Diagramme und Daten", gBox: "Malkreuz", gWhereIsIt: "Wo liegt das?", gFlags: "Flaggen und Hauptstädte", gEquation: "Waage", gPercent: "Prozent und Verhältnis", gStep: "Schrittweise rechnen", gShapes: "Formen und Winkel", gCalendar: "Kalender und Datum", gMeasure: "Messen", gPatterns: "Zahlenmuster", gTimesGrid: "Einmaleins-Tabelle", gTensOnes: "Zehner und Einer", gEnough: "Reicht das Geld?", gWhichWay: "Welcher Weg?", gClassTest: "Klassenarbeit", gSpellQuiz: "Rechtschreib-Quiz", gWordTrail: "Wortpfad", gWordDetective: "Wortdetektiv", gMyWords: "Meine Wörter", gWordForms: "Wortformen", gReadAnswer: "Lesen und Antworten", gChess: "Schachrätsel",
     tipNone: "Diese Woche nicht gespielt. Ein paar Minuten am Tag helfen.", tipAll: "Diese Woche alles richtig. Probiert in den Einstellungen eine schwerere Stufe.",
     tipLast: "Fast alles richtig. Weiter so.",
@@ -724,14 +729,22 @@ Loopy.addStrings({
   }
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 
+  const ICONS = {
+    star: '<path d="M11.5 2.3a.5.5 0 0 1 .9 0l2.3 4.7a2.1 2.1 0 0 0 1.6 1.2l5.2.8a.5.5 0 0 1 .3.9l-3.7 3.6a2.1 2.1 0 0 0-.6 1.9l.9 5.1a.5.5 0 0 1-.8.6l-4.6-2.4a2.1 2.1 0 0 0-2 0L6.4 21a.5.5 0 0 1-.8-.6l.9-5.1a2.1 2.1 0 0 0-.6-1.9L2.2 9.8a.5.5 0 0 1 .3-.9l5.2-.8a2.1 2.1 0 0 0 1.6-1.2z"/>',
+    flame: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+    medal: '<path d="M7.2 15 2.7 7.1a2 2 0 0 1 .1-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.1a2 2 0 0 1 .1 2.2L16.8 15"/><path d="M11 12 5.1 2.2"/><path d="m13 12 5.9-9.8"/><path d="M8 7h8"/><circle cx="12" cy="17" r="5"/><path d="M12 18v-2h-.5"/>',
+    trophy: '<path d="M10 14.7V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.7V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.9 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.1 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/>'
+  };
   function chips() {
     const box = $("chips"), stars = Loopy.rewards.get().stars, day = Loopy.daily.get(), badge = Loopy.rewards.badgeFor(stars);
     box.textContent = "";
-    box.appendChild(el("span", "", t("prStars", { n: num(stars) })));
-    if (day.streak) box.appendChild(el("span", "", day.streak === 1 ? t("prDay") : t("prDays", { n: day.streak })));
-    if (badge) box.appendChild(el("span", "", t("prBadge", { name: badge.name })));
+    // Each chip starts with a Lucide icon (ISC, icons/LICENSE.txt) in its own colour.
+    const chip = (ic, text) => { const s = el("span", "ic-" + ic); s.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[ic] + "</svg>"; s.append(text); box.appendChild(s); };
+    chip("star", t("prStars", { n: num(stars) }));
+    if (day.streak) chip("flame", day.streak === 1 ? t("prDay") : t("prDays", { n: day.streak }));
+    if (badge) chip("medal", t("prBadge", { name: badge.name }));
     const best = Loopy.rewards.bestStreak();
-    if (best) box.appendChild(el("span", "", t("prBest", { n: num(best) })));
+    if (best) chip("trophy", t("prBest", { n: num(best) }));
   }
 
   // The week in one card: answers and percent right, up or down from last week, days played, four week bars.
