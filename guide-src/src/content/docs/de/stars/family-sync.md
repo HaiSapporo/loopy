@@ -46,7 +46,7 @@ Der Familien-Sync trägt dasselbe wie ein [Sterne-Code](/loopy/guide/de/stars/mo
 
 **Kommt auf jedes Gerät der Familie:**
 
-- Name und Bild jedes Kindes. Kinder werden am Namen erkannt. Hat ein Gerät ein Kind ohne Namen und das andere dasselbe Kind mit Namen, behandelt loopy sie als dasselbe Kind und gibt dem Kind ohne Namen den Namen.
+- Name und Bild jedes Kindes. Jedes Kind behält seine Kennung, darum macht ein fehlender oder geänderter Name kein zweites Kind (siehe unten).
 - Sterne, Abzeichen, Serien und die Tage-Serie. Die größere Zahl gewinnt, nichts geht verloren.
 - Die Antworten für die Seite für Erwachsene, die Letzte-5-Punkte und die Liste für Nochmal versuchen.
 - Das Alter eines Kindes, seine Stufen, Vorlesen und sein letztes Spiel. Auch seine Wahl in einem Spiel, etwa die Reihen im Einmaleins-Sprint oder die Wortliste im Rechtschreib-Quiz. Das kommt nur auf ein Gerät, das für dieses Kind noch nichts hat. Ein Gerät mit eigener Wahl behält sie.
@@ -93,9 +93,18 @@ Ein Erwachsener, der mit Google angemeldet ist, kann in ⚙ Einstellungen unter 
 
 So oder so bleiben die Sterne auf jedem Gerät.
 
-## Zwei Kinder, wo eins sein sollte
+## Ein Kind auf jedem Gerät
 
-Der Familien-Sync kann auf einem Gerät ein zweites Kind angelegt haben, zum Beispiel ein Kind namens Dio neben einem Kind ohne Namen. Unter **Kinder** in ⚙ **Einstellungen** sagt loopy dann, dass es dasselbe Kind sein könnte, und zeigt **Zusammenfügen als Dio**. Tippe darauf und tippe zur Bestätigung noch einmal. Die Sterne von beiden zählen zusammen und nichts geht verloren. Das Kind ohne Namen verschwindet. Das erscheint nur, wenn der Familien-Sync an ist und es genau zwei Kinder gibt, eins mit Namen und eins ohne.
+Jedes Kind hat eine versteckte Kennung. Der Familien-Sync erkennt damit, wer wer ist, auch wenn ein Name fehlt, anders geschrieben ist oder geändert wurde. Ein neuer Name oder ein neues Bild auf einem Gerät kommt auf die anderen.
+
+Findet loopy zwei Kinder, die in Wahrheit ein Kind sind, fügt es sie selbst zusammen. Die Sterne zählen zusammen und nichts geht verloren. Ist es nicht sicher, zum Beispiel bei Dio und Diyo mit gleichem Bild und Alter, fragt es einmal: **Dasselbe Kind?**
+
+- **Zusammenfügen** fügt die beiden Kinder zusammen.
+- **Nein, zwei Kinder** lässt sie getrennt, und loopy fragt nicht noch einmal.
+
+In ⚙ **Einstellungen**, **Kinder** kannst du auch auf **Zusammenfügen als Dio** tippen. Tippe zweimal: Beim zweiten Tippen fragt loopy, ob du sicher bist.
+
+Nach dem Zusammenfügen zeigt ⚙ **Einstellungen**, **Kinder** den Knopf **Zusammenfügen rückgängig machen**. Er holt das zweite Kind mit seinen eigenen Sternen zurück, so wie es vorher war. Das geht, bis das zusammengefügte Kind etwas Neues gespeichert hat, zum Beispiel einen Stern. So wird kein Stern doppelt gezählt. Andere Geräte, die schon zusammengefügt haben, bleiben zusammengefügt.
 
 ## Meldungen, die du sehen kannst
 

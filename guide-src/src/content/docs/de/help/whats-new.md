@@ -12,7 +12,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 
 - **Leichter zu finden und schöner zu teilen.** Ein Link zu loopy zeigt jetzt in WhatsApp, iMessage und Signal das loopy-Bild und eine kurze Zeile. Suchmaschinen bekommen eine Sitemap und eine klare Adresse für jedes Spiel. Dazu gibt es eine deutsche Startseite, loopykids.de/de/, mit allen Spielen auf Deutsch. Für Kinder ändert sich nichts: weiter keine Werbung, kein Tracking.
 - **Problem melden geht jetzt per E-Mail, ohne GitHub-Konto.** Tippe im Spiel auf die 🚩 Fahne, wähle, was falsch ist, und ein Erwachsener meldet sich mit Google an oder tippt eine E-Mail und tippt auf **Senden**. Mehr unter [Problem melden](/loopy/guide/de/help/report-a-problem/).
-- **Jetzt abgleichen klappt auch, wenn nur ein Gerät den Namen des Kindes kennt.** Vorher kamen die Sterne auf dem anderen Gerät zu einem zweiten Kind, darum sahen die Zahlen festgefahren aus. Jetzt ist es ein Kind mit dem Namen. Hat ein Gerät schon zwei Kinder, zeigt ⚙ **Einstellungen**, **Kinder** den Knopf **Zusammenfügen als** und macht wieder eins daraus. Nichts geht verloren. **Jetzt abgleichen** sagt auch, wenn es nichts Neues gibt.
+- **Jetzt abgleichen weiß, wer wer ist.** Jedes Kind hat eine versteckte Kennung, darum macht ein fehlender, falsch geschriebener oder geänderter Name kein zweites Kind mehr auf einem anderen Gerät. Zwei Kinder, die eins sind, werden zusammengefügt, und die Sterne zählen zusammen. Ist loopy nicht sicher, fragt es einmal: **Dasselbe Kind?** **Zusammenfügen rückgängig machen** zeigt ⚙ **Einstellungen**, **Kinder**, bis das zusammengefügte Kind etwas Neues speichert. **Jetzt abgleichen** sagt auch, wenn es nichts Neues gibt.
 
 ## 9. Dezember 2026
 
