@@ -188,6 +188,12 @@ interface LoopySync {
   panel(box: HTMLElement, mode: "create" | "join"): void;
   share(): void;
   touch(box: HTMLElement): void;
+  /** The tick, the Google button and a line. back: true returns to the game on screen; tick: a checkbox the page has already. null when no way to sign in is on. */
+  signinPart(o?: { back?: boolean; tick?: HTMLInputElement; why?: "report" }): HTMLElement | null;
+  /** The signed-in grown-up of this device ({ m: email, s: session }), or null. */
+  account(): { m: string; s: string } | null;
+  /** The sync server said 401 for session s: this device forgets it. */
+  forget(s: string): void;
   /** The sign-in card of loopykids.de (loopy.js calls it when one is due). Signed in: it only moves the next ask 40 answers on. Nothing returned. */
   gate(mode: "soft" | "hard"): void;
   [member: string]: any;
@@ -260,7 +266,8 @@ interface Loopy {
 
   // Lazy parts (after Loopy.load)
   backup: LoopyBackup;
-  report?: { open(o?: any): void; snap(): any };
+  /** The Report a problem box (loopy-report.js). resume() opens it again at step 2 after Google (true), or does nothing (false). */
+  report?: { open(o?: any): void; snap(): any; resume(): boolean };
   sheet?: { fill(o?: any): void };
   install?: { open(o?: any): void };
   sync?: LoopySync;

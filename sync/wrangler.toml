@@ -31,6 +31,14 @@ MAIL_FROM = "loopy <news@loopykids.de>"
 # Where the unsubscribe page sends people back to (its "Back to loopy" and Help buttons), and the address of the unsubscribe link in every
 # mail (needs the Worker route loopykids.de/g/bye*; see sync/README.md). Empty: the buttons use the first address in HOMES and the link the Worker's own address.
 NEWS_HOME = "https://loopykids.de/"
+# "Report a problem" by mail (sync/report.js). It uses the same mail service and secrets as the news above, and is on
+# only when RESEND_API_KEY, MAIL_KEY and REPORT_TO (and a sender) are set. REPORT_TO is the owner's inbox: the only address a
+# report is ever mailed to, never one from the request. REPORT_FROM is the sender, on a domain the mail service has
+# checked; empty means MAIL_FROM. REPORT_BITS is the size of the small sum a page does first (10 to 20; 15 takes a
+# phone about a second). Vars, not dashboard values: a var set only in the dashboard is overwritten by the next deploy.
+REPORT_TO = "info@loopykids.de"
+REPORT_FROM = "loopy <reports@loopykids.de>"
+REPORT_BITS = "15"
 
 [[d1_databases]]
 binding = "DB"
@@ -78,4 +86,10 @@ simple = { limit = 20, period = 60 }
 [[ratelimits]]
 name = "LIMIT_AUTH_START"
 namespace_id = "1004"
+simple = { limit = 6, period = 60 }
+
+# LIMIT_REPORT covers Report a problem (/report and /report/puzzle): one report is two requests, so 6 a minute is three.
+[[ratelimits]]
+name = "LIMIT_REPORT"
+namespace_id = "1005"
 simple = { limit = 6, period = 60 }

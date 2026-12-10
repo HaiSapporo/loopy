@@ -10,6 +10,7 @@ Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht da
 
 ## 10. Dezember 2026
 
+- **Problem melden geht jetzt per E-Mail, ohne GitHub-Konto.** Tippe im Spiel auf die 🚩 Fahne, wähle, was falsch ist, und ein Erwachsener meldet sich mit Google an oder tippt eine E-Mail und tippt auf **Senden**. Mehr unter [Problem melden](/loopy/guide/de/help/report-a-problem/).
 - **Jetzt abgleichen klappt auch, wenn nur ein Gerät den Namen des Kindes kennt.** Vorher kamen die Sterne auf dem anderen Gerät zu einem zweiten Kind, darum sahen die Zahlen festgefahren aus. Jetzt ist es ein Kind mit dem Namen. Hat ein Gerät schon zwei Kinder, zeigt ⚙ **Einstellungen**, **Kinder** den Knopf **Zusammenfügen als** und macht wieder eins daraus. Nichts geht verloren. **Jetzt abgleichen** sagt auch, wenn es nichts Neues gibt.
 
 ## 9. Dezember 2026

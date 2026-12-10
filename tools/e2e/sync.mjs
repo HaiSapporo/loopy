@@ -1,5 +1,6 @@
 // Family sync test: two devices stay in step through the sync server, and a device where sync is off
-// sends nothing anywhere. See tools/e2e/README.md.
+// sends nothing anywhere. The last part is "Report a problem" by mail (issue #410): the two-step box, Send, the
+// results, the draft kept over Google, no child's name, no scroll at the eight sizes. See tools/e2e/README.md.
 //
 //   npm ci --prefix tools/a11y --ignore-scripts   (once: the same two packages as the accessibility check)
 //   node tools/e2e/sync.mjs                       (exit code 1 if anything fails)
@@ -66,6 +67,7 @@ async function until(f, ms = 15000) {
 
 // A device: its own browser profile. It counts what it loads: loopy-sync.js, and anything not from the site.
 const hop = (route, to, headers = {}) => { delete headers.location; delete headers["content-length"]; return route.fulfill({ status: 200, headers: { ...headers, "content-type": "text/html" }, body: `<!doctype html><script>location.replace(${JSON.stringify(to)})</script>` }); };
+const allDevices = [];   // every device made, so the final network check and the cleanup cannot miss one
 async function device(name) {
   const ctx = await browser.newContext({ serviceWorkers: "block" });
   // The first-visit welcome sheet was seen already (tools/e2e/hello.mjs tests it); here Settings is the way in.
@@ -107,7 +109,9 @@ async function device(name) {
   });
   const page = await ctx.newPage();
   page.on("pageerror", e => problems.push(`${name}: page error ${e.message}`));
-  return { ctx, page, seen };
+  const d = { ctx, page, seen };
+  allDevices.push(d);
+  return d;
 }
 const stars = page => page.evaluate(() => Loopy.rewards.get().stars);
 const earn = (page, n) => page.evaluate(n => { for (let i = 0; i < n; i++) Loopy.rewards.correct("plus-minus", i + 1, null); }, n);
@@ -384,7 +388,10 @@ env.GOOGLE_CLIENT_ID = "test-client.apps.googleusercontent.com";
 env.GOOGLE_CLIENT_SECRET = "test-secret";
 const b64u = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 const realFetch = globalThis.fetch;
+// The mail service (Resend): the Worker's one-mail call lands here. Each call is recorded; `answer` makes the reply.
+const resend = { calls: [], answer: () => new Response("{}", { status: 200 }) };
 globalThis.fetch = async (u, init) => {
+  if (String(u) === "https://api.resend.com/emails") { resend.calls.push({ headers: init.headers, body: JSON.parse(init.body) }); return resend.answer(); }
   if (String(u) !== "https://oauth2.googleapis.com/token") return realFetch(u, init);
   const q = new URLSearchParams(init.body), c = codes.get(q.get("code"));
   if (!c || q.get("client_secret") !== env.GOOGLE_CLIENT_SECRET) return new Response("{}", { status: 400 });
@@ -942,15 +949,361 @@ const U = await device("U"), V = await device("V"), T = await device("T");
   await join.click();
   check("Join them leaves one child with both sets of stars added up", await until(async () => (await view(T.page)) === "*Dio=19"), await view(T.page).catch(() => "?"));
 }
+
+// 14. Report a problem by mail (issue #410). The flag opens a box in two steps. Nothing goes to the sync server until Send is
+// tapped; Send makes one puzzle request and one report request, and the Worker (this process) mails the owner through the
+// stand-in above. The Worker is on for this part only.
+const TO = "info@example.org", REPORT_ENV = { MAIL_KEY: "m".repeat(40), RESEND_API_KEY: "re_test", MAIL_FROM: "loopy <news@mail.example>", REPORT_TO: TO, REPORT_FROM: "loopy <reports@mail.example>", REPORT_BITS: "10", MAIL_RETRY_MS: 1 };
+Object.assign(env, REPORT_ENV);
+const SIX = ["question", "answer", "looks", "broken", "level", "idea"];
+const GAME_PAGE = "math/plus-minus/";
+const wires = new Map(), bodies = new Map();   // per device: the requests to the sync server ("GET /report/puzzle") and the bodies POSTed to /report
+const rdevice = async name => {
+  const d = await device(name), wire = [], posts = [];
+  wires.set(d, wire); bodies.set(d, posts);
+  d.ctx.on("request", q => {
+    if (!q.url().startsWith(`https://${HOST}/`)) return;
+    wire.push(q.method() + " " + new URL(q.url()).pathname);
+    if (q.method() === "POST" && new URL(q.url()).pathname === "/report") posts.push(JSON.parse(q.postData()));
+  });
+  return d;
+};
+const box = d => d.page.locator("dialog.report-dialog");
+const step = (d, n) => box(d).locator(".report-step").nth(n - 1);
+const say = d => d.page.locator(".report-result").innerText();
+const flag = async d => {   // the flag in the top bar; on a narrow phone it hides and Settings has the same button
+  if (await d.page.locator(".report-toggle").isVisible()) await d.page.click(".report-toggle");
+  else { await d.page.click("#settings-toggle"); await d.page.click(".report-open"); }
+};
+const openBox = async (d, page = GAME_PAGE) => {
+  if (!d.page.url().startsWith(BASE + page)) await d.page.goto(BASE + page);
+  await d.page.waitForSelector(".report-toggle", { state: "attached" });
+  await flag(d);
+  await box(d).waitFor();
+};
+const fillStep1 = async (d, kind, note) => { await d.page.selectOption(".report-select", kind); if (note !== undefined) await d.page.fill(".report-note", note); };
+const next = async d => { await box(d).getByRole("button", { name: /^(Next|Weiter)$/ }).click(); await step(d, 2).waitFor({ state: "visible" }); };
+const sendBtn = d => box(d).locator("button", { hasText: /^(Send|Senden)$/ });   // not by role: after Sent it is hidden, and a hidden button has no role
+const tick2 = d => step(d, 2).locator(".touch-agree input");   // step 1 has a tick of its own (Send the picture)
+const typed = async (d, mail) => { await tick2(d).check(); await box(d).locator("input[type=email]").fill(mail); };
+const lastMail = () => resend.calls[resend.calls.length - 1];
+const today = () => new Date().toISOString().slice(0, 10);
+
+// The page's list of six is the Worker's list: same ids, same English names.
+{
+  const names = (text, re) => [...text.matchAll(re)].map(m => m[1] + "=" + m[2]).join("|");
+  const fromWorker = names(fs.readFileSync(path.join(ROOT, "sync/report.js"), "utf8").match(/const KINDS = \{([\s\S]*?)\};/)[1], /(\w+): "([^"]+)"/g);
+  const fromPage = names(fs.readFileSync(path.join(ROOT, "src/loopy-report.js"), "utf8").match(/var KINDS = \[([\s\S]*?\])\];/)[1], /\["(\w+)", "([^"]+)", "rp\w+"\]/g);
+  check("The page's six kinds and their English names are the Worker's", fromWorker === fromPage && fromPage.split("|").length === 6, fromPage.slice(0, 80));
+}
+
+const R1 = await rdevice("R1");
+const w1 = wires.get(R1), p1 = bodies.get(R1);
+await openBox(R1);
+check("The flag opens the box on step 1 (the list and the note), with step 2 hidden", await step(R1, 1).isVisible() && await step(R1, 2).isHidden() && await box(R1).locator("select.report-select").isVisible(), "");
+const opts = await R1.page.$$eval(".report-select option", os => os.map(o => o.value));
+check("The dropdown has the placeholder and exactly the six choices", opts.length === 7 && opts[0] === "" && opts.slice(1).join() === SIX.join(), opts.join());
+check("The dropdown is labelled for screen readers", await box(R1).getByLabel("What is wrong?").evaluate(n => n.tagName) === "SELECT", "");
+check("The dropdown is 44px high or more", (await R1.page.locator(".report-select").boundingBox()).height >= 44, "");
+const hint0 = await R1.page.locator(".report-note").getAttribute("placeholder");
+await box(R1).getByRole("button", { name: "Next", exact: true }).click();
+check("Next with nothing chosen says to pick one and stays on step 1", await until(async () => /Pick one first/.test(await box(R1).innerText())) && await step(R1, 1).isVisible(), "");
+await fillStep1(R1, "broken", "The sound stops after two questions");
+const hint1 = await R1.page.locator(".report-note").getAttribute("placeholder");
+check("The note's hint changes with the choice (Something does not work: sound, Read aloud, stars)", hint0 !== hint1 && /Sound, Read aloud/.test(hint1), hint0 + " -> " + hint1);
+check("The picture row has a Send the picture tick, on, and Save picture", await until(async () => await box(R1).getByLabel("Send the picture").isChecked()) && await box(R1).getByRole("link", { name: "Save picture" }).isVisible(), "");
+await next(R1);
+check("Step 2 says who gets it and shows the one tick, a typed email and Sign in with Google", /email to loopy's owner/.test(await step(R1, 2).innerText()) && await tick2(R1).count() === 1
+  && await box(R1).locator("input[type=email]").isVisible() && await box(R1).getByRole("button", { name: "Sign in with Google" }).isVisible() && !/Sending as/.test(await step(R1, 2).innerText()), "");
+await sendBtn(R1).click();
+check("Send without the tick asks for it", await until(async () => /tick the box/.test(await say(R1))), "");
+await tick2(R1).check();
+await box(R1).locator("input[type=email]").fill("not an email");
+await sendBtn(R1).click();
+check("Send with an address that is no email says so", await until(async () => /does not look like an email/.test(await say(R1))), "");
+check("Nothing went to the sync server before Send: not for opening, choosing, typing, Next, the tick or a bad address", w1.length === 0, w1.join());
+env.REPORT_BITS = "15";   // the real size once, so the page's puzzle code is timed at it
+await box(R1).locator("input[type=email]").fill(" Mum@Example.com ");
+const t0 = realNow();
+await sendBtn(R1).click();
+check("Send shows Sent. Thank you!", await until(async () => /Sent\. Thank you!/.test(await say(R1)), 30000), (await say(R1)).slice(0, 60) + " " + (realNow() - t0) + " ms at 15 bits");
+env.REPORT_BITS = "10";
+check("Send made one puzzle request and one report request, no more", w1.join() === "GET /report/puzzle,POST /report", w1.join());
+const m1 = lastMail();
+check("The stand-in mail service got one mail, to REPORT_TO only, with the typed email as reply_to", resend.calls.length === 1 && JSON.stringify(m1.body.to) === JSON.stringify([TO]) && m1.body.reply_to === "mum@example.com", JSON.stringify(m1.body.to));
+check("The mail has the English kind in its subject, the note, 'email not checked', and no html", m1.body.subject === "[loopy problem] math/plus-minus: Something does not work" && /Note: The sound stops after two questions/.test(m1.body.text) && /email not checked/.test(m1.body.text) && m1.body.html === undefined, m1.body.subject);
+const ihdr = Buffer.from((p1[0].p || "").slice(0, 44), "base64"), side = ihdr.length >= 24 ? Math.max(ihdr.readUInt32BE(16), ihdr.readUInt32BE(20)) : 0;   // the PNG's own width and height
+check("The picture went along: PNG, its long side 1000px or less (the page is 1280px wide), in the mail as loopy-plus-minus.png", !!p1[0].p && p1[0].p.startsWith("iVBORw0KGgo") && p1[0].p.length <= 400000 && side > 500 && side <= 1000 && m1.body.attachments && m1.body.attachments[0].filename === "loopy-plus-minus.png", String(p1[0].p ? p1[0].p.length : 0) + " characters, long side " + side);
+check("The posted report has the kind, the game folder, the language and a typed email, and no session", p1[0].k === "broken" && p1[0].g === "math/plus-minus" && p1[0].l === "en" && p1[0].m === "Mum@Example.com" && p1[0].s === undefined && /^\d+$/.test(p1[0].n), JSON.stringify(Object.keys(p1[0])));
+check("After Sent the box stays for Close, and Send is gone", await box(R1).getByRole("button", { name: "Close" }).last().isVisible() && await sendBtn(R1).count() === 1 && await sendBtn(R1).isHidden(), "");
+await box(R1).getByRole("button", { name: "Close" }).last().click();
+
+// Not sent: the answer is 503 (off: the box turns into the "cannot send" one), then 502 (the mail service said no: Not sent). The box stays open and the mail link and Copy text are there.
+await openBox(R1);
+await fillStep1(R1, "looks", "A word is cut off");
+await next(R1);
+await typed(R1, "mum@example.com");
+const calls0 = resend.calls.length;
+delete env.REPORT_TO;
+await sendBtn(R1).click();
+check("A 503 (off) turns the box into the cannot-send one: its words, the mail link and Copy text, no tick and no Send, and not \"try again\"", await until(async () => /cannot send this from here/.test(await step(R1, 2).innerText())) && await box(R1).isVisible()
+  && /^mailto:info@loopykids\.de\?subject=/.test(await box(R1).getByRole("link", { name: "info@loopykids.de" }).getAttribute("href")) && await box(R1).getByRole("button", { name: "Copy text" }).isVisible()
+  && await sendBtn(R1).isHidden() && await tick2(R1).isHidden() && !/Try again|Not sent|Sent\. Thank/.test(await say(R1)), (await step(R1, 2).innerText()).slice(0, 80));
+check("and nothing was mailed", resend.calls.length === calls0, "");
+env.REPORT_TO = TO;
+await box(R1).getByRole("button", { name: "Back" }).click();
+await box(R1).getByRole("button", { name: "Close" }).click();
+await openBox(R1);
+await fillStep1(R1, "looks", "A word is cut off");
+await next(R1);
+await typed(R1, "mum@example.com");
+resend.answer = () => new Response("{}", { status: 500 });
+await sendBtn(R1).click();
+check("A 502 (the mail service said no) shows Not sent, with the mail link and Copy text", await until(async () => resend.calls.length > calls0 && /Not sent\./.test(await say(R1)) && !/Sent\. Thank/.test(await say(R1)))
+  && await box(R1).getByRole("link", { name: "info@loopykids.de" }).isVisible() && await box(R1).getByRole("button", { name: "Copy text" }).isVisible(), (await say(R1)).slice(0, 60));
+resend.answer = () => new Response("{}", { status: 200 });
+await sendBtn(R1).click();
+check("Send again then works: Sent, the box shows it", await until(async () => /Sent\. Thank you!/.test(await say(R1))), "");
+await box(R1).getByRole("button", { name: "Close" }).last().click();
+
+// The day is full: "Try again tomorrow", the mail link is still there.
+await openBox(R1);
+await fillStep1(R1, "idea", "Please add a cooking game");
+await next(R1);
+await typed(R1, "mum@example.com");
+env.DB.reportDay.set(today() + "|all", { d: today(), n: 40 });
+await sendBtn(R1).click();
+check("The day is full: it says loopy got many reports and to try tomorrow, with the mail link", await until(async () => /loopy got many reports today\. Try again tomorrow\./.test(await say(R1))) && await box(R1).getByRole("link", { name: "info@loopykids.de" }).isVisible() && await box(R1).getByRole("button", { name: "Copy text" }).isVisible(), (await say(R1)).slice(0, 60));
+env.DB.reportDay.delete(today() + "|all");
+// A puzzle the server calls wrong (403) is replaced once; a puzzle bigger than 20 bits is refused.
+let nPost = 0;
+await R1.page.route(`https://${HOST}/report`, route => { if (++nPost === 1) return route.fulfill({ status: 403, headers: { "Access-Control-Allow-Origin": ORIGIN, "Content-Type": "application/json" }, body: '{"why":"puzzle"}' }); return route.fallback(); });
+const wireN = w1.length;
+await sendBtn(R1).click();
+check("A 403 puzzle is replaced once and the report goes: two puzzles, two posts, one mail (and the idea's English name)", await until(async () => /Sent\. Thank you!/.test(await say(R1)))
+  && w1.slice(wireN).join() === "GET /report/puzzle,POST /report,GET /report/puzzle,POST /report" && lastMail().body.subject === "[loopy problem] math/plus-minus: An idea, a question or a thank you", w1.slice(wireN).join());
+await R1.page.unroute(`https://${HOST}/report`);
+await box(R1).getByRole("button", { name: "Close" }).last().click();
+await openBox(R1);
+await fillStep1(R1, "level", "Too easy");
+await next(R1);
+await typed(R1, "mum@example.com");
+await R1.page.route(`https://${HOST}/report/puzzle`, route => route.fulfill({ status: 200, headers: { "Access-Control-Allow-Origin": ORIGIN, "Content-Type": "application/json" }, body: '{"c":"1.abc.def","d":25}' }));
+const wireM = w1.length;
+await sendBtn(R1).click();
+check("A puzzle of more than 20 bits is refused: Not sent, no report is posted, and the mail link and Copy text are there", await until(async () => /Not sent\./.test(await say(R1))) && w1.slice(wireM).join() === "GET /report/puzzle"
+  && await box(R1).getByRole("link", { name: "info@loopykids.de" }).isVisible() && await box(R1).getByRole("button", { name: "Copy text" }).isVisible(), w1.slice(wireM).join());
+await R1.page.unroute(`https://${HOST}/report/puzzle`);
+// The report itself gets no answer (the network drops): the box does not say "Not sent", the mail may have gone.
+await R1.page.route(`https://${HOST}/report`, route => route.abort());
+await sendBtn(R1).click();
+check("A report whose answer never comes says it could not tell if it arrived (not \"Not sent\"), with the mail link", await until(async () => /could not tell if it arrived/.test(await say(R1))) && !/Not sent/.test(await say(R1))
+  && await box(R1).getByRole("link", { name: "info@loopykids.de" }).isVisible(), (await say(R1)).slice(0, 80));
+await R1.page.unroute(`https://${HOST}/report`);
+
+// Signed in: "Sending as", one tick, a session sent and no email. A 401 falls back to the typed field.
+const R2 = await rdevice("R2");
+const w2 = wires.get(R2), p2 = bodies.get(R2);
+await startAt(R2);
+await R2.page.locator(".touch-agree input").check();
+await tapGoogle(R2);
+await until(async () => /Signed in with Google/.test(await grownText(R2.page)));
+await openBox(R2);
+await fillStep1(R2, "answer", "7 + 5 shows 11");
+await next(R2);
+check("Signed in: step 2 says Sending as the account's email, with no email field and no Google button", await until(async () => /Sending as grown\.up@example\.com/.test(await step(R2, 2).innerText())) && await box(R2).locator("input[type=email]").count() === 0
+  && await box(R2).getByRole("button", { name: "Sign in with Google" }).isHidden(), (await step(R2, 2).innerText()).slice(0, 80));
+await tick2(R2).check();
+const calls1 = resend.calls.length;
+await sendBtn(R2).click();
+check("Signed in: Send gives Sent, with the session and no typed email", await until(async () => /Sent\. Thank you!/.test(await say(R2))) && p2.length === 1 && typeof p2[0].s === "string" && p2[0].m === undefined, "");
+check("and the mail says Google-checked, with the account's email as reply_to", resend.calls.length === calls1 + 1 && /Google-checked/.test(lastMail().body.text) && lastMail().body.reply_to === "grown.up@example.com", "");
+await box(R2).getByRole("button", { name: "Close" }).last().click();
+env.DB.sessions.clear();   // the server forgets every sign-in; the page does not know yet
+await openBox(R2);
+await fillStep1(R2, "answer", "Again");
+await next(R2);
+await tick2(R2).check();
+await sendBtn(R2).click();
+check("A 401 says You were signed out and the typed email field shows", await until(async () => /You were signed out/.test(await say(R2))) && await box(R2).locator("input[type=email]").isVisible() && await box(R2).getByRole("button", { name: "Sign in with Google" }).isVisible(), (await say(R2)).slice(0, 60));
+check("and this device forgot the sign-in", await R2.page.evaluate(() => localStorage.getItem("loopy.account")) === null, "");
+const calls2 = resend.calls.length;
+await box(R2).locator("input[type=email]").fill("grown.up@example.com");
+await sendBtn(R2).click();
+check("then the typed email sends it, as not checked", await until(async () => /Sent\. Thank you!/.test(await say(R2))) && resend.calls.length === calls2 + 1 && /email not checked/.test(lastMail().body.text), "");
+
+// No child's name: with children called Mia, Anna-Lena and Q (one letter), each name is "…" in the text, the note and the picture: also the German genitive ("Mias") and each part of a hyphenated name ("Anna", "Lena").
+const RM = await rdevice("RM");
+const pm = bodies.get(RM);
+await RM.page.goto(BASE + GAME_PAGE);
+await RM.page.evaluate(() => { Loopy.kids.edit(Loopy.kids.current().id, "Mia"); Loopy.kids.create("Anna-Lena"); Loopy.kids.create("Q"); Loopy.kids.create("Zoe\u0308"); });
+await RM.page.reload();
+await RM.page.evaluate(() => {
+  const p = document.createElement("p"); p.textContent = "Well done, Mia!"; document.getElementById("card").append(p);
+  const q = document.createElement("p"); q.textContent = "Mias Aufgabe, Anna und Lena"; document.getElementById("card").append(q);
+  const was = XMLSerializer.prototype.serializeToString;
+  XMLSerializer.prototype.serializeToString = function (n) { const out = was.call(this, n); window.__svg = out; return out; };
+});
+check("(setup) the page says Mia", await RM.page.evaluate(() => /Mia/.test(document.body.innerText)), "");
+await openBox(RM);
+await fillStep1(RM, "question", "Mia cannot see the 7. Mias Aufgabe ist falsch, Anna und Lena auch. Q kann nicht. Zo\u00eb cannot read this");
+await next(RM);
+await typed(RM, "mum@example.com");
+await sendBtn(RM).click();
+check("(setup) the report went", await until(async () => /Sent\. Thank you!/.test(await say(RM))), (await say(RM)).slice(0, 40));
+const svg = await RM.page.evaluate(() => window.__svg || "");
+check("With children called Mia, Anna-Lena, Q (one letter) and Zoë (typed another way): no Mia, Anna, Lena, Q or Zoë in the posted text, the note says …, and none in the picture's page copy", pm.length === 1 && !/mia|anna|lena/i.test(pm[0].t) && /Note: … cannot see the 7\. … Aufgabe ist falsch, … und … auch\. … kann nicht\. … cannot read this/.test(pm[0].t) && !/\bQ\b|Zo/.test(pm[0].t) && /On screen:.*…/.test(pm[0].t) && !/mia|anna|lena/i.test(lastMail().body.text) && svg.length > 1000 && !/Mia|Anna|Lena/.test(svg) && /Well done, …!/.test(svg) && /… Aufgabe, … und …/.test(svg), "text " + /mia|anna|lena/i.test(pm[0].t) + ", svg " + svg.length + " " + /Mia|Anna|Lena/.test(svg));
+
+// A picture that is still too big after scaling (over 400,000 characters) is left out, and the box says so. Enter in the note goes to step 2.
+const Bp = await rdevice("Bp");
+const pb = bodies.get(Bp);
+await Bp.page.goto(BASE + GAME_PAGE);
+await Bp.page.evaluate(() => { HTMLCanvasElement.prototype.toDataURL = () => "data:image/png;base64,iVBORw0KGgo" + "A".repeat(400000); });
+await openBox(Bp);
+await fillStep1(Bp, "looks", "Too big");
+check("A picture over 400,000 characters: the box says it is left out, and there is no Send the picture tick (Save picture stays)", await until(async () => /too big to send/.test(await step(Bp, 1).innerText())) && await box(Bp).getByLabel("Send the picture").count() === 0 && await box(Bp).getByRole("link", { name: "Save picture" }).isVisible(), "");
+await Bp.page.locator(".report-note").press("Enter");
+check("Enter in the note goes to step 2", await until(async () => await step(Bp, 2).isVisible()), "");
+await typed(Bp, "big@example.com");
+await sendBtn(Bp).click();
+check("and the report goes without a picture", await until(async () => /Sent\. Thank you!/.test(await say(Bp))) && pb.length === 1 && pb[0].p === undefined && !lastMail().body.attachments && !/Attached/.test(lastMail().body.text), "");
+
+// A picture that is ready only after Next was never seen: it is not sent unless the grown-up goes back, sees it and ticks it.
+for (const review of [false, true]) {
+  const L = await rdevice("Late" + review);
+  const pl = bodies.get(L);
+  await L.page.goto(BASE + GAME_PAGE);
+  await L.page.evaluate(() => {   // hold the page's picture until the test lets it go
+    let go; window.__go = new Promise(r => { go = r; }); window.__release = go;
+    const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+    Object.defineProperty(HTMLImageElement.prototype, "src", { ...d, set(v) { if (/^data:image\/svg/.test(String(v))) window.__go.then(() => d.set.call(this, v)); else d.set.call(this, v); } });
+  });
+  await openBox(L);
+  await fillStep1(L, "looks", "Late picture");
+  await next(L);
+  await typed(L, "late@example.com");
+  await L.page.evaluate(() => window.__release());
+  const came = await until(async () => await box(L).locator(".report-pic img").count() === 1);
+  if (review) {
+    await box(L).getByRole("button", { name: "Back" }).click();
+    const tickPic = box(L).getByLabel("Send the picture");
+    check("A picture that came after Next starts unticked, so nothing unseen goes", came && await tickPic.isVisible() && !await tickPic.isChecked(), "");
+    await tickPic.check();
+    await next(L);
+  }
+  await sendBtn(L).click();
+  check(review ? "After going back and ticking it, the picture goes" : "A picture that came after Next is not sent", await until(async () => /Sent\. Thank you!/.test(await say(L))) && pl.length === 1 && (review ? !!pl[0].p : pl[0].p === undefined), pl.length + " " + (pl[0] && pl[0].p ? "with picture" : "no picture"));
+}
+
+// The report cannot be kept for the way to Google (storage refuses it): nobody leaves for Google, the box says to type the email.
+{
+  const K = await rdevice("Keep");
+  await openBox(K);
+  await fillStep1(K, "level", "Too easy");
+  await next(K);
+  await tick2(K).check();
+  await K.page.evaluate(() => { const was = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === "loopy.report") throw new Error("full"); return was.call(this, k, v); }; });
+  const here = K.page.url();
+  await box(K).getByRole("button", { name: "Sign in with Google" }).click({ noWaitAfter: true });
+  check("When the report cannot be kept, the Google button does not leave the page and the box says to type the email", await until(async () => /could not be kept for Google/.test(await say(K))) && K.page.url() === here && K.seen.google.length === 0 && await box(K).isVisible(), (await say(K)).slice(0, 60));
+}
+
+// Google from the box: the report is kept, the grown-up comes back to the same game, and the box opens at step 2 (no thank-you cheer).
+const D = await rdevice("D");
+const pd = bodies.get(D);
+await openBox(D);
+await fillStep1(D, "level", "Too easy at level 3");
+await next(D);
+await tick2(D).check();
+await box(D).getByRole("button", { name: "Sign in with Google" }).click({ noWaitAfter: true });
+check("Back from Google the box opens again on the same game, at step 2, Sending as the account", await until(async () => D.page.url().startsWith(BASE + GAME_PAGE) && await box(D).isVisible() && await step(D, 2).isVisible() && /Sending as grown\.up@example\.com/.test(await step(D, 2).innerText()), 30000), D.page.url());
+await wait(500);
+check("and there is no thank-you cheer, the link has gone from the address and the kept report is used up", await D.page.locator(".loopy-cheer").count() === 0 && await D.page.evaluate(() => location.hash === "" && sessionStorage.getItem("loopy.report") === null), "");
+check("and the grown-up tick is on again (it was ticked before leaving)", await tick2(D).isChecked(), "");
+await box(D).getByRole("button", { name: "Back" }).click();
+check("Back shows the choice and the note as they were", await D.page.locator(".report-select").inputValue() === "level" && await D.page.locator(".report-note").inputValue() === "Too easy at level 3", "");
+await next(D);
+await tick2(D).check();
+await sendBtn(D).click();
+check("and Send works from there: Google-checked", await until(async () => /Sent\. Thank you!/.test(await say(D))) && pd.length === 1 && typeof pd[0].s === "string" && /Google-checked/.test(lastMail().body.text) && /Too hard or too easy/.test(lastMail().body.subject), "");
+// A kept report older than 10 minutes, or for another game, is not used: the thank-you shows as before.
+await D.page.evaluate(() => sessionStorage.setItem("loopy.report", JSON.stringify({ k: "idea", note: "old", t: Date.now() - 11 * 60000, g: "math/plus-minus", s: "", a: "" })));
+await D.page.goto(BASE);
+await D.page.goto(BASE + GAME_PAGE + "#signin=back");
+check("A kept report older than 10 minutes is dropped: no box, the thank-you shows", await until(async () => await D.page.locator(".loopy-cheer").count() === 1) && await box(D).count() === 0 && await D.page.evaluate(() => sessionStorage.getItem("loopy.report") === null), "");
+
+// A sign-in that ends in an error word (#signin=err, on the home page, where the server sends the browser) drops a kept report at once, so nothing stays in the tab.
+await D.page.evaluate(() => sessionStorage.setItem("loopy.report", JSON.stringify({ k: "idea", note: "x", t: Date.now(), g: "math/plus-minus", s: "", a: "" })));
+await D.page.goto(BASE + "#signin=err");
+check("A sign-in that fails (#signin=err) drops the kept report: nothing stays in the tab", await until(async () => await D.page.evaluate(() => sessionStorage.getItem("loopy.report") === null && location.hash === "")), "");
+
+// With no sync server there is no Send: Copy text and the mail link only. (loopy.js is served without its Loopy.syncHost.)
+const RN = await device("RN");
+await RN.page.route(`${ORIGIN}/loopy/loopy.js`, async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/Loopy\.syncHost="[^"]*"/, 'Loopy.syncHost=""') }); });
+await openBox(RN);
+await fillStep1(RN, "broken", "Sound");
+await next(RN);
+check("With no sync server: no Send, no tick, no email field; the mail link and Back are there", await sendBtn(RN).count() === 1 && await sendBtn(RN).isHidden() && await tick2(RN).count() === 0 && await box(RN).locator("input[type=email]").count() === 0
+  && await box(RN).getByRole("link", { name: "info@loopykids.de" }).isVisible() && /cannot send this from here/.test(await step(RN, 2).innerText()), "");
+check("and nothing at all went to the sync server", RN.seen.server === 0, RN.seen.server + " requests");
+
+// No scroll at the eight sizes, English and German, on step 1, on step 2, and with the longest result line and the mail link.
+const SIZES = [[360, 640], [390, 844], [430, 932], [844, 390], [820, 1180], [1180, 820], [1280, 800], [1920, 1080]];
+for (const lang of ["en", "de"]) {
+  const Z = await device("Z-" + lang);
+  await Z.ctx.addInitScript(l => localStorage.setItem("loopy.lang", l), lang);
+  await Z.page.setViewportSize({ width: 1280, height: 800 });
+  await openBox(Z);
+  await Z.page.route(`https://${HOST}/report/puzzle`, route => route.fulfill({ status: 429, headers: { "Access-Control-Allow-Origin": ORIGIN, "Content-Type": "application/json" }, body: '{"why":"day"}' }));
+  const bad = [];
+  const fits = async what => {
+    const f = await Z.page.evaluate(() => { const d = document.querySelector("dialog.report-dialog"), r = d.getBoundingClientRect(); return { y: d.scrollHeight - d.clientHeight, x: d.scrollWidth - d.clientWidth, top: r.top, bottom: innerHeight - r.bottom, left: r.left, right: innerWidth - r.right }; });
+    if (f.y > 0 || f.x > 0 || f.top < 0 || f.bottom < 0 || f.left < 0 || f.right < 0) bad.push(what + " " + JSON.stringify(f));
+  };
+  for (const [w, h] of SIZES) {
+    await Z.page.setViewportSize({ width: w, height: h });
+    await wait(120);
+    await fillStep1(Z, "broken", "The sound stops after two questions");
+    await fits(`${w}x${h} step 1`);
+    await next(Z);
+    await fits(`${w}x${h} step 2`);
+    await typed(Z, "mum@example.com");
+    await sendBtn(Z).click();
+    // The quota line (in this language) and the mail link must be there before the box is measured.
+    const many = await until(async () => (lang === "en" ? /many reports today/ : /viele Meldungen/).test(await say(Z))), link = await box(Z).getByRole("link", { name: "info@loopykids.de" }).isVisible();
+    if (!many || !link) bad.push(`${w}x${h} no quota line (${many}) or mail link (${link})`);
+    await fits(`${w}x${h} step 2 + result + mail link`);
+    await box(Z).getByRole("button", { name: /^(Back|Zurück)$/ }).click();
+    await step(Z, 1).waitFor({ state: "visible" });
+  }
+  check(`The box fits all eight sizes without scrolling, ${lang === "en" ? "English" : "German"}: step 1, step 2, and step 2 with the longest result and the mail link`, bad.length === 0, bad.slice(0, 2).join("; "));
+  // The note's hint is read whole on the smallest phone: it is never cut off by the box.
+  await Z.page.setViewportSize({ width: 360, height: 640 });
+  const cut = [];
+  for (const k of ["", ...SIX]) {
+    await fillStep1(Z, k);
+    const r = await Z.page.evaluate(() => { const i = document.querySelector(".report-note"), c = getComputedStyle(i), m = document.createElement("span"); m.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;font:" + c.font; m.textContent = i.placeholder; document.body.append(m); const w = m.getBoundingClientRect().width; m.remove(); return [i.placeholder, w - (i.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight))]; });
+    if (r[1] > 0) cut.push(r[0]);
+  }
+  check(`The note's hint fits the box at 360px for every choice, ${lang === "en" ? "English" : "German"}`, cut.length === 0, cut.join(" | "));
+  if (lang === "de") {
+    // Step 1 is showing (the loop ends with Back): the options and the hint too.
+    const ENGLISH = /What is wrong|Choose one|\bNext\b|\bBack\b|\bSend\b|Copy text|\bClose\b|Sending as|Your email|privacy note|Sign in with Google|Report a problem|Something|Anything else|Picture of|Sound, Read|Tell us/;
+    const one = (await box(Z).innerText()) + " " + (await Z.page.$$eval(".report-select option", os => os.map(o => o.textContent).join(" "))) + " " + await Z.page.locator(".report-note").getAttribute("placeholder");
+    await next(Z);
+    const two = await box(Z).innerText();
+    check("In German nothing in the box stays English, on either step (options and the note's hint too)", !ENGLISH.test(one) && !ENGLISH.test(two) && /Bitte wählen/.test(one) && /Deine Idee, Frage, Dank/.test(one) && /Mit Google anmelden/.test(two) && /Datenschutzerklärung/.test(two), (one + two).slice(0, 80));
+  }
+  await Z.ctx.close();
+}
+for (const k of Object.keys(REPORT_ENV)) delete env[k];
+check("Every mail went to REPORT_TO and nobody else", resend.calls.length > 5 && resend.calls.every(c => JSON.stringify(c.body.to) === JSON.stringify([TO]) && !("cc" in c.body) && !("bcc" in c.body)), String(resend.calls.length));
+
 globalThis.fetch = realFetch;
 
-const others = [A, B, R, J, S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, M, N, U, V, T].flatMap(d => d.seen.other);
+const others = allDevices.flatMap(d => d.seen.other);
 check("Nothing goes anywhere but the site and the sync server", others.length === 0, others.slice(0, 3).join(" "));
-await A.ctx.close();
-await B.ctx.close();
-await R.ctx.close();
-await J.ctx.close();
-for (const d of [S1, S2, O, FG, E, F, G, K, P, Gd, X, Y, M, N, U, V, T]) await d.ctx.close();
+for (const d of allDevices) await d.ctx.close().catch(() => {});   // some are closed already
 
 console.log("| Check | Result | Got |\n| --- | --- | --- |");
 for (const r of rows) console.log(`| ${r.join(" | ")} |`);

@@ -176,7 +176,7 @@ const query = loc => Object.fromEntries(new URLSearchParams(loc.slice(loc.indexO
 async function begin(over = {}) {
   const v = newV();
   // loopy's own page sends its origin as the Referer (strict-origin-when-cross-origin); over.referer: null sends none.
-  const r = await wf("GET", `/auth/google/start?c=${await digest(v)}&r=${encodeURIComponent(over.r || HOME)}&l=${over.l || "en"}`, undefined, over.env || aenv,
+  const r = await wf("GET", `/auth/google/start?c=${await digest(v)}&r=${encodeURIComponent(over.r || HOME)}&l=${over.l || "en"}${over.w ? "&w=" + over.w : ""}`, undefined, over.env || aenv,
     over.referer === null ? {} : { Referer: over.referer || ORIGIN + "/" });
   const loc = r.headers.get("Location") || "";
   const q = loc.startsWith("https://accounts.google.com/") ? query(loc) : {};
@@ -686,6 +686,38 @@ ok(cb.status === 302 && cb.headers.get("Location") === HOME + "#signin=wait" && 
   "a callback over the limit goes home with a wait note and a cleared cookie; other /auth requests over the limit get 429");
 ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_AUTH.seen.get("9.9.9.9") === 2 && authLimited.LIMIT.seen.size === 0 && authLimited.LIMIT_MAIL.seen.size === 0, "the sign-in start is counted apart from the rest of /auth, the copies and the emails");
 
+// A sign-in that Report a problem started (w=report): the NEW account is "no more news" from the start; others are as before.
+{
+  const mk = async (email, sub, w) => {
+    const g = await begin({ w });
+    give(() => claims(g.nonce, { email, sub }));
+    const b = await back(g);
+    const acc = [...db.accounts].find(([, r]) => r.m === email);
+    return { done: word(b.loc) === "done", id: acc && acc[0], g };
+  };
+  db.states.clear();
+  const rep = await mk("report-only@example.com", "8801", "report");
+  ok(rep.done && rep.id && db.quiet.has(rep.id), "report sign-in: a new account made from Report a problem is on the quiet list (no news)");
+  ok(db.reportIn.has(await sha("loopy-state:" + rep.g.state)), "report sign-in: the purpose is kept as a row for that one sign-in");
+  const plain = await mk("plain-signin@example.com", "8802", undefined);
+  ok(plain.done && plain.id && !db.quiet.has(plain.id), "report sign-in: a normal sign-in makes an account that gets news as before");
+  const again = await mk("plain-signin@example.com", "8802", "report");
+  ok(again.done && again.id === plain.id && !db.quiet.has(plain.id), "report sign-in: an account that already exists is not changed by a report sign-in");
+  const other = await begin({ w: "something-else" });
+  give(() => claims(other.nonce, { email: "other-w@example.com", sub: "8803" }));
+  await back(other);
+  const o = [...db.accounts].find(([, r]) => r.m === "other-w@example.com");
+  ok(o && !db.quiet.has(o[0]), "report sign-in: any other w value is ignored");
+  const nowMs = Date.now();
+  db.reportIn.set("old", { e: nowMs - 1 }); db.reportIn.set("new", { e: nowMs + 3600000 });
+  await worker.scheduled({}, aenv);
+  ok(!db.reportIn.has("old") && db.reportIn.has("new"), "report sign-in: the nightly job removes old purpose rows");
+  db.reportIn.clear(); db.states.clear();
+  for (const [id] of [...db.accounts]) if (/@example.com$/.test(db.accounts.get(id).m) && /^(report-only|plain-signin|other-w)/.test(db.accounts.get(id).m)) { db.accounts.delete(id); db.quiet.delete(id); }
+  for (const k of [...db.identities.keys()]) if (/\|88\d\d$/.test(k)) db.identities.delete(k);
+  for (const k of [...db.sessions.keys()]) db.sessions.delete(k);
+}
+
 // ---- Sending news to the Stay in touch list (sync/news.js) ----
 {
   const { parseNote, run: runTool } = await import("../tools/sync-news.mjs");
@@ -1013,6 +1045,244 @@ ok(authLimited.LIMIT_AUTH_START.seen.get("9.9.9.9") === 5 && authLimited.LIMIT_A
   ok(/Not ready\. Still missing: MAIL_KEY/.test(out.join()), "tool: a 503 with names still lists them");
   globalThis.fetch = realF;
   reset();
+}
+
+// ---- Report a problem by mail (sync/report.js) ----
+{
+  const rdb = fakeD1();
+  const MKEY = "m".repeat(40), TO = "info@example.org", PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";   // a real 1 × 1 PNG
+  const renv = { DB: rdb, GROWNUPS: rdb, ORIGINS: ORIGIN, MAIL_KEY: MKEY, RESEND_API_KEY: "re_test", MAIL_FROM: "loopy <news@mail.example>", REPORT_TO: TO, REPORT_FROM: "loopy <reports@mail.example>", REPORT_BITS: "10", MAIL_RETRY_MS: 1 };
+  const said = [];
+  const rq = async (method, path, body, e = renv, origin = ORIGIN, raw) => {
+    const res = await worker.fetch(new Request("https://sync.test" + path, { method, body: raw !== undefined ? raw : body === undefined ? undefined : JSON.stringify(body),
+      headers: { Origin: origin, "Content-Type": "text/plain" } }), e);
+    const t = await res.text(); said.push(t);
+    return { n: res.status, j: t ? JSON.parse(t) : null, h: res.headers };
+  };
+  // The page's side of the puzzle: find n so the first d bits of SHA-256(c:n) are zero.
+  const solve = async (c, d) => {
+    for (let n = 0; ; n++) {
+      const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(c + ":" + n)));
+      let z = true; for (let i = 0; i < d; i++) if (h[i >> 3] & (0x80 >> (i & 7))) { z = false; break; }
+      if (z) return String(n);
+    }
+  };
+  const fresh = async () => { const p = await rq("GET", "/report/puzzle"); return { c: p.j.c, n: await solve(p.j.c, p.j.d) }; };
+  const hk = await crypto.subtle.importKey("raw", new TextEncoder().encode(MKEY), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signed = async ms => { const rand = "A".repeat(22); return ms + "." + rand + "." + b64u(new Uint8Array(await crypto.subtle.sign("HMAC", hk, new TextEncoder().encode("loopy-puzzle:" + ms + "." + rand)))); };
+  const note = (m, extra = {}) => ({ k: "answer", g: "math/plus-minus", t: "7 + 5 shows 11.\n**bold**", l: "en", m, ...extra });
+  const go = async (body, e = renv) => rq("POST", "/report", { ...(await fresh()), ...body }, e);
+  const today = () => new Date().toISOString().slice(0, 10);
+  const count = k => (rdb.reportDay.get(today() + "|" + k) || { n: 0 }).n;
+  const SES = "S".repeat(43);
+  const acct = async (id, m, s) => { rdb.accounts.set(id, { m, l: "en", f: null, c: 1, t: Date.now() }); rdb.sessions.set(await sha("loopy-session:" + s), { a: id, e: Date.now() + 1e6 }); };
+
+  // The mail service stand-in: records every call, answers with `answer`.
+  const mails = []; let answer = () => new Response("{}", { status: 200 });
+  const realF = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { mails.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) }); return answer(); };
+
+  // Off until everything is set; another site is refused.
+  for (const [what, e] of [["no emails database", { ...renv, GROWNUPS: undefined }], ["no mail key", { ...renv, RESEND_API_KEY: "" }], ["a short MAIL_KEY", { ...renv, MAIL_KEY: "short" }], ["no REPORT_TO", { ...renv, REPORT_TO: "" }], ["no sender", { ...renv, REPORT_FROM: "", MAIL_FROM: "" }]]) {
+    const a = await rq("GET", "/report/puzzle", undefined, e), b = await rq("POST", "/report", note("a@example.com"), e);
+    ok(a.n === 503 && a.j.why === "off" && b.n === 503 && b.j.why === "off", "report: off with " + what + ": 503 on both routes");
+  }
+  ok((await rq("GET", "/report/puzzle", undefined, { ...renv, REPORT_FROM: "" })).n === 200, "report: an empty REPORT_FROM falls back to MAIL_FROM");
+  let r = await rq("GET", "/report/puzzle", undefined, renv, "https://evil.example");
+  ok(r.n === 403 && r.j.why === "origin" && !r.h.get("Access-Control-Allow-Origin"), "report: another site: 403 origin and no CORS header");
+  r = await rq("POST", "/report", note("a@example.com"), renv, "https://evil.example");
+  ok(r.n === 403 && r.j.why === "origin" && !r.h.get("Access-Control-Allow-Origin") && mails.length === 0, "report: another site cannot post either");
+  ok((await rq("POST", "/report/puzzle", {})).n === 405 && (await rq("GET", "/report")).n === 405, "report: the wrong method: 405");
+
+  // The puzzle
+  r = await rq("GET", "/report/puzzle");
+  ok(r.n === 200 && /^\d{13}\.[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{43}$/.test(r.j.c) && r.j.d === 10 && r.h.get("Access-Control-Allow-Origin") === ORIGIN, "report: GET /report/puzzle gives { c, d } (d clamped to 10 to 20)");
+  ok((await rq("GET", "/report/puzzle", undefined, { ...renv, REPORT_BITS: "99" })).j.d === 20 && (await rq("GET", "/report/puzzle", undefined, { ...renv, REPORT_BITS: "x" })).j.d === 15, "report: REPORT_BITS is clamped to 20 and defaults to 15");
+  const p = await fresh();
+  let bad = 0; for (let i = 0; bad === 0 && i < 50; i++) { const q = await rq("GET", "/report/puzzle"); const wrong = String(Number(await solve(q.j.c, 10)) + 1); const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(q.j.c + ":" + wrong))); if ((h[0] << 2 | h[1] >> 6) !== 0) { bad++; ok((await rq("POST", "/report", { ...note("a@example.com"), c: q.j.c, n: wrong })).n === 403, "report: a wrong answer: 403"); } }
+  // A byte in the signed part changes (the first random letter, index 14), the signature stays, and the forged one is solved: only the signature check can say no.
+  const forged = p.c.slice(0, 14) + (p.c[14] === "A" ? "B" : "A") + p.c.slice(15);
+  r = await rq("POST", "/report", { ...note("a@example.com"), c: forged, n: await solve(forged, 10) });
+  ok(forged !== p.c && forged.slice(-43) === p.c.slice(-43) && r.n === 403 && r.j.why === "puzzle", "report: a forged puzzle (signed part changed, solved): 403 puzzle");
+  const old = await signed(Date.now() - 11 * 60000), soon = await signed(Date.now() + 3600000);
+  ok((await rq("POST", "/report", { ...note("a@example.com"), c: old, n: await solve(old, 10) })).n === 403, "report: a puzzle older than 10 minutes: 403");
+  ok((await rq("POST", "/report", { ...note("a@example.com"), c: soon, n: await solve(soon, 10) })).n === 403, "report: a puzzle from the future: 403");
+  ok((await rq("POST", "/report", { ...note("a@example.com"), c: "nope", n: "1" })).n === 403, "report: a puzzle that is not one: 403");
+  ok(mails.length === 0, "report: no mail went out for any of these");
+
+  // A typed email
+  r = await rq("POST", "/report", { ...note(" Mum@Example.com "), ...p, p: PNG });
+  ok(r.n === 200 && r.j.ok === true && mails.length === 1, "report: a typed email: 200 and one mail");
+  const mm = mails[0];
+  ok(mm.url === "https://api.resend.com/emails" && JSON.stringify(mm.body.to) === JSON.stringify([TO]) && mm.body.reply_to === "mum@example.com" && mm.body.from === "loopy <reports@mail.example>", "report: it goes to REPORT_TO only, with the grown-up's email as reply_to");
+  ok(mm.body.subject === "[loopy problem] math/plus-minus: The answer seems wrong", "report: the subject names the page and the English kind (" + mm.body.subject + ")");
+  ok(/\n\nNote:\n7 \+ 5 shows 11\./.test(mm.body.text), "report: a fixed Note: line comes before the note, so a fake From: line inside it is plainly part of the note");
+  ok(/From: mum@example\.com \(email not checked: do not mail it automatically\)/.test(mm.body.text) && /Language: English/.test(mm.body.text) && !/\*\*/.test(mm.body.text) && /7 \+ 5 shows 11\./.test(mm.body.text) && /Attached: loopy-plus-minus\.png \(1 KB\)/.test(mm.body.text), "report: the text says the email is not checked, the language, the note without ** and the picture");
+  {
+    const rows = [...rdb.reportDay.keys()], mrows = rows.filter(k => k.startsWith(today() + "|m:"));
+    ok(rows.length > 0 && mrows.length === 1 && !JSON.stringify(rows).includes("@") && !JSON.stringify(rows).includes("mum") && /^[A-Za-z0-9_-]{43}$/.test(mrows[0].slice((today() + "|m:").length)), "report: the stored rows hold an HMAC of the email, not the address");
+  }
+  ok(mm.body.html === undefined && !("cc" in mm.body) && !("bcc" in mm.body), "report: plain text only, no html, cc or bcc");
+  ok(mm.body.attachments.length === 1 && mm.body.attachments[0].filename === "loopy-plus-minus.png" && mm.body.attachments[0].content === PNG, "report: the picture is attached as loopy-<game>.png");
+  ok(/^loopy-report-[0-9a-f]{32}$/.test(mm.headers["Idempotency-Key"]) && mm.headers.Authorization === "Bearer re_test", "report: the mail has an Idempotency-Key");
+  r = await rq("POST", "/report", { ...note("mum@example.com"), ...p });
+  ok(r.n === 409 && r.j.why === "used" && mails.length === 1, "report: the same puzzle twice: 409 used, no second mail");
+  r = await go(note("mum@example.com", { g: "", l: "de", k: "idea" }));
+  ok(r.n === 200 && mails[1].body.subject === "[loopy problem] home: An idea, a question or a thank you" && /Language: German/.test(mails[1].body.text) && !mails[1].body.attachments && !/Attached/.test(mails[1].body.text), "report: no game and German: subject says home, no attachment");
+
+  // Signed in
+  await acct("acc1", "grown@example.com", SES);
+  r = await go({ k: "broken", g: "math/plus-minus", t: "It froze.", l: "en", s: SES });
+  ok(r.n === 200 && mails[2].body.reply_to === "grown@example.com" && /From: grown@example\.com \(Google-checked\)/.test(mails[2].body.text) && !/not checked/.test(mails[2].body.text), "report: signed in: 200, Google-checked, the account's email");
+  ok((await go({ k: "broken", g: "", t: "x", l: "en", s: "U".repeat(43) })).j.why === "session" && (await go({ k: "broken", g: "", t: "x", l: "en", s: "U".repeat(43) })).n === 401, "report: an unknown session: 401");
+  await rdb.sessions.set(await sha("loopy-session:" + "E".repeat(43)), { a: "acc1", e: Date.now() - 1 });
+  ok((await go({ k: "broken", g: "", t: "x", l: "en", s: "E".repeat(43) })).n === 401, "report: an expired session: 401");
+  ok((await go({ k: "broken", g: "", t: "x", l: "en", s: "short" })).n === 401, "report: a session that is not the right shape: 401");
+  const before = mails.length;
+  ok((await go({ k: "broken", g: "", t: "x", l: "en", s: SES, m: "a@example.com" })).n === 400 && (await go({ k: "broken", g: "", t: "x", l: "en" })).n === 400, "report: both s and m, or neither: 400");
+
+  // Shapes
+  const shapes = [["a bad kind", { k: "other" }], ["a note over 3000", { t: "x".repeat(3001) }], ["a picture that is not a PNG", { p: "AAAA" + "A".repeat(100) }],
+    ["a bad game", { g: "../etc" }], ["a bad language", { l: "fr" }], ["a newline in the kind", { k: "idea\nBcc: x" }], ["a newline in the game", { g: "math/a\nb" }],
+    ["a newline in the language", { l: "en\n" }], ["a newline in the email", { m: "a@example.com\nBcc: b@example.com" }], ["an email that is not one", { m: "nope" }], ["a note that is not text", { t: 5 }]];
+  for (const [what, extra] of shapes) { const x = await go(note("sh@example.com", extra)); ok(x.n === 400 && (x.j.why === "shape" || x.j.why === "email"), "report: " + what + ": 400"); }
+  ok((await go(note("sh@example.com", { p: PNG + "A".repeat(400000) }))).n === 413, "report: a picture over 400,000 characters: 413");
+  ok((await rq("POST", "/report", undefined, renv, ORIGIN, "x".repeat(700000))).n === 413, "report: a body over 600 KB: 413");
+  {
+    const stream = n => new ReadableStream({ start(c) { const chunk = new Uint8Array(100000).fill(120); for (let i = 0; i < n; i++) c.enqueue(chunk); c.close(); } });
+    const big = await worker.fetch(new Request("https://sync.test/report", { method: "POST", body: stream(7), duplex: "half", headers: { Origin: ORIGIN, "Content-Type": "text/plain" } }), renv);
+    ok(big.status === 413 && (await big.json()).why === "big", "report: a 700 KB stream with no Content-Length: 413");
+  }
+  ok((await rq("POST", "/report", undefined, renv, ORIGIN, "\u00e9".repeat(310000))).n === 413, "report: 310,000 two-byte letters (620,000 bytes): 413");
+  ok((await go(note("sh@example.com", { t: "  ", p: "" }))).n === 400 && (await go(note("sh@example.com", { t: "" }))).n === 400, "report: an empty note with no picture: 400");
+  ok((await go(note("sh@example.com", { p: PNG.slice(0, -3) + "=A=" }))).n === 400 && (await go(note("sh@example.com", { p: PNG + "===" }))).n === 400, "report: an = anywhere but the very end (or three of them): 400");
+  {
+    const raw = Buffer.from(PNG, "base64"), pic = bytes => Buffer.from(bytes).toString("base64");
+    const wide = Buffer.from(raw); wide.writeUInt32BE(5000, 16);
+    const bad = [["only the signature and zeros", "iVBORw0KGgo" + "A".repeat(2000)], ["no IEND at the end", pic(raw.subarray(0, raw.length - 12))],
+      ["bytes after IEND", pic(Buffer.concat([raw, Buffer.from([0])]))], ["a side of 5000 pixels", pic(wide)], ["IHDR missing", pic(Buffer.concat([raw.subarray(0, 8), raw.subarray(33)]))]];
+    for (const [what, p] of bad) ok((await go(note("sh@example.com", { p }))).n === 400, "report: a picture with " + what + ": 400");
+    ok(mails.length === before, "report: no broken picture sent a mail");
+  }
+  ok((await rq("POST", "/report", undefined, renv, ORIGIN, "not json")).n === 400 && (await rq("POST", "/report", undefined, renv, ORIGIN, "[]")).n === 400, "report: not JSON, or not an object: 400");
+  ok(mails.length === before, "report: no bad request sent a mail");
+
+  // Caps
+  rdb.reportDay.clear(); mails.length = 0;
+  const codes = []; for (let i = 0; i < 6; i++) { const x = await go(note("same@example.com")); codes.push(x.n + (x.j.why ? ":" + x.j.why : "")); }
+  ok(codes.join() === "200,200,200,200,200,429:you" && mails.length === 5, "report: the 6th from one sender in a day: 429 you (" + codes.join() + ")");
+  ok(count("typed") === 5 && count("all") === 5, "report: a refused one counts nothing in the shared totals");
+  rdb.reportDay.clear(); mails.length = 0;
+  for (let i = 0; i < 30; i++) await go(note("t" + i + "@example.com"));
+  ok(mails.length === 30 && count("typed") === 30, "report: 30 typed emails go out");
+  r = await go(note("t31@example.com"));
+  ok(r.n === 429 && r.j.why === "day" && mails.length === 30 && count("all") === 30, "report: the 31st typed one: 429 day");
+  r = await go({ k: "idea", g: "", t: "hi", l: "en", s: SES });
+  ok(r.n === 200 && mails.length === 31, "report: a signed-in one still goes out when the typed ones are used up");
+  await acct("acc2", "two@example.com", "T".repeat(43)); await acct("acc3", "three@example.com", "V".repeat(43));
+  const last = await fresh();   // taken before the day is full: from then on the puzzle itself says 429
+  for (let i = 0; i < 4; i++) await go({ k: "idea", g: "", t: "hi", l: "en", s: SES });
+  for (let i = 0; i < 5; i++) await go({ k: "idea", g: "", t: "hi", l: "en", s: "T".repeat(43) });
+  ok(mails.length === 40 && count("all") === 40, "report: 40 in all (" + mails.length + ")");
+  r = await rq("POST", "/report", { ...last, k: "idea", g: "", t: "hi", l: "en", s: "V".repeat(43) });
+  ok(r.n === 429 && r.j.why === "day" && mails.length === 40, "report: the 41st: 429 day");
+  r = await rq("GET", "/report/puzzle");
+  ok(r.n === 429 && r.j.why === "day", "report: with the day full the puzzle says so too");
+
+  // A puzzle works once, also over UTC midnight (its used-mark has no day in the key)
+  {
+    const RealDate = Date; let fake = RealDate.parse("2031-05-05T23:58:00Z");
+    globalThis.Date = class extends RealDate { constructor(...x) { super(...(x.length ? x : [fake])); } static now() { return fake; } };
+    try {
+      rdb.reportDay.clear(); const m0 = mails.length;
+      const q = await fresh();
+      r = await rq("POST", "/report", { ...note("night@example.com"), ...q });
+      ok(r.n === 200 && mails.length === m0 + 1, "report: a puzzle at 23:58 works");
+      fake = RealDate.parse("2031-05-06T00:03:00Z");
+      r = await rq("POST", "/report", { ...note("night@example.com"), ...q });
+      ok(r.n === 409 && r.j.why === "used" && mails.length === m0 + 1, "report: the same puzzle at 00:03 the next day: 409 used");
+    } finally { globalThis.Date = RealDate; }
+    rdb.reportDay.clear();
+  }
+
+  // The mail service says no
+  rdb.reportDay.clear(); mails.length = 0;
+  answer = () => new Response(JSON.stringify({ name: "application_error" }), { status: 500 });
+  r = await go(note("fail@example.com"));
+  ok(r.n === 502 && r.j.why === "mail" && count("all") === 0 && count("typed") === 0 && [...rdb.reportDay].filter(([k, v]) => /\|m:/.test(k) && v.n !== 0).length === 0, "report: the mail service says no: 502 and the counts are given back");
+  answer = () => new Response(JSON.stringify({ name: "daily_quota_exceeded" }), { status: 429 });
+  r = await go(note("quota@example.com"));
+  ok(r.n === 429 && r.j.why === "day" && count("closed") === 1 && count("all") === 0 && count("typed") === 0, "report: the mail service's quota: 429 day, the counts are given back and the day is closed by its own marker");
+  ok((await rq("GET", "/report/puzzle")).n === 429, "report: and the puzzle says so");
+  answer = () => new Response("{}", { status: 200 });
+  {
+    rdb.reportDay.delete(today() + "|closed");
+    const q = await fresh();   // taken while the day is open
+    rdb.reportDay.set(today() + "|closed", { d: today(), n: 1 });
+    mails.length = 0;
+    const x = await rq("POST", "/report", { ...note("closed@example.com"), ...q });
+    ok(x.n === 429 && x.j.why === "day" && mails.length === 0 && count("all") === 0, "report: a closed day refuses a report and sends no mail");
+  }
+  {
+    // Another report closes the day between this one's counts and its call to the mail service: no call is made.
+    rdb.reportDay.clear(); mails.length = 0;
+    const q = await fresh();
+    const real = rdb.prepare.bind(rdb);
+    rdb.prepare = sql => {
+      const st = real(sql);
+      if (!/^INSERT INTO report_day/.test(sql)) return st;
+      let args = [];
+      const bind = st.bind.bind(st), run = st.run.bind(st);
+      st.bind = (...a) => { args = a; return bind(...a); };
+      st.run = async () => { const r = await run(); if (String(args[0]).endsWith("|all")) rdb.reportDay.set(today() + "|closed", { d: today(), n: 1 }); return r; };
+      return st;
+    };
+    const x = await rq("POST", "/report", { ...note("race@example.com"), ...q });
+    rdb.prepare = real;
+    ok(x.n === 429 && x.j.why === "day" && mails.length === 0 && count("all") === 0 && count("typed") === 0 && count("closed") === 1, "report: a day closed while this report waited: 429, no mail, the counts given back");
+  }
+  // A failed report with the day nearly full: its refund works and does not close or reopen anything.
+  rdb.reportDay.clear(); mails.length = 0;
+  rdb.reportDay.set(today() + "|all", { d: today(), n: 39 });
+  answer = () => new Response(JSON.stringify({ name: "application_error" }), { status: 500 });
+  r = await go(note("edge@example.com"));
+  ok(r.n === 502 && count("all") === 39 && count("closed") === 0, "report: a failed report at 39 of 40 gives its count back and closes nothing");
+  answer = () => new Response("{}", { status: 200 });
+  r = await go(note("edge@example.com"));
+  ok(r.n === 200 && count("all") === 40, "report: the 40th one still goes out after that refund");
+  // The mail service's quota while 40 ordinary counts exist: the refund works, the marker keeps the day shut.
+  rdb.reportDay.clear(); rdb.reportDay.set(today() + "|all", { d: today(), n: 39 });
+  const q3 = await fresh();   // taken before the day closes
+  answer = () => new Response(JSON.stringify({ name: "daily_quota_exceeded" }), { status: 429 });
+  r = await go(note("edge2@example.com"));
+  ok(r.n === 429 && count("all") === 39 && count("closed") === 1, "report: the quota at the 40th: the count is given back, the marker stays");
+  answer = () => new Response("{}", { status: 200 }); mails.length = 0;
+  r = await rq("POST", "/report", { ...note("edge3@example.com"), ...q3 });
+  ok(r.n === 429 && r.j.why === "day" && mails.length === 0, "report: the day stays closed although 39 of 40 are counted");
+  answer = () => new Response("{}", { status: 200 });
+  rdb.reportDay.clear();
+
+  // The database is down
+  mails.length = 0;
+  const downDb = { prepare() { throw new Error("down"); }, batch() { throw new Error("down"); } };
+  r = await rq("GET", "/report/puzzle", undefined, { ...renv, GROWNUPS: downDb });
+  ok(r.n === 503 && r.j.why === "db" && mails.length === 0, "report: a database that fails: 503 db");
+
+  // Nothing personal is kept or said
+  ok(!said.join("").includes("@") && !JSON.stringify([...rdb.reportDay]).includes("@"), "report: no answer and no count row holds an address");
+  ok(!JSON.stringify([...rdb.reportDay]).includes("example"), "report: the count rows hold no part of an address");
+
+  // The nightly job
+  rdb.reportDay.set("2000-01-01|all", { d: "2000-01-01", n: 3 }); rdb.reportDay.set(today() + "|all", { d: today(), n: 2 });
+  await worker.scheduled({}, renv);
+  ok(!rdb.reportDay.has("2000-01-01|all") && rdb.reportDay.has(today() + "|all"), "report: the nightly job deletes the counts of earlier days and keeps today's");
+
+  // The address limit has its own counter
+  const rl = { ...renv, LIMIT: limiter(100), LIMIT_REPORT: limiter(1) };
+  const gp = ip => worker.fetch(new Request("https://sync.test/report/puzzle", { headers: { Origin: ORIGIN, "CF-Connecting-IP": ip } }), rl);
+  const g1 = await gp("7.7.7.7"), g2 = await gp("7.7.7.7");
+  ok(g1.status === 200 && g2.status === 429 && (await g2.text()) === "" && (await gp("8.8.8.8")).status === 200 && rl.LIMIT.seen.size === 0 && rl.LIMIT_REPORT.seen.get("7.7.7.7") === 2, "report: the address limit answers 429 with no body, counted apart from LIMIT");
+  globalThis.fetch = realF;
 }
 
 globalThis.fetch = realFetch;

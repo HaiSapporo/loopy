@@ -1,6 +1,6 @@
 # How to report a security problem in loopy (RFC 9116)
-Contact: https://github.com/amalrajvinoth/loopy/security/advisories/new
-Policy: https://github.com/amalrajvinoth/loopy/blob/main/SECURITY.md
+Contact: mailto:info@loopykids.de
+Policy: https://loopykids.de/guide/help/security/
 Preferred-Languages: en, de
 Canonical: https://loopykids.de/.well-known/security.txt
 Expires: 2027-10-15T00:00:00.000Z

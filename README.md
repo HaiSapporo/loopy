@@ -83,7 +83,7 @@ Open it with the Grown-ups button at the bottom of the home page.
 - **Help.** After each answer, the game shows a short reason, so kids learn from mistakes.
 - **Last 5.** Each game shows the last 5 answers as green and red dots.
 - **Back.** The big button with the loopy bunny at the top of a game goes back to all games.
-- **Report a problem.** In a game, tap the small flag at the top (or **Report a problem** in **Settings**) when a question or answer is wrong, or something looks wrong. loopy makes a picture of the screen to save, and **Open GitHub** opens a form with the details filled in. Nothing is sent until a grown-up sends it on GitHub.
+- **Report a problem.** In a game, tap the small flag at the top (or **Report a problem** in **Settings**). Use it when a question or answer is wrong, or something looks wrong. loopy makes a picture of the screen. A grown-up then signs in with Google or types an email and taps **Send**. The report goes by email to info@loopykids.de. No GitHub account is needed. Nothing is sent until **Send** is tapped.
 - **Worksheets.** In every game except Today's 10, tap **Settings**, then **Print worksheet**. You get 20 problems at the child's level on one page (nine boards in Chess Puzzles), and the answers on a second page. It works on A4 and US Letter paper, and you can save it as a PDF from the print window.
 
 In a game, tap **Settings** to change age, language, colors, the reading font, sound or level.
@@ -93,13 +93,13 @@ In a game, tap **Settings** to change age, language, colors, the reading font, s
 - **How to use loopy:** the [guide](https://amalrajvinoth.github.io/loopy/guide/), with a page for every game.
 - **For teachers and parents:** one page, in German and English, that prints on one A4 sheet with a QR code. See [For teachers](https://amalrajvinoth.github.io/loopy/help/teachers/).
 - **Questions:** see the [FAQ](FAQ.md), also on the site's [Help page](https://amalrajvinoth.github.io/loopy/help/).
-- **Feedback:** report problems, share ideas or ask questions. See [Helping with Loopy](CONTRIBUTING.md).
-- **Security:** please report problems privately. See [SECURITY.md](SECURITY.md).
+- **Feedback:** report problems, share ideas or ask questions with the flag in a game, or write to info@loopykids.de. See [Helping with Loopy](CONTRIBUTING.md).
+- **Security:** please report problems privately, by email to info@loopykids.de. See [SECURITY.md](SECURITY.md).
 - **Be kind:** see the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Your data stays on your device
 
-Stars, settings, children's names and the answers on the grown-ups' page are saved in your browser. Nothing is sent anywhere, unless a grown-up turns on Family sync (below) leaves their email under **Grown-ups** (below) or signs in with Google (below). There are no ads and no tracking, and loopy's pages load nothing from outside, not even fonts. Signing in with Google sends the browser to Google's own page. The [privacy note](https://amalrajvinoth.github.io/loopy/privacy/) says it all in plain words, in English and German.
+Stars, settings, children's names and the answers on the grown-ups' page are saved in your browser. Nothing is sent anywhere, unless a grown-up turns on Family sync (below), leaves their email under **Grown-ups** (below), signs in with Google (below) or sends a report with the flag (above). There are no ads and no tracking, and loopy's pages load nothing from outside, not even fonts. Signing in with Google sends the browser to Google's own page. The [privacy note](https://amalrajvinoth.github.io/loopy/privacy/) says it all in plain words, in English and German.
 Everything is saved twice in the browser: in IndexedDB (a bigger store) and in localStorage (quick to read when a page opens). If one is cleared, loopy brings it back from the other. Once a child has stars, loopy asks the browser to keep them (persistent storage). If IndexedDB is blocked, for example in a private window, loopy works from localStorage alone.
 To move stars to another device, open the home page and tap **Move my stars to another device**. Scan the QR code with the other device's camera, tap **Send** to share the link, or copy the code or the link across. **Save backup** writes the code to a small file (`loopy-stars-<date>.json`) that lands in Downloads or Files, so iCloud Drive or Google Drive can keep it; **Open backup** loads such a file. The QR code is drawn on the device and the file is made on the device, so still nothing is sent anywhere. With two or more children, pick everyone or one child. The code also carries the day streak, progress, Last 5, the age, the game levels and settings, and the last game. The link holds the code after the `#`, so it never reaches the web server; opening it asks first. Loading a code only adds, it never takes anything away. Old codes still load. A grown-up signed in with Google who also has Family sync on does not see this box (or its backup buttons): the stars already reach every device that joined the family. Signing out in ⚙ Settings shows it again; Family sync stays on.
 

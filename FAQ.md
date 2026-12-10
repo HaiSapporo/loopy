@@ -12,7 +12,7 @@ Yes. Loopy is free. There are no ads, no sign-up to play and nothing to buy. On 
 
 ## Does Loopy collect data about my child?
 
-No. Children never need an account. There are no ads, no tracking and no analytics. Stars and settings are saved only in this browser on this device. Even the fonts are stored on the Loopy site, so while a child plays, your browser talks only to Loopy. The one exception is Family sync, and only if a grown-up turns it on. It sends a copy of the stars. That copy is locked on your device first, so the server can't read it, unless a signed-in grown-up chooses to keep the family code with their account (off by default). A grown-up can also leave their own email under **Grown-ups** in Settings; nothing about the child is in it. A grown-up can also sign in with Google instead; Loopy then keeps the checked email and nothing about the child (and, only if you tick it, the family code, sealed). The server counts how many families use Family sync and how many grown-ups left an email. Those counts are posted on GitHub every Monday. Counts only, never who. See the [privacy note](https://amalrajvinoth.github.io/loopy/privacy/).
+No. Children never need an account. There are no ads, no tracking and no analytics. Stars and settings are saved only in this browser on this device. Even the fonts are stored on the Loopy site, so while a child plays, your browser talks only to Loopy. The exceptions are Family sync, only if a grown-up turns it on, and a report a grown-up sends with the flag, only when they tap **Send**. Family sync sends a copy of the stars. That copy is locked on your device first, so the server can't read it, unless a signed-in grown-up chooses to keep the family code with their account (off by default). A grown-up can also leave their own email under **Grown-ups** in Settings; nothing about the child is in it. A grown-up can also sign in with Google instead; Loopy then keeps the checked email and nothing about the child (and, only if you tick it, the family code, sealed). The server counts how many families use Family sync and how many grown-ups left an email. Those counts are posted on GitHub every Monday. Counts only, never who. See the [privacy note](https://amalrajvinoth.github.io/loopy/privacy/).
 
 ## Which ages is Loopy for?
 
@@ -129,7 +129,7 @@ Loopy was made by a parent for their own child. It is open source, so anyone can
 
 ## A question or answer in a game is wrong. How do I tell you?
 
-Tap the small flag at the top of the game (or Report a problem in Settings). Pick what is wrong: the question, the answer, or something that looks wrong. Loopy makes a picture of the screen; tap Save picture. Then tap Open GitHub. It opens a form with the details filled in: the game, what was on the screen, the last answer, the age, language, theme, screen size and browser. Add the picture and send it. Nothing is sent until you send the form on GitHub. The child's name is never in it. GitHub is public and for ages 13 and up, so a grown-up should send it.
+Tap the small flag at the top of the game (or **Report a problem** in **Settings**). Pick what is wrong from the list of six. Add a note if you like. Loopy makes a picture of the screen, and you can leave it out. Tap **Next**. Then a grown-up ticks the box, signs in with Google or types an email, and taps **Send**. It goes by email to info@loopykids.de. The mail has the game, what was on the screen, the last answer, the age, language, theme, screen size and browser. The owner answers by hand. Nothing is sent until you tap Send. The child's name is never in it. No GitHub account is needed. If it does not send, the box says so and shows **Copy text** and a mail link.
 
 ## What does "Practise next" on the grown-ups' page do?
 
@@ -153,8 +153,8 @@ Yes. On the grown-ups' page, tap **Share this week**. You get a card with the we
 
 ## How do I send feedback or report a problem?
 
-See [Helping with Loopy](CONTRIBUTING.md). You need a free GitHub account (ages 13 and up). Everything on GitHub is public, so never share a child's personal details.
+Tap the flag in a game, or write to info@loopykids.de. You do not need a GitHub account. See [Helping with Loopy](CONTRIBUTING.md). Never share a child's personal details.
 
 ## I found a security problem. What do I do?
 
-Please do not post it in public. Follow the steps in [SECURITY.md](SECURITY.md).
+Please do not post it in public. Write a plain email to info@loopykids.de. No GitHub and no sign-in needed. See [SECURITY.md](SECURITY.md).

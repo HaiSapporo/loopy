@@ -47,6 +47,7 @@ const MAX_CALLS = 30;           // calls to the mail service for one page, the s
 const LEASE_MS = 60 * 1000;     // one call works on a page for at most this long
 const WIDE = 10;                // a page of this many or more where every email failed is a mail problem, not bad addresses
 const RESEND = "https://api.resend.com/emails/batch";
+const RESEND_ONE = "https://api.resend.com/emails";
 
 // The two pages of the list. rowid is the row number SQLite keeps. It grows with each new row, but SQLite may reuse the number of the newest row after it was deleted, so a row added later can be missed by a send already past it (a rare, harmless miss).
 const PAGE1 = "SELECT rowid AS r, m, l FROM grownups WHERE rowid > ? ORDER BY rowid LIMIT ?";
@@ -120,6 +121,27 @@ async function resend(env, list, key) {
       if (again === 0) { await new Promise(r => setTimeout(r, Math.min(2000, Number(env.MAIL_RETRY_MS ?? 2000) || 0))); continue; }
     }
     if (res.status === 422 && name !== "invalid_from_address") return { s: "split" };
+    return { s: "mail", status: res.status };
+  }
+  return { s: "mail", status: 429 };
+}
+
+// One mail to Resend's single-mail route, for sync/report.js (the batch route above cannot carry attachments).
+// It shares the batch route's 429 handling: a quota answer is not retried, a rate limit waits and tries once more.
+// Returns { s: "ok" } | { s: "quota" } | { s: "mail", status }. key is the Idempotency-Key.
+export async function sendOne(env, one, key) {
+  for (let again = 0; again < 2; again++) {
+    let res;
+    try {
+      res = await fetch(RESEND_ONE, { method: "POST", headers: { "Authorization": "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json", "Idempotency-Key": key }, body: JSON.stringify(one) });
+    } catch (e) { return { s: "mail", status: 0 }; }
+    if (res.ok) return { s: "ok" };
+    let name = "";
+    try { name = String((await res.json()).name || ""); } catch (e) { /* no body */ }
+    if (res.status === 429) {
+      if (/quota/.test(name)) return { s: "quota" };
+      if (again === 0) { await new Promise(r => setTimeout(r, Math.min(2000, Number(env.MAIL_RETRY_MS ?? 2000) || 0))); continue; }
+    }
     return { s: "mail", status: res.status };
   }
   return { s: "mail", status: 429 };

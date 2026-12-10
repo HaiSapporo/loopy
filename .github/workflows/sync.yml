@@ -70,6 +70,7 @@ jobs:
           w d1 execute loopy-grownups --remote --yes --file grownups.sql
           w d1 execute loopy-grownups --remote --yes --file accounts.sql
           w d1 execute loopy-grownups --remote --yes --file news.sql
+          w d1 execute loopy-grownups --remote --yes --file reports.sql
           # The f column (linked family id, issue #169) once, on a table made before it existed
           w d1 execute loopy-grownups --remote --yes --command "SELECT f FROM grownups LIMIT 0" > /dev/null 2>&1 \
             || w d1 execute loopy-grownups --remote --yes --file grownups-link.sql

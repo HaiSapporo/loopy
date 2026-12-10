@@ -1,14 +1,11 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Share an idea
-    url: https://github.com/amalrajvinoth/loopy/discussions/new?category=ideas
-    about: Ideas for new games, subjects or features go here.
-  - name: Ask a question
-    url: https://github.com/amalrajvinoth/loopy/discussions/new?category=q-a
-    about: Questions about using Loopy. Check the FAQ first.
+  - name: Report a problem, share an idea or ask a question
+    url: https://loopykids.de/guide/help/report-a-problem/
+    about: In a game, tap the flag at the top. It sends your note by email, so you do not need a GitHub account. You can also write to info@loopykids.de.
   - name: Read the FAQ
-    url: https://amalrajvinoth.github.io/loopy/help/
+    url: https://loopykids.de/help/
     about: Answers to common questions.
   - name: Report a security problem privately
-    url: https://github.com/amalrajvinoth/loopy/security/advisories/new
-    about: Please do not post security problems in public.
+    url: https://loopykids.de/guide/help/security/
+    about: Send a plain email to info@loopykids.de. Please do not post security problems in public.

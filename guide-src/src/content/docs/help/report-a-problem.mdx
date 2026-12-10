@@ -1,6 +1,6 @@
 ---
 title: Report a problem
-description: Tell us about a wrong question, a bug or an idea, with the 🚩 flag in a game or the Help page.
+description: Tell loopy's owner about a wrong question, a bug, an idea or a thank you, with the 🚩 flag in a game. It goes by email.
 sidebar:
   order: 2
 ---
@@ -8,45 +8,56 @@ import Shot from "~/components/Shot.astro";
 
 Is a sum wrong? Tap the 🚩 flag. Then ask a grown-up to help.
 
-<Shot name="report" alt="The Report a problem box with three choices, a note and a picture of the screen" />
+<Shot name="report" alt="The Report a problem box, step 1: a list of what is wrong, a note and a picture of the screen" />
 
-Reports go to loopy's page on GitHub, a separate website. Everything there is public. GitHub accounts are for ages 13 and up, so a grown-up should send it. Never write a child's name or other personal details.
+The report goes by email to loopy's owner. You do not need a GitHub account. A grown-up sends it, because step 2 asks for an email. Never write a child's name or other personal details.
 
 ## The 🚩 flag in a game
 
 Every game has a small 🚩 flag at the top, next to ⚙ Settings. On a narrow screen it may hide. Then use **Report a problem** inside ⚙ Settings. It does the same.
 
+### Step 1: what is wrong
+
 1. Tap the 🚩 flag.
-2. Pick what is wrong: **The question is wrong**, **The answer seems wrong** or **Something looks wrong**.
+2. Pick what is wrong from the list of six. It runs from **The question is wrong** to **Idea, question or thanks**.
 3. Add a note if you like, under "Anything else? (optional)". For example: "7 + 5 should be 12".
-4. loopy makes a picture of the screen. Tap **Save picture**. Some browsers cannot make it. Then take a screenshot with the device's buttons.
-5. Tap **Open GitHub**. A form opens in a new tab, with the details filled in.
-6. Add the picture to the form, check it, and send it.
+4. loopy makes a picture of the screen and sends it along. Untick **Send the picture** to leave it out. **Save picture** keeps a copy on your device. Some browsers cannot make it. Then take a screenshot with the device's buttons.
+5. Tap **Next**.
 
-Nothing is sent by itself. Nothing leaves your device until you send the form on GitHub. **Copy text** copies the details, if you would rather paste them.
+### Step 2: a grown-up sends it
 
-The details are: the problem you picked, the game, what was on the screen, the last answer, the age, language, theme, Easier to read, screen size, browser and loopy version. The child's name is never in it.
+1. The box says who gets the report: loopy's owner, by email.
+2. A grown-up ticks the box: "I am a grown-up and I agree to the privacy note."
+3. Then the grown-up does one of two things:
+   - Taps **Sign in with Google**. The page goes to Google and comes back to the same game. The box opens again at step 2, with your note and the tick already on. The mail then says the email is checked by Google.
+   - Or types an email under "Your email, so we can answer". The mail says the email is not checked.
+4. Tap **Send**. The box says "Sent. Thank you!"
 
-## The Help page
+Already signed in with Google? The box says "Sending as" and your email. Tick the box and tap **Send**.
 
-Tap the **Help** button at the bottom of the home page. Under "Tell us what you think" are four links:
+Waited more than 10 minutes at Google? The box does not come back. Start again.
 
-- **Report a problem:** something broken or wrong. It opens a GitHub form.
-- **Share an idea:** a new game, subject or feature.
-- **Ask a question:** something the Help page does not answer.
-- **See all talks:** read what others said.
+## What happens next
 
-## On GitHub
+- The report goes through loopy's own server, then by email to `info@loopykids.de`. A mail service called Resend delivers it.
+- Nothing is sent until a grown-up taps **Send**.
+- The mail holds the problem you picked, your note, the game, what was on the screen and the last answer. It also holds the age, language, theme, Easier to read, screen size, browser and loopy version. The picture too, if it is on.
+- The child's name is never in it. loopy takes it out of the text and the picture, on your device.
+- loopy never answers by itself. The owner reads each report and answers by hand, from their own mailbox.
+- To stop spam, each person can send a few reports a day, and loopy takes about 40 a day in all. If the box says "loopy got many reports today. Try again tomorrow.", try again tomorrow.
 
-Problems go in GitHub **issues**. There are two forms:
+The [privacy note](/loopy/privacy/) says what is kept, where and for how long.
 
-- [Report a game problem](https://github.com/amalrajvinoth/loopy/issues/new?template=game-report.yml): the one the 🚩 flag fills in.
-- [Report a problem](https://github.com/amalrajvinoth/loopy/issues/new?template=problem.yml): for anything else. It asks where it happened, what went wrong, the device, the browser and the language.
+## If it does not send
 
-Ideas and questions go in GitHub **Discussions**:
+The box says "Not sent. Please try again." Try again in a moment.
 
-- [Share an idea](https://github.com/amalrajvinoth/loopy/discussions/new?category=ideas)
-- [Ask a question](https://github.com/amalrajvinoth/loopy/discussions/new?category=q-a)
-- [See all talks](https://github.com/amalrajvinoth/loopy/discussions)
+It also shows **Copy text** and a link to `info@loopykids.de`. The link opens your mail app with the details filled in. Or tap **Copy text**, paste it into an email and send it to `info@loopykids.de` yourself. The picture does not go this way.
 
-A security problem must not go here. See [Security](/loopy/guide/help/security/).
+## Ideas, questions and thanks
+
+Pick **Idea, question or thanks** in the same box. Or write to `info@loopykids.de`. Answers to common questions are on the Help page and in the [FAQ](/loopy/guide/help/faq/).
+
+## A security problem
+
+A security problem must not go in a public place. Write a plain email to `info@loopykids.de`. See [Security](/loopy/guide/help/security/).

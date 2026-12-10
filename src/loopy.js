@@ -2047,20 +2047,19 @@ window.Loopy.fresh = function (recent, make, keep) {
   else build();
 })();
 
-// Report a problem: a small flag button in a game's top bar, and the same in Settings. It opens a box with three choices
-// (the question is wrong, the answer seems wrong, something looks wrong), an optional note and a
-// picture of the screen. "Open GitHub" opens loopy's issue form in a new tab with the details filled
-// in; nothing is sent by itself. The picture is made in the browser when the flag is tapped (the page
-// is copied into an SVG and drawn on a canvas), so it can be saved and added to the issue by hand.
-// Some browsers cannot make it; then the box says to take a screenshot with the device instead.
+// Report a problem: a small flag button in a game's top bar, and the same in Settings. It opens a box in two steps: what
+// is wrong (a list of six), a note and a picture of the screen, then who is sending. "Send" mails it to loopy's owner
+// through the family sync server (sync/report.js); nothing leaves before Send is tapped. The picture is made in the
+// browser when the flag is tapped (the page is copied into an SVG and drawn on a canvas). Some browsers cannot make
+// it; then the box says to take a screenshot with the device instead.
 (function () {
   var FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2q2 0 3.1-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/></svg>';
   Loopy.addStrings({
-    en: { report: "Report a problem", rpWhat: "A wrong question or answer, or something that looks wrong." },
-    de: { report: "Problem melden", rpWhat: "Eine falsche Aufgabe oder Lösung, oder etwas sieht falsch aus." }
+    en: { report: "Report a problem", rpWhat: "Problem or idea." },
+    de: { report: "Problem melden", rpWhat: "Problem oder Idee." }
   });
   var el = Loopy.el;
-  // The box, the picture and the GitHub link are in loopy-report.js, loaded the first time the flag is tapped.
+  // The box, the picture and Send are in loopy-report.js, loaded the first time the flag is tapped.
   function open(btn) { Loopy.load("report").then(function () { Loopy.report.open(btn); }, function () {}); }
 
   // The flag sits before ⚙ Settings when the top bar has room. If not, the Settings button shows

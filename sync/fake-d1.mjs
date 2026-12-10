@@ -1,9 +1,9 @@
 // A small stand-in for Cloudflare D1, with just the queries sync/worker.js makes, for the tests
-// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats, grownups, and for sign-in accounts, identities, sessions and states, and kept (family codes kept with an account), news (notes being sent) and quiet (accounts that want no more notes).
+// (sync/test.mjs and tools/e2e/sync.mjs). Rows live in Maps: rows (families), stats, grownups, and for sign-in accounts, identities, sessions and states, and kept (family codes kept with an account), news (notes being sent), quiet (accounts that want no more notes), reportIn (sign-ins started from Report a problem) and reportDay (the counts of Report a problem).
 // Row numbers (rowid) for the news paging live in their own Map, so a row in grownups or accounts keeps exactly its columns.
 // One fake stands in for both databases (DB and GROWNUPS).
 export function fakeD1() {
-  const rows = new Map(), stats = new Map(), grownups = new Map(), accounts = new Map(), identities = new Map(), sessions = new Map(), states = new Map(), kept = new Map(), news = new Map(), quiet = new Map();
+  const rows = new Map(), stats = new Map(), grownups = new Map(), accounts = new Map(), identities = new Map(), sessions = new Map(), states = new Map(), kept = new Map(), news = new Map(), quiet = new Map(), reportDay = new Map(), reportIn = new Map();
   // SQLite's rowid: the next number for a row seen the first time (rows are numbered in the order they were added).
   const nums = { g: new Map(), a: new Map() }; let next = 0;
   const rowid = (kind, table) => { for (const k of table.keys()) if (!nums[kind].has(k)) nums[kind].set(k, ++next); return k => nums[kind].get(k); };
@@ -74,6 +74,7 @@ export function fakeD1() {
     if (/^DELETE FROM identities WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const [k, r] of identities) if (!accounts.has(r.a)) { identities.delete(k); n++; } return { changes: n }; }
     if (/^DELETE FROM sessions WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const [h, r] of sessions) if (!accounts.has(r.a)) { sessions.delete(h); n++; } return { changes: n }; }
     if (/^DELETE FROM identities WHERE a = \?$/.test(sql)) { let n = 0; for (const [k, r] of identities) if (r.a === a[0]) { identities.delete(k); n++; } return { changes: n }; }
+    if (/^SELECT id, m FROM accounts WHERE id = \?$/.test(sql)) { const r = accounts.get(a[0]); return { first: r ? { id: a[0], m: r.m } : null }; }
     if (/^SELECT id, m, t, f FROM accounts WHERE id = \?$/.test(sql)) { const r = accounts.get(a[0]); return { first: r ? { id: a[0], m: r.m, t: r.t, f: r.f } : null }; }
     if (/^SELECT id, m, t, f FROM accounts WHERE m = \?$/.test(sql)) { for (const [id, r] of accounts) if (r.m === a[0]) return { first: { id, m: r.m, t: r.t, f: r.f } }; return { first: null }; }
     if (/^SELECT COUNT\(\*\) AS n FROM accounts$/.test(sql)) return { first: { n: accounts.size } };
@@ -136,10 +137,27 @@ export function fakeD1() {
     if (/^INSERT INTO quiet \(a, t\) SELECT id, \? FROM accounts WHERE m = \? ON CONFLICT\(a\) DO NOTHING$/.test(sql)) { let n = 0; for (const [id, r] of accounts) if (r.m === a[1] && !quiet.has(id)) { quiet.set(id, { t: a[0] }); n++; } return { changes: n }; }
     if (/^DELETE FROM quiet WHERE a = \?$/.test(sql)) { return { changes: quiet.delete(a[0]) ? 1 : 0 }; }
     if (/^DELETE FROM quiet WHERE a NOT IN \(SELECT id FROM accounts\)$/.test(sql)) { let n = 0; for (const k of [...quiet.keys()]) if (!accounts.has(k)) { quiet.delete(k); n++; } return { changes: n }; }
+    // "Report a problem" counts (sync/report.js and sync/reports.sql): one row per day and key.
+    if (/^SELECT n FROM report_day WHERE k = \?$/.test(sql)) { const r = reportDay.get(a[0]); return { first: r ? { n: r.n } : null }; }
+    if (/^INSERT INTO report_day \(k, d, n\) VALUES \(\?, \?, 1\) ON CONFLICT\(k\) DO UPDATE SET n = n \+ 1 WHERE n < \?$/.test(sql)) {
+      const r = reportDay.get(a[0]);
+      if (!r) { reportDay.set(a[0], { d: a[1], n: 1 }); return { changes: 1 }; }
+      if (r.n < a[2]) { r.n++; return { changes: 1 }; }
+      return { changes: 0 };
+    }
+    if (/^UPDATE report_day SET n = n - 1 WHERE k = \? AND n > 0$/.test(sql)) { const r = reportDay.get(a[0]); const hit = r && r.n > 0; if (hit) r.n--; return { changes: hit ? 1 : 0 }; }
+    if (/^INSERT INTO report_day \(k, d, n\) VALUES \(\?, \?, \?\) ON CONFLICT\(k\) DO UPDATE SET n = MAX\(n, \?\)$/.test(sql)) {
+      const r = reportDay.get(a[0]); if (r) r.n = Math.max(r.n, a[3]); else reportDay.set(a[0], { d: a[1], n: a[2] }); return { changes: 1 };
+    }
+    if (/^INSERT INTO signin_report \(h, e\) VALUES \(\?, \?\)$/.test(sql)) { if (reportIn.has(a[0])) throw new Error("UNIQUE constraint failed: signin_report"); reportIn.set(a[0], { e: a[1] }); return { changes: 1 }; }
+    if (/^SELECT h FROM signin_report WHERE h = \?$/.test(sql)) { return { first: reportIn.has(a[0]) ? { h: a[0] } : null }; }
+    if (/^DELETE FROM signin_report WHERE e < \?$/.test(sql)) { let n = 0; for (const [h, r] of reportIn) if (r.e < a[0]) { reportIn.delete(h); n++; } return { changes: n }; }
+    if (/^INSERT INTO quiet \(a, t\) VALUES \(\?, \?\)$/.test(sql)) { if (quiet.has(a[0])) throw new Error("UNIQUE constraint failed: quiet"); quiet.set(a[0], { t: a[1] }); return { changes: 1 }; }
+    if (/^DELETE FROM report_day WHERE d < \?$/.test(sql)) { let n = 0; for (const [k, r] of reportDay) if (r.d < a[0]) { reportDay.delete(k); n++; } return { changes: n }; }
     throw new Error("fake D1 does not know: " + sql);
   };
   return {
-    rows, stats, grownups, accounts, identities, sessions, states, kept, news, quiet,
+    rows, stats, grownups, accounts, identities, sessions, states, kept, news, quiet, reportDay, reportIn,
     prepare(sql) {
       let args = [];
       const q = {
