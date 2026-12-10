@@ -19,7 +19,7 @@ document.documentElement.classList.add("loopy-building");
   } catch (e) {}
   // A link with #lang=de or #lang=en (the invite text has one for each) opens in that language and keeps it,
   // like a tap on the language pill. The hint comes off the address.
-  var named = /^#lang=(en|de)$/.exec(location.hash) || (/\/de\/$/.test(location.pathname) ? [0, "de"] : null);  // the German home page, /de/, opens in German
+  var named = /\/de\/$/.test(location.pathname) ? ["", "de"] : /^#lang=(en|de)$/.exec(location.hash);  // the German home page, /de/, is always German
   if (named) {
     lang = named[1];
     try { localStorage.setItem(KEY, lang); } catch (e) {}

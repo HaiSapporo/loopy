@@ -102,8 +102,8 @@ def seo_block(path, src, age):
     url = SITE + path
     if path in NOINDEX:
         return f'{OPEN}\n<meta name="robots" content="noindex">\n{CLOSE}\n'
-    # Short on purpose: every page carries this, and the biggest pages are close to the 100 KB budget. A share
-    # preview takes its title and text from <title> and the description, so they are not written twice.
+    # Short on purpose: every page carries this, and the biggest pages are close to the 100 KB budget. The
+    # preview text comes from the page's description, so og:description is not written twice.
     if path == "":
         data = {"@context": "https://schema.org", "@type": "WebSite", "name": "loopy", "url": SITE, "inLanguage": ["en", "de"]}
     elif age:
@@ -116,7 +116,8 @@ def seo_block(path, src, age):
     lines = [OPEN, f'<link rel="canonical" href="{url}">'] + [
         f'<link rel="alternate" hreflang="{lang}" href="{SITE}{target}">'
         for lang, target in (("en", ""), ("de", "de/"), ("x-default", "")) if path in HOME_LIKE] + ['<meta property="og:site_name" content="loopy">',
-             f'<meta property="og:image" content="{SITE}{CARD}">', '<meta property="og:image:width" content="1200">',
+             '<meta property="og:type" content="website">', f'<meta property="og:title" content="{esc(title)}">',
+             f'<meta property="og:url" content="{url}">', f'<meta property="og:image" content="{SITE}{CARD}">', '<meta property="og:image:width" content="1200">',
              '<meta property="og:image:height" content="630">', '<meta name="twitter:card" content="summary_large_image">']
     if data:
         lines.append('<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + "</script>")
@@ -155,7 +156,7 @@ def guide_pages():
     """{url path under the site: slug} for every page of the guide, from its content folder (Starlight makes /guide/<slug>/)."""
     out = {}
     for p in sorted(GUIDE.rglob("*")):
-        if p.suffix not in (".md", ".mdx") or re.search(r"^draft:\s*true", p.read_text(encoding="utf-8")[:600], re.M):
+        if p.suffix not in (".md", ".mdx") or re.search(r"^draft:\s*true", p.read_text(encoding="utf-8").split("\n---", 2)[0], re.M):
             continue
         slug = p.relative_to(GUIDE).with_suffix("").as_posix()
         slug = re.sub(r"(^|/)index$", "", slug)

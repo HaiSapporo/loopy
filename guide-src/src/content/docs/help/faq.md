@@ -106,7 +106,7 @@ Tap the 🚩 flag at the top of the game. A grown-up sends the report by email, 
 
 ## How do I share loopy with another family?
 
-Send the link `https://loopykids.de`. In WhatsApp, iMessage and Signal it shows the loopy picture and a short line. A link that ends in `#lang=de` opens loopy in German, and `#lang=en` in English. The German home page is `https://loopykids.de/de/`. The link carries nothing about your child.
+Send the link `https://loopykids.de`. In WhatsApp, iMessage and Signal it shows the loopy picture and a short line. Add `#lang=de` to the link (`https://loopykids.de/#lang=de`) and loopy opens in German, or `#lang=en` for English. The German home page is `https://loopykids.de/de/`. The link carries nothing about your child.
 
 ## I found a security problem.
 

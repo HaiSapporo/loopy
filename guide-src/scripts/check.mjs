@@ -38,7 +38,7 @@ for (const page of pages) {
   for (const m of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
     const url = m[1].replace(/&amp;/g, "&");
     // The page's own address and its other language, for search engines: tags, nothing is loaded from there (item 4).
-    if (/^https:\/\/loopykids\.de\/guide\//.test(url) && /rel="(canonical|alternate)"/.test(html.slice(Math.max(0, m.index - 80), m.index + 1))) continue;
+    if (/^https:\/\/loopykids\.de\/guide\//.test(url) && /^<link rel="(canonical|alternate)"/.test(html.slice(html.lastIndexOf("<", m.index), m.index))) continue;
     if (url.startsWith("#") || url.startsWith("data:")) continue;
     if (/^https:\/\/github\.com\/amalrajvinoth\/loopy\b/.test(url)) continue;
     if (!url.startsWith("/loopy/")) { problems.push(`${path.relative(DIST, page)}: links to ${url}`); continue; }

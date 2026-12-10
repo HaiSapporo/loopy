@@ -234,7 +234,7 @@ After editing any page, run `python3 tools/build.py` (or at least `python3 tools
 
 The German home page `de/index.html` is made by the same script (`tools/seo_de.py`) from the home page's own words, so a new game shows in it by itself. The home page has an "All games" list made the same way. The guide's pages say their own address in `guide-src/src/routeData.ts`.
 
-Search and share tags: `tools/seo.py` (run by `build.py`) writes the canonical address, the link preview tags and the schema.org JSON-LD between `<!-- seo -->` and `<!-- /seo -->` in every page's head, and it writes `robots.txt` and `sitemap.xml`. Never edit those by hand. Give each page its own `<title>` (10 to 60 characters) and description (60 to 200). The link preview picture is `og-card.png`; `node tools/og-card.mjs` makes it again.
+Search and share tags: `tools/seo.py` (run by `build.py`) writes the canonical address, the link preview tags and the schema.org JSON-LD between `<!-- seo -->` and `<!-- /seo -->` in every page's head, and it writes `robots.txt` and `sitemap.xml`. Never edit those by hand. The progress page gets only `noindex`, a redirect page gets nothing, and only the home page and the games carry JSON-LD. Give each page its own `<title>` (10 to 60 characters) and description (60 to 200). The link preview picture is `og-card.png`; `node tools/og-card.mjs` makes it again.
 
 ### Two addresses
 

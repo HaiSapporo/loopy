@@ -135,7 +135,7 @@ nav li + li {{ margin-top: 0; }}
       <li><a href="../help/teachers/">Für Lehrkräfte und Eltern</a></li>
       <li><a href="../help/">Hilfe</a></li>
       <li><a href="../privacy/">Datenschutz</a></li>
-      <li><a href="../" hreflang="en" lang="en">English</a></li>
+      <li><a href="../#lang=en" hreflang="en" lang="en">English</a></li>
     </ul>
   </nav>
 </main>

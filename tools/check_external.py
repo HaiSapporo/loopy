@@ -22,7 +22,7 @@ for f in FILES:
     for m in LOADS.finditer(text):
         url = m.group(2) or m.group(3)
         tag = text[max(0, m.start() - 40):m.start()]
-        head = text[max(0, m.start() - 70):m.start()]
+        head = text[text.rfind("<", 0, m.start()):m.start()]  # this link's own start, so a script after a canonical link is not let through
         is_link = m.group(1) and m.group(1).lower() == "href" and "<a " in tag.lower()
         if is_link and url.startswith("https://" + ALLOWED_LINK_HOSTS[0]):
             continue
