@@ -25,7 +25,9 @@
       hiSignText: "Optional. loopy stays free and your stars stay on this device. We email you only when there is a new game.",
       hiPlay: "Let's play!", hiNotNow: "Not now", hiOn: "Turn on",
       hiRowText: "With a family code the stars are on the tablet and on Mum's or Dad's phone too. Nothing is sent until you turn it on.",
-      hiRowDone: "Done. The code is also under ⚙ Settings, Family sync." },
+      hiRowDone: "Done. The code is also under ⚙ Settings, Family sync.",
+      hiLittle: "Little ones mode will be on. Grown-ups can switch it off in Settings.",
+      hiLittleOn: "Little ones mode is on: a picture home with voices and big buttons. Grown-ups open Settings with the lock and can switch it off there." },
     de: { hiTitle: "Hallo! Wer spielt?", hiStep: "Schritt {a} von {b}", hiSkip: "Überspringen", hiNext: "Weiter", hiLater: "Später",
       hiGrown: "Für Erwachsene", hiKeep: "Sterne auf allen Geräten behalten",
       hiKeepText: "Ein Familien-Code hält die Sterne auf Handy, Tablet und Computer gleich. Alles wird zuerst auf diesem Gerät verschlossen. Kein Konto, keine E-Mail.",
@@ -36,7 +38,9 @@
       hiSignText: "Freiwillig. loopy bleibt kostenlos und die Sterne bleiben auf diesem Gerät. Wir schreiben dir nur, wenn es ein neues Spiel gibt.",
       hiPlay: "Los geht's!", hiNotNow: "Nicht jetzt", hiOn: "Einschalten",
       hiRowText: "Mit einem Familien-Code sind die Sterne auch auf dem Tablet und dem Handy von Mama oder Papa. Nichts wird gesendet, bis du ihn einschaltest.",
-      hiRowDone: "Fertig. Der Code steht auch unter ⚙ Einstellungen, Familien-Sync." }
+      hiRowDone: "Fertig. Der Code steht auch unter ⚙ Einstellungen, Familien-Sync.",
+      hiLittle: "Der Kleinen-Modus wird an sein. Erwachsene schalten ihn in den Einstellungen aus.",
+      hiLittleOn: "Der Kleinen-Modus ist an: ein Bilder-Start mit Stimmen und großen Tasten. Erwachsene öffnen die Einstellungen mit dem Schloss und können ihn dort ausschalten." }
   });
 
   // ---- the flag ----
@@ -78,7 +82,7 @@
 
   // ---- the welcome sheet ----
   function welcome() {
-    var kid = Loopy.kids.current(), PICS = Loopy.kids.PICS, steps = Loopy.syncHost ? 4 : 2, changed = false;
+    var kid = Loopy.kids.current(), PICS = Loopy.kids.PICS, steps = Loopy.syncHost ? 4 : 2, changed = false, little0 = Loopy.little.on();
     var dlg = el("dialog", "kid-dialog hello"), form = el("form");
     form.method = "dialog";
     dlg.setAttribute("aria-labelledby", "hello-title");
@@ -118,17 +122,19 @@
       });
       form.appendChild(pics);
       // The same − Age 8 + stepper as Settings.
-      var row = el("div", "age-picker"), down = btn("−", ""), up = btn("+", ""), out = el("span");
+      var note = el("p", "kid-note hello-little", "🧸 " + t("hiLittle")), row = el("div", "age-picker"), down = btn("−", ""), up = btn("+", ""), out = el("span");
       row.setAttribute("role", "group"); row.setAttribute("aria-label", t("ageGroup"));
       down.setAttribute("aria-label", t("younger")); up.setAttribute("aria-label", t("older"));
       out.setAttribute("aria-live", "polite");
-      var sync = function () { out.textContent = Loopy.ageText(age); down.disabled = age <= 5; up.disabled = age >= 16; };
-      down.addEventListener("click", function () { age = Math.max(5, age - 1); sync(); });
+      var sync = function () { out.textContent = Loopy.ageText(age); down.disabled = age <= 3; up.disabled = age >= 16; note.hidden = age > 4 || Loopy.little.saved() === "off"; };
+      down.addEventListener("click", function () { age = Math.max(3, age - 1); sync(); });
       up.addEventListener("click", function () { age = Math.min(16, age + 1); sync(); });
       row.append(down, out, up);
       sync();
       form.appendChild(el("span", "kid-label", t("ageGroup")));
       form.appendChild(row);
+      // At 3 or 4 Little ones mode starts on by itself: say so, and follow the stepper.
+      form.appendChild(note);
       var foot = el("div", "kid-foot"), skip = btn(t("hiSkip"), "kid-btn quiet"), next = el("button", "kid-btn", t("hiNext"));
       next.type = "submit";
       skip.addEventListener("click", function () { steps === 4 ? show(two) : show(four); });
@@ -198,6 +204,7 @@
       big.setAttribute("aria-hidden", "true");
       form.appendChild(big);
       form.appendChild(el("p", "kid-note", t("hiReadyText")));
+      if (Loopy.getAge() <= 4 && Loopy.little.saved() !== "off") form.appendChild(el("p", "kid-note hello-little", "🧸 " + t("hiLittleOn")));
       var foot = el("div", "kid-foot"), go = el("button", "kid-btn hello-wide", t("hiPlay"));
       go.type = "submit";
       foot.appendChild(go);
@@ -209,7 +216,8 @@
     dlg.addEventListener("close", function () {
       dlg.remove();
       // A new name or picture shows in the top row after one load, like the change box does.
-      if (changed) location.reload();
+      // Little ones mode may have turned on with the age: the home page starts afresh.
+      if (changed || Loopy.little.on() !== little0) location.reload();
     });
     document.body.appendChild(dlg);
     show(one);
