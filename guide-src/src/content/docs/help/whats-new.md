@@ -10,7 +10,7 @@ The big changes, newest first. Small fixes are not listed. See [the full list on
 
 ## 10 December 2026
 
-- **A tidier home page.** Each subject now has a round picture, its name and how many games it has, all in the middle. The last row of games is centred too. Tablets and big screens fit more games in a row
+- **A tidier home page.** Each subject now has a round picture, its name and how many games it has, all in the middle. The last row of games is centred too. Tablets and big screens fit more games in a row. The **List** look keeps its own layout
 - **Easier to find, and nicer to share.** A link to loopy now shows the loopy picture and a short line in WhatsApp, iMessage and Signal. Search engines get a sitemap and a clear address for every game. loopy also has a German home page, loopykids.de/de/, with every game named in German. Nothing changes for children: still no ads, no tracking.
 - **Report a problem now goes by email, with no GitHub account.** Tap the 🚩 flag in a game, pick what is wrong, and a grown-up signs in with Google or types an email and taps **Send**. See [Report a problem](/loopy/guide/help/report-a-problem/).
 - **Sync now knows who is who.** Every child has a hidden id, so a missing, misspelled or changed name no longer makes a second child on another device. Two children that are one are joined, and the stars add up. If loopy is not sure, it asks once: **Same child?** **Undo join** shows in ⚙ **Settings**, **Kids** until the joined child saves something new. **Sync now** also says when nothing is new.
