@@ -47,6 +47,8 @@
     for (var i = 0; i < 16; i++) if (ABC.indexOf(s[i]) < 0) return "";
     return s.match(/.{4}/g).join("-");
   }
+  // The first 4 letters of this device's family code: two devices that show different ones are in different families.
+  function famTag() { return st && st.c ? clean(st.c).slice(0, 4) : ""; }
   function newCode() {
     var r = crypto.getRandomValues(new Uint8Array(16)), s = "";
     for (var i = 0; i < 16; i++) s += ABC[r[i] & 31];
@@ -116,8 +118,8 @@
       if (r.n !== 200) { if (r.n === 429) later(); throw new Error("error"); }   // too many, or a server error: no sync time
       pulled = Date.now();
       return unlock(s, r.j.b).then(function (code) {
-        return Loopy.backup.exportCode().then(function (before) {
-          return Loopy.backup.importCode(code, { quiet: true }).then(function () { return Loopy.backup.exportCode(); }).then(function (after) {
+        return Loopy.backup.exportCode(undefined, undefined, true).then(function (before) {
+          return Loopy.backup.importCode(code, { quiet: true }).then(function () { return Loopy.backup.exportCode(undefined, undefined, true); }).then(function (after) {
             changed = after !== before;
             s.e = r.j.e;
             return hash(code).then(function (h) { if (!changed) s.h = h; });
@@ -223,9 +225,39 @@
         owed = false;
         try { sessionStorage.setItem("loopy.syncReload", String(Date.now())); } catch (e) {}
         location.reload();
+        return r;
       }
-      return r;
+      return tidy(asked).then(function () { return r; });
     });
+  }
+
+  // Two children that are one child (found by their ids, or asked about): joined here, on the home page, when nothing is open.
+  // joinNow: the pair's stars add up in "to", "from" goes, and the page reloads.
+  function joinNow(from, to) {
+    return Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).joinKids(from, to); }).then(function (ok) {
+      if (!ok) return false;
+      if (Loopy.kids.current().id === from) Loopy.kids.pick(to);   // the child playing stays, unless it is the one that goes
+      Loopy.kids.remove(from);   // reloads the page
+      return true;
+    });
+  }
+  // After a read on the home page: join children already known to be one; ask once about children that may be one.
+  // asked: a grown-up tapped Sync now (Settings open is then not "in use").
+  function tidy(asked) {
+    if (!st || Loopy.syncPage !== "home" || document.visibilityState === "hidden" || (asked ? document.querySelector("dialog[open]") : busyHere())) return Promise.resolve();
+    return Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).reconcile({ sync: true }); }).then(function (r) {
+      if (r.join) return joinNow(r.join[0], r.join[1]);
+      var key = r.ask ? r.ask.join("-") : "", seen = "";
+      try { seen = sessionStorage.getItem("loopy.pairAsk") || ""; } catch (e) {}
+      if (!r.ask || seen === key || typeof HTMLDialogElement !== "function") return;
+      try { sessionStorage.setItem("loopy.pairAsk", key); } catch (e) {}
+      var list = Loopy.kids.list(), name = function (id) { var k = list.filter(function (x) { return x.id === id; })[0]; return k ? Loopy.kids.label(k) : ""; };
+      var from = r.ask[0], to = r.ask[1];
+      ask(Loopy.t("pairTitle"), function () { return joinNow(from, to).then(function (ok) { return ok ? "stay" : "syError"; }); }, "", {
+        text: Loopy.t("pairText", { a: name(from), b: name(to) }), yes: "pairYes", no: "pairNo",
+        onNo: function () { Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).apart(from, to); }); }
+      });
+    }).catch(function () {});
   }
 
   // ---- after 5 minutes without a tap, click or key ----
@@ -263,10 +295,14 @@
       syKept: "On, and kept with your account. On a new device, sign in and tap Join. You do not need the code.", syCodeShow: "Show the family code",
       syIs: "On. Your family code:", syScan: "On your other device, scan this or type the code under Family sync, Join with a code.",
       syNow: "Sync now", syNothing: "Nothing new from your other devices.",
-      kidJoinNote: "{a} and {b} may be the same child: Family sync made two. Join them to see all the stars in one place.",
-      kidJoin: "Join them as {name}", kidJoinSure: "Tap again to join. Their stars add up and nothing is lost.", syStop: "Turn off", syForget: "Turn off everywhere",
+      pairNote: "{a} and {b} may be the same child. Join them to see all the stars in one place.", pairJoin: "Join them as {name}", pairApart: "They are two kids",
+      pairSure: "Tap again to join. Their stars add up and nothing is lost. You can undo it until the child has saved something new.",
+      pairTitle: "Same child?", pairText: "{a} and {b} look like the same child. Join them? The stars add up and nothing is lost. You can undo it until the child has saved something new.",
+      pairYes: "Join them", pairNo: "No, two kids", pairUndo: "Undo join", pairDone: "Joined {a} and {b}.", syStop: "Turn off", syForget: "Turn off everywhere",
       syForgetSure: "Tap again to turn off sync on every device and delete the family copy. Stars on each device stay.",
       syForgetLater: "The family copy could not be deleted just now. Sync stays on. Try again in a moment.",
+      syFam: "Family {tag}.", keMove: "Join my account's family", keMoveTitle: "Join your account's family?",
+      keMoveText: "This device is in family {tag}, and your account keeps another family. Join it? The stars from both add up and nothing is lost. Children that match are joined.",
       syWhen: "Last sync at {time}.", syBusy: "Syncing…", syOffline: "Waiting for the internet. Stars are safe on this device.",
       syGone: "The family copy was deleted on another device. Turn off, then turn on or join again.", syError: "Something went wrong. Stars are safe on this device.",
       syBad: "That is not a family code. It has 16 letters and numbers.", syNone: "No family has this code. Check it on the other device.",
@@ -280,10 +316,14 @@
       syKept: "An, und bei deinem Konto gespeichert. Melde dich auf einem neuen Gerät an und tippe auf Beitreten. Den Code brauchst du nicht.", syCodeShow: "Familien-Code zeigen",
       syIs: "An. Euer Familien-Code:", syScan: "Scanne das auf deinem anderen Gerät oder tippe den Code dort unter Familien-Sync, Mit Code beitreten ein.",
       syNow: "Jetzt abgleichen", syNothing: "Nichts Neues von deinen anderen Geräten.",
-      kidJoinNote: "{a} und {b} sind vielleicht dasselbe Kind: Der Familien-Sync hat zwei gemacht. Füge sie zusammen, dann sind alle Sterne an einem Ort.",
-      kidJoin: "Zusammenfügen als {name}", kidJoinSure: "Tippe noch einmal zum Zusammenfügen. Ihre Sterne zählen zusammen und nichts geht verloren.", syStop: "Ausschalten", syForget: "Überall ausschalten",
+      pairNote: "{a} und {b} sind vielleicht dasselbe Kind. Füge sie zusammen, dann sind alle Sterne an einem Ort.", pairJoin: "Zusammenfügen als {name}", pairApart: "Das sind zwei Kinder",
+      pairSure: "Tippe noch einmal zum Zusammenfügen. Die Sterne werden zusammengezählt und nichts geht verloren. Du kannst es rückgängig machen, solange das Kind nichts Neues gespeichert hat.",
+      pairTitle: "Dasselbe Kind?", pairText: "{a} und {b} sehen aus wie dasselbe Kind. Zusammenfügen? Die Sterne werden zusammengezählt und nichts geht verloren. Du kannst es rückgängig machen, solange das Kind nichts Neues gespeichert hat.",
+      pairYes: "Zusammenfügen", pairNo: "Nein, zwei Kinder", pairUndo: "Zusammenfügen rückgängig machen", pairDone: "{a} und {b} zusammengefügt.", syStop: "Ausschalten", syForget: "Überall ausschalten",
       syForgetSure: "Tippe noch einmal, um den Sync auf allen Geräten auszuschalten und die Familien-Kopie zu löschen. Die Sterne auf jedem Gerät bleiben.",
       syForgetLater: "Die Familien-Kopie konnte gerade nicht gelöscht werden. Der Sync bleibt an. Versuche es gleich noch einmal.",
+      syFam: "Familie {tag}.", keMove: "Der Familie meines Kontos beitreten", keMoveTitle: "Der Familie deines Kontos beitreten?",
+      keMoveText: "Dieses Gerät ist in der Familie {tag}, und dein Konto speichert eine andere Familie. Beitreten? Die Sterne von beiden werden zusammengezählt und nichts geht verloren. Passende Kinder werden zusammengelegt.",
       syWhen: "Zuletzt abgeglichen um {time}.", syBusy: "Wird abgeglichen …", syOffline: "Wartet auf Internet. Die Sterne sind auf diesem Gerät sicher.",
       syGone: "Die Familien-Kopie wurde auf einem anderen Gerät gelöscht. Schalte aus und dann wieder ein oder tritt neu bei.", syError: "Etwas ist schiefgegangen. Die Sterne sind auf diesem Gerät sicher.",
       syBad: "Das ist kein Familien-Code. Er hat 16 Buchstaben und Zahlen.", syNone: "Keine Familie hat diesen Code. Prüfe ihn auf dem anderen Gerät.",
@@ -347,15 +387,16 @@
   // A box with a title, "Stars from the family's other devices ...", Not now and Join. Nothing happens until Join is tapped.
   // yes() runs then and answers a promise of "" (done, close the box), "stay" (the page is reloading) or a string key to show
   // in the box (it stays open and Join works again).
-  function ask(title, yes, extra) {
+  // o (optional): { text, yes, no, onNo } to ask something else than "Join this family?".
+  function ask(title, yes, extra, o) {
     if (typeof HTMLDialogElement !== "function") return;
     var t = Loopy.t, el = Loopy.el, dlg = el("dialog", "kid-dialog"), form = el("form"), h = el("h2", "", title), foot = el("div", "kid-foot"), say1 = el("span");
-    var no = el("button", "kid-btn quiet", t("syAskNo")), go = el("button", "kid-btn", t("syAskYes"));
+    var no = el("button", "kid-btn quiet", t(o && o.no || "syAskNo")), go = el("button", "kid-btn", t(o && o.yes || "syAskYes"));
     no.type = "button"; go.type = "submit";
     h.id = "sync-ask";
     dlg.setAttribute("aria-labelledby", "sync-ask");
     say1.setAttribute("aria-live", "polite");   // a span at the end of the last note: empty it takes no room, and a screen reader hears the text when it comes
-    no.addEventListener("click", function () { dlg.close(); });
+    no.addEventListener("click", function () { if (o && o.onNo) o.onNo(); dlg.close(); });
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       go.disabled = true;
@@ -367,7 +408,7 @@
       }, function () { say1.textContent = " " + t("syError"); go.disabled = false; });
     });
     foot.append(no, go);
-    var notes = [el("p", "kid-note", t("syAskText"))];
+    var notes = [el("p", "kid-note", o && o.text || t("syAskText"))];
     if (extra) notes.push(el("p", "kid-note", extra));
     notes[notes.length - 1].appendChild(say1);
     form.append(h);
@@ -384,29 +425,33 @@
   // Not now sends nothing. A device already in a family is never asked or switched.
   function keptAsk(a) {
     if (st || !a.k || !a.kp || Loopy.syncPage !== "home") return;
-    ask(Loopy.t("keAsk"), function () {
-      return send("/auth/code", { s: a.s }).then(function (r) {
-        if (st || sessionOf() !== a.s) return "";
-        if (r.n === 0) return "syNoNet";
-        if (r.n === 401) { writeAccount(null); if (refreshTouch) refreshTouch(); return "acGone"; }
-        if (r.n === 403) return "keAgain";
-        if (r.n === 429) return "stWait";
-        var c = r.n === 200 && r.j ? clean(r.j.c) : "";
-        // Another device replaced the kept family while this question was open: its code is valid, so keep it (no delete), just refresh.
-        if (r.n === 200 && c && r.j.f !== a.k) { if (refreshTouch) refreshTouch(); return "keGone"; }
-        if (r.n === 404 || (r.n === 200 && !c)) { if (r.n === 200) send("/auth/keep", { s: a.s, c: "" });   // a useless row: drop it
-          var cur = readAccount(); if (cur) { cur.k = ""; writeAccount(cur); } if (refreshTouch) refreshTouch(); return "keGone"; }
-        if (!c) return "syError";
-        return derive(c).then(function (/** @type {any} */ d) {
-          if (d.i !== r.j.f) { send("/auth/keep", { s: a.s, c: "" }); var bad = readAccount(); if (bad) { bad.k = ""; writeAccount(bad); } if (refreshTouch) refreshTouch(); return "keGone"; }   // the server cannot check this: the code must be that family's
-          return Loopy.sync.join(c).then(function (res) {
-            if (res === "changed") { location.reload(); return "stay"; }
-            if (res === "ok") { if (redrawSync) redrawSync(); if (refreshTouch) refreshTouch(); openUp(); return ""; }
-            return res === "offline" ? "syNoNet" : "keGone";
-          });
+    ask(Loopy.t("keAsk"), function () { return joinKept(a, ""); }, Loopy.t("keFam", { id: a.k.slice(0, 4) }));
+  }
+  // The yes of both questions: from is the family id this device is in now ("" when sync is off). A promise of "" (done),
+  // "stay" (reloading) or a string key.
+  function joinKept(a, from) {
+    return send("/auth/code", { s: a.s }).then(function (r) {
+      if ((st ? st.i : "") !== from || sessionOf() !== a.s) return "";
+      if (r.n === 0) return "syNoNet";
+      if (r.n === 401) { writeAccount(null); if (refreshTouch) refreshTouch(); return "acGone"; }
+      if (r.n === 403) return "keAgain";
+      if (r.n === 429) return "stWait";
+      var c = r.n === 200 && r.j ? clean(r.j.c) : "";
+      // Another device replaced the kept family while this question was open: its code is valid, so keep it (no delete), just refresh.
+      if (r.n === 200 && c && r.j.f !== a.k) { if (refreshTouch) refreshTouch(); return "keGone"; }
+      if (r.n === 404 || (r.n === 200 && !c)) { if (r.n === 200) send("/auth/keep", { s: a.s, c: "" });   // a useless row: drop it
+        var cur = readAccount(); if (cur) { cur.k = ""; writeAccount(cur); } if (refreshTouch) refreshTouch(); return "keGone"; }
+      if (!c) return "syError";
+      return derive(c).then(function (/** @type {any} */ d) {
+        if (d.i !== r.j.f) { send("/auth/keep", { s: a.s, c: "" }); var bad = readAccount(); if (bad) { bad.k = ""; writeAccount(bad); } if (refreshTouch) refreshTouch(); return "keGone"; }   // the server cannot check this: the code must be that family's
+        // A round that is running finishes first, so it cannot save into the family this device leaves.
+        return Promise.resolve(busy).then(function () { return Loopy.sync.join(c); }).then(function (res) {
+          if (res === "changed") { location.reload(); return "stay"; }
+          if (res === "ok") { if (redrawSync) redrawSync(); if (refreshTouch) refreshTouch(); openUp(); return ""; }
+          return res === "offline" ? "syNoNet" : "keGone";
         });
       });
-    }, Loopy.t("keFam", { id: a.k.slice(0, 4) }));
+    });
   }
 
   // Redraws the Family sync part of Settings, set while it is on screen.
@@ -426,36 +471,48 @@
       else if (s === "offline") msg.textContent = t("syOffline");
       else if (s === "gone") msg.textContent = t("syGone");
       else if (s === "error") msg.textContent = t("syError");
-      else if (s === "idle") msg.textContent = st && st.t ? t("syWhen", { time: new Date(st.t).toLocaleTimeString(Loopy.lang, { hour: "2-digit", minute: "2-digit" }) }) : "";
+      else if (s === "idle") msg.textContent = st && st.t ? t("syWhen", { time: new Date(st.t).toLocaleTimeString(Loopy.lang, { hour: "2-digit", minute: "2-digit" }) }) + " " + t("syFam", { tag: famTag() }) : "";
     }
     tell.push(shown);
 
-    // Family sync on and exactly two children, one with a name and one without: probably one child that Family sync split in
-    // two (named on one device, not on the other). The Kids part of Settings gets "Join them as <name>": the stars of both add up
-    // (Loopy.backup.joinKids), the child with no name goes, and the page reloads. Two taps, the second one asks.
+    // The Kids part of Settings: when two children may be one (Family sync on), "Join them as <name>" with two taps, and after
+    // a join "Undo join" (until the joined child saves something new). Children already known to be one are joined by the page itself (tidy).
+    var offerToken = 0;
     function joinOffer() {
-      var kb = document.getElementById("kid-settings"), old = document.getElementById("kid-join");
+      var kb = document.getElementById("kid-settings"), old = document.getElementById("kid-join"), mine = ++offerToken;
       if (old) old.remove();
-      if (!kb || !st) return;
-      var list = Loopy.kids.list(), un = list.filter(function (k) { return !k.name; }), nm = list.filter(function (k) { return k.name; });
-      if (list.length !== 2 || un.length !== 1 || nm.length !== 1) return;
-      var from = un[0], to = nm[0], wrap = el("div"), note = el("p", "kid-note", t("kidJoinNote", { a: Loopy.kids.label(from), b: to.name })), b = btn(t("kidJoin", { name: to.name })), sure = false;
-      wrap.id = "kid-join";
-      note.setAttribute("aria-live", "polite");
-      b.addEventListener("click", function () {
-        if (!sure) { sure = true; note.textContent = t("kidJoinSure"); return; }
-        b.disabled = true;
-        // The part is loaded first: joinKids is in loopy-backup.js only, not in the small stand-in loopy.js keeps until then.
-        Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).joinKids(from.id, to.id); }).then(function (ok) {
-          if (!ok) { b.disabled = false; return; }
-          Loopy.kids.pick(to.id);
-          Loopy.kids.remove(from.id);   // reloads the page
-        }, function () { b.disabled = false; });
-      });
-      var foot = el("div", "kid-foot");
-      foot.append(b);
-      wrap.append(note, foot);
-      kb.append(wrap);
+      if (!kb) return;
+      Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).reconcile({ sync: !!st }); }).then(function (r) {
+        var pair = r.ask || r.maybe;
+        if (mine !== offerToken || (!pair && !r.undo) || document.getElementById("kid-join")) return;
+        var wrap = el("div"), list = Loopy.kids.list(), name = function (id) { var k = list.filter(function (x) { return x.id === id; })[0]; return k ? Loopy.kids.label(k) : ""; };
+        wrap.id = "kid-join";
+        if (pair) {
+          var from = pair[0], to = pair[1], note = el("p", "kid-note", t("pairNote", { a: name(from), b: name(to) })), foot = el("div", "kid-foot"), sure = false;
+          var b = btn(t("pairJoin", { name: name(to) })), apart = btn(t("pairApart"), "kid-btn quiet");
+          note.setAttribute("aria-live", "polite");
+          b.addEventListener("click", function () {
+            if (!sure) { sure = true; note.textContent = t("pairSure"); return; }
+            b.disabled = true;
+            joinNow(from, to).then(function (ok) { if (!ok) b.disabled = false; });
+          });
+          apart.addEventListener("click", function () { Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).apart(from, to); }).then(joinOffer); });
+          foot.append(apart, b);
+          wrap.append(note, foot);
+        }
+        if (r.undo) {
+          var line = el("p", "kid-note", t("pairDone", { a: r.undo.a || t("kidN", { n: 1 }), b: r.undo.b || t("kidN", { n: 2 }) })), un = el("div", "kid-foot"), back = btn(t("pairUndo"), "kid-btn quiet");
+          back.addEventListener("click", function () {
+            back.disabled = true;
+            Loopy.load("backup").then(function () { return /** @type {any} */ (Loopy.backup).undo(); }).then(function (ok) {
+              if (ok) { try { sessionStorage.removeItem("loopy.pairAsk"); } catch (e) {} location.reload(); } else back.disabled = false;
+            });
+          });
+          un.append(back);
+          wrap.append(line, un);
+        }
+        kb.append(wrap);
+      }, function () {});
     }
 
     function draw() {
@@ -894,7 +951,7 @@
     // "Keep our family code with my account" (issue #378): only while sync is on here and keeping is on at the server.
     // A device in another family than the kept one shows a line instead and never switches.
     function keepBox() {
-      var lab = el("label", "touch-link touch-keep"), tick = el("input"), words = el("span"), why = el("span", "touch-sub", t("keWhy")), note = el("p", "");
+      var lab = el("label", "touch-link touch-keep"), tick = el("input"), words = el("span"), why = el("span", "touch-sub", t("keWhy")), note = el("p", ""), move = btn(t("keMove"), "kid-btn");
       tick.type = "checkbox"; tick.setAttribute("aria-label", t("keKeep")); why.id = "touch-keep-why"; tick.setAttribute("aria-describedby", why.id);
       words.append(t("keKeep"), why);
       lab.append(tick, words);
@@ -909,7 +966,16 @@
         }
         note.textContent = line ? t(line) : "";
         note.hidden = !line;
+        // Signed in only a moment ago (the server gives the code only for 10 minutes): one tap to the account's family.
+        move.hidden = !(line === "keOther" && a && a.n && Date.now() - a.n <= PENDING);
+        if (line === "keOther" && move.hidden) note.textContent += " " + t("keAgain");
       }
+      move.addEventListener("click", function () {
+        var a = readAccount();
+        if (!a || !st || !a.k || a.k === st.i) return;
+        var from = st.i;
+        ask(t("keMoveTitle"), function () { return joinKept(a, from); }, t("keFam", { id: a.k.slice(0, 4) }), { text: t("keMoveText", { tag: famTag() }) });
+      });
       function watch() {
         if (lab.parentNode !== body) { var i = tell.indexOf(watch); if (i >= 0) tell.splice(i, 1); return; }
         if (!tick.disabled) show();
@@ -936,7 +1002,7 @@
           else msg.textContent = r.n === 0 ? t("syNoNet") : r.n === 429 ? t("stWait") : t("syError");
         });
       });
-      return { lab: lab, note: note };
+      return { lab: lab, note: note, move: move };
     }
     function accountPart(acc) {
       var who = el("div", "acct-row"), av = el("span", "acct-av", acc.m.charAt(0).toUpperCase()), txt = el("div", "acct-who");
@@ -948,7 +1014,7 @@
       var lk = linkBox(!!st && acc.f === st.i, true, !!acc.kp && !acc.f), out = btn(t("acOut"), "kid-btn quiet"), del = btn(t("acDel"), "kid-btn danger"), row = el("div", "kid-rows acct-foot"), sure = false;
       row.append(out, del);   // one row that wraps, as in the child dialog
       var kb = keepBox();
-      body.append(who, lk.lab, kb.lab, kb.note, el("p", "", t("acKeeps")), row);
+      body.append(who, lk.lab, kb.lab, kb.note, kb.move, el("p", "", t("acKeeps")), row);
       lk.tick.addEventListener("change", function () {
         var want = lk.tick.checked, a = readAccount();
         if (!a || !st) { lk.tick.checked = !want; return; }
