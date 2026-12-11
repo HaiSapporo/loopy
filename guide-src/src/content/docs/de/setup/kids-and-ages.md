@@ -16,7 +16,7 @@ Ein neues Gerät startet mit einem Kind und zeigt keinen Namen. Für ein Kind re
 2. Tippe unter **Kinder** auf **Kind hinzufügen**.
 3. Gib unter **Name** einen Namen ein. Ein Spitzname reicht. Er darf bis zu 12 Zeichen haben.
 4. Wähle unter **Bild** eins von 12 Tieren.
-5. Stell unter **Alter** das Alter mit **−** und **+** ein, von 5 bis 16.
+5. Stell unter **Alter** das Alter mit **−** und **+** ein, von 3 bis 16.
 6. Tippe auf **Speichern**.
 
 Auf einem Gerät gehen bis zu 6 Kinder.
@@ -45,4 +45,4 @@ Wenn du ein Kind entfernst, sind seine Sterne auf diesem Gerät weg. Das letzte 
 
 Das Alter bestimmt, wo jedes Spiel anfängt: leichter für Jüngere, schwerer für Ältere. Du kannst es jederzeit mit **−** und **+** in ⚙ **Einstellungen** ändern, auf der Startseite oder im Spiel. Jedes Spiel merkt sich für jedes Alter eine eigene Stufe. Siehe [Stufen](/loopy/guide/de/playing/levels/).
 
-Das Alter geht von 5 bis **16+**. **16+** gilt für alle ab 16: Darüber gibt es in den Spielen keine schwerere Stufe. Das Alter steigt einmal im Jahr von selbst um eins, Anfang August. Du musst es also selten ändern.
+Das Alter geht von 3 bis **16+**. Mit 3 und 4 Jahren ist der [Kleinen-Modus](/loopy/guide/de/settings/home-settings/#kleinen-modus) an, für Kinder, die noch nicht lesen können. **16+** gilt für alle ab 16: Darüber gibt es in den Spielen keine schwerere Stufe. Das Alter steigt einmal im Jahr von selbst um eins, Anfang August. Du musst es also selten ändern.

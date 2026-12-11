@@ -18,7 +18,7 @@ No. Children never need an account. There are no ads, no tracking and no analyti
 
 ## Which ages is loopy for?
 
-Kids from about 5 to 16 (grades 1 to 10). Set the age with − and + in ⚙ Settings. Games that fit that age show first. See [Kids and ages](/loopy/guide/setup/kids-and-ages/).
+Kids from about 3 to 16 (preschool to grade 10). Set the age with − and + in ⚙ Settings. Games that fit that age show first. Ages 3 to 5 get [Little mode](/loopy/guide/settings/home-settings/#little-mode), made for children who cannot read yet. See [Kids and ages](/loopy/guide/setup/kids-and-ages/).
 
 ## What does "Level 2 of 5" mean?
 
@@ -63,6 +63,22 @@ Yes. Open ⚙ Settings on the home page and tap **Add loopy to the home screen**
 ## Can loopy read the questions out loud?
 
 Yes, in most games. Turn on **Read aloud** in the game's ⚙ Settings. It is on by itself for ages 5 to 7. See [Settings in a game](/loopy/guide/settings/game-settings/).
+
+## What is Little mode?
+
+Little mode is a home page and games for a child of 3 to 5 who cannot read yet. It has big picture buttons and a voice that says what to do. There is nothing else to wander into. It is on by itself at ages 3 and 4. At age 5 a grown-up can turn it on with **Little home** in ⚙ Settings. From age 6 it is off. The games are Count Along and Colors. A star comes only for a right answer on the first try. A wrong answer fades softly and never turns red. See [Settings on the home page](/loopy/guide/settings/home-settings/#little-mode).
+
+## How does a grown-up open Settings in Little mode?
+
+Press and hold the lock at the top for 3 seconds. A small child who only taps does not get in. Then you see the normal home page with Settings open, for 10 minutes. Tap **Back to Little home** to close it sooner. This is also where you turn Little mode off.
+
+## Does the voice work offline?
+
+Mostly yes. The voice is your device's own, so loopy downloads no recordings. Once loopy is saved for offline use, it can speak without internet. Some devices use an online voice, and those need internet. The voice starts after the first tap on a page, because a browser does not let a page speak before that. If a device has no voice, the little games show pictures only, and Settings says so.
+
+## Does a little child see the sign-in card?
+
+No. In Little mode there is no sign-in card, no banner, no Today's 10 and no family code row. Those are for grown-ups, and they are behind the lock.
 
 ## Can loopy be easier to see or read?
 

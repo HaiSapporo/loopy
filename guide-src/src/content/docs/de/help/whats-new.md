@@ -8,6 +8,10 @@ loopy bekommt immer wieder neue Spiele. Das ist zuletzt dazugekommen!
 
 Die großen Änderungen, die neuesten zuerst. Kleine Korrekturen stehen nicht dabei. Die [ganze Liste steht auf GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md) (auf Englisch).
 
+## 11. Dezember 2026
+
+- **Kleinen-Modus für 3 bis 5 Jahre.** Ein Kind, das noch nicht lesen kann, bekommt eine Startseite mit großen Bildknöpfen und eine Stimme, die sagt, was zu tun ist. Es gibt zwei neue Spiele: **Zähl mit** und **Farben**. Eine falsche Antwort wird sanft blass und nie rot. Der Kleinen-Modus ist mit 3 und 4 Jahren von selbst an und wird mit 5 angeboten. Erwachsene öffnen die Einstellungen, indem sie das Schloss 3 Sekunden gedrückt halten. Mehr unter [Einstellungen auf der Startseite](/loopy/guide/de/settings/home-settings/#kleinen-modus).
+
 ## 10. Dezember 2026
 
 - **Leichter zu finden und schöner zu teilen.** Ein Link zu loopy zeigt jetzt in WhatsApp, iMessage und Signal das loopy-Bild und eine kurze Zeile. Suchmaschinen bekommen eine Sitemap und eine klare Adresse für jedes Spiel. Dazu gibt es eine deutsche Startseite, loopykids.de/de/, mit allen Spielen auf Deutsch. Für Kinder ändert sich nichts: weiter keine Werbung, kein Tracking.

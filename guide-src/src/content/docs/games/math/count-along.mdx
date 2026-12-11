@@ -1,0 +1,55 @@
+---
+title: Count Along
+description: Count pictures, tap the number and hear the answer. Made for a child who cannot read yet. For ages 3 to 5.
+sidebar:
+  order: 23
+---
+import KidsBox from "~/components/KidsBox.astro";
+
+<KidsBox game="math/count-along" steps={[
+  "Tap the speaker to hear the question.",
+  "Tap each picture to count it.",
+  "Tap the number you counted.",
+]} />
+
+Count Along is made for a child of 3 to 5 who cannot read yet. The child sees a few pictures, like 4 apples, and picks the number. A big speaker button says the question out loud. It is part of [Little mode](/loopy/guide/settings/home-settings/#little-mode).
+
+## How to play
+
+1. Tap the big speaker to hear the question, like "How many apples?".
+2. Tap each picture to count it. It says its number out loud.
+3. Tap the number you counted.
+4. A right answer fills a star dot. The next question comes by itself. There is no **Next** button.
+
+A round is 5 questions. After 5, you hear a cheer and a new round starts.
+
+The voice is the browser's own. It starts after the first tap, because a browser does not let a page speak before that. The pictures and the dots work without sound too.
+
+## When an answer is wrong
+
+The picture fades softly. It never turns red. The voice says "Not quite. Try again!" and the child can tap again. Only a right answer on the first try earns a star. A missed question comes back later, and it shows in **Try again** on the home page. See [Try again](/loopy/guide/playing/try-again/).
+
+## Age levels
+
+| Level | Age | What comes up |
+| --- | --- | --- |
+| 1 | 3 | Count up to 3 |
+| 2 | 4 | Count up to 5 |
+| 3 | 5 and up | Count up to 10 |
+
+After 3 wrong answers in a round, the game goes one level down, once a visit. See [Levels](/loopy/guide/playing/levels/).
+
+## Settings
+
+A grown-up opens Settings with the lock: press and hold the ring for 3 seconds. There you can choose:
+
+- **Count up to:** **Count to 3**, **Count to 5** or **Count to 10**.
+- **Read aloud, sound, language and colors:** the same as in the other games.
+
+## Example help text
+
+- "Count Along has no help text. A wrong answer fades, and the voice says Not quite. Try again!"
+
+## Something wrong?
+
+Tap the 🚩 flag at the top of the game to tell us, or find **Report a problem** in ⚙ **Settings**. In Little mode, press and hold the lock first. See [Report a problem](/loopy/guide/help/report-a-problem/).

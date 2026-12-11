@@ -8,6 +8,10 @@ loopy keeps getting new games. Here is what came lately!
 
 The big changes, newest first. Small fixes are not listed. See [the full list on GitHub](https://github.com/amalrajvinoth/loopy/blob/main/RELEASES.md).
 
+## 11 December 2026
+
+- **Little mode for ages 3 to 5.** A child who cannot read yet gets a home page of big picture buttons and a voice that says what to do. There are two new games: **Count Along** and **Colors**. A wrong answer fades softly and never turns red. Little mode is on by itself at ages 3 and 4 and offered at age 5. A grown-up opens Settings by pressing and holding the lock for 3 seconds. See [Settings on the home page](/loopy/guide/settings/home-settings/#little-mode).
+
 ## 10 December 2026
 
 - **Easier to find, and nicer to share.** A link to loopy now shows the loopy picture and a short line in WhatsApp, iMessage and Signal. Search engines get a sitemap and a clear address for every game. loopy also has a German home page, loopykids.de/de/, with every game named in German. Nothing changes for children: still no ads, no tracking.

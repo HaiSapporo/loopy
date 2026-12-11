@@ -16,7 +16,7 @@ A new device starts with one child and shows no name. That is all you need for o
 2. Under **Kids**, tap **Add a child**.
 3. Type a **Name**. A nickname is fine. It can be up to 12 letters.
 4. Pick a **Picture**: one of 12 animals.
-5. Set the **Age** with **−** and **+**, from 5 to 16.
+5. Set the **Age** with **−** and **+**, from 3 to 16.
 6. Tap **Save**.
 
 You can add up to 6 children on one device.
@@ -45,4 +45,4 @@ Removing a child deletes their stars on this device. The last child cannot be re
 
 The age picks where each game starts: easier for younger children, harder for older ones. Change it any time with **−** and **+** in ⚙ **Settings**, on the home page or in a game. Each game keeps its own level for each age. See [Levels](/loopy/guide/playing/levels/).
 
-The age goes from 5 to **16+**. **16+** is for everyone 16 and older: the games have no harder level above it. The age goes up by one by itself once a year, at the start of August, so you rarely need to change it.
+The age goes from 3 to **16+**. Ages 3 and 4 turn on [Little mode](/loopy/guide/settings/home-settings/#little-mode), made for children who cannot read yet. **16+** is for everyone 16 and older: the games have no harder level above it. The age goes up by one by itself once a year, at the start of August, so you rarely need to change it.

@@ -1,0 +1,55 @@
+---
+title: Zähl mit
+description: Zähle Bilder, tippe die Zahl und hör die Antwort. Für Kinder, die noch nicht lesen können. Für 3 bis 5 Jahre.
+sidebar:
+  order: 23
+---
+import KidsBox from "~/components/KidsBox.astro";
+
+<KidsBox game="math/count-along" steps={[
+  "Tippe auf den Lautsprecher und hör die Frage.",
+  "Tippe auf jedes Bild und zähle mit.",
+  "Tippe auf die Zahl, die du gezählt hast.",
+]} />
+
+Zähl mit ist für Kinder von 3 bis 5 Jahren, die noch nicht lesen können. Das Kind sieht ein paar Bilder, zum Beispiel 4 Äpfel, und wählt die Zahl. Ein großer Lautsprecher-Knopf sagt die Frage laut. Das Spiel gehört zum [Kleinen-Modus](/loopy/guide/de/settings/home-settings/#kleinen-modus).
+
+## So wird gespielt
+
+1. Tippe auf den großen Lautsprecher und hör die Frage, zum Beispiel "Wie viele Äpfel?".
+2. Tippe auf jedes Bild, um es zu zählen. Es sagt seine Zahl laut.
+3. Tippe auf die Zahl, die du gezählt hast.
+4. Eine richtige Antwort füllt einen Sternpunkt. Die nächste Frage kommt von selbst. Es gibt keinen **Weiter**-Knopf.
+
+Eine Runde hat 5 Fragen. Nach 5 hörst du einen Jubel, und eine neue Runde beginnt.
+
+Die Stimme ist die vom Browser. Sie startet nach dem ersten Tippen, denn vorher darf eine Seite nicht sprechen. Die Bilder und die Punkte gehen auch ohne Ton.
+
+## Wenn eine Antwort falsch ist
+
+Das Bild wird sanft blass. Es wird nie rot. Die Stimme sagt "Nicht ganz. Versuch es nochmal!", und das Kind darf nochmal tippen. Einen Stern gibt es nur für eine richtige Antwort beim ersten Versuch. Eine verpasste Frage kommt später wieder und erscheint auf der Startseite bei **Nochmal versuchen**. Mehr dazu unter [Nochmal versuchen](/loopy/guide/de/playing/try-again/).
+
+## Stufen nach Alter
+
+| Stufe | Alter | Was drankommt |
+| --- | --- | --- |
+| 1 | 3 | Bis 3 zählen |
+| 2 | 4 | Bis 5 zählen |
+| 3 | 5 und älter | Bis 10 zählen |
+
+Nach 3 falschen Antworten in einer Runde geht das Spiel eine Stufe zurück, einmal pro Besuch. Mehr dazu unter [Stufen](/loopy/guide/de/playing/levels/).
+
+## Einstellungen
+
+Erwachsene öffnen die Einstellungen mit dem Schloss: den Ring 3 Sekunden gedrückt halten. Dort kannst du wählen:
+
+- **Zähle bis:** **Bis 3 zählen**, **Bis 5 zählen** oder **Bis 10 zählen**.
+- **Vorlesen, Ton, Sprache und Farben:** wie in den anderen Spielen.
+
+## Beispiel-Hilfetexte
+
+- "Zähl mit hat keinen Hilfetext. Eine falsche Antwort wird blass, und die Stimme sagt: Versuch es nochmal!"
+
+## Stimmt etwas nicht?
+
+Tippe oben im Spiel auf die 🚩 Flagge, um es uns zu sagen. Oder nimm **Problem melden** in ⚙ **Einstellungen**. Im Kleinen-Modus hältst du zuerst das Schloss gedrückt. Mehr dazu unter [Problem melden](/loopy/guide/de/help/report-a-problem/).

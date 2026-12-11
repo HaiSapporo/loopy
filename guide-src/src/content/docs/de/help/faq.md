@@ -18,7 +18,7 @@ Nein. Kinder brauchen nie ein Konto. Es gibt keine Werbung, kein Tracking und ke
 
 ## Für welches Alter ist loopy?
 
-Für Kinder von etwa 5 bis 16 Jahren (Klasse 1 bis 10). Stell das Alter mit − und + in den ⚙ Einstellungen ein. Passende Spiele stehen dann oben. Mehr unter [Kinder und Alter](/loopy/guide/de/setup/kids-and-ages/).
+Für Kinder von etwa 3 bis 16 Jahren (Vorschule bis Klasse 10). Stell das Alter mit − und + in den ⚙ Einstellungen ein. Passende Spiele stehen dann oben. Für 3 bis 5 Jahre gibt es den [Kleinen-Modus](/loopy/guide/de/settings/home-settings/#kleinen-modus), für Kinder, die noch nicht lesen können. Mehr unter [Kinder und Alter](/loopy/guide/de/setup/kids-and-ages/).
 
 ## Was bedeutet "Stufe 2 von 5"?
 
@@ -63,6 +63,22 @@ Ja. Öffne auf der Startseite die ⚙ Einstellungen und tippe auf **loopy zum Ho
 ## Kann loopy die Fragen vorlesen?
 
 Ja, in den meisten Spielen. Schalte in den ⚙ Einstellungen des Spiels **Vorlesen** ein. Für 5 bis 7 Jahre ist es von selbst an. Mehr unter [Einstellungen in einem Spiel](/loopy/guide/de/settings/game-settings/).
+
+## Was ist der Kleinen-Modus?
+
+Der Kleinen-Modus ist eine Startseite mit Spielen für Kinder von 3 bis 5 Jahren, die noch nicht lesen können. Er hat große Bildknöpfe und eine Stimme, die sagt, was zu tun ist. Sonst gibt es nichts, wohin ein Kind sich verirren kann. Mit 3 und 4 Jahren ist er von selbst an. Mit 5 können Erwachsene ihn in ⚙ Einstellungen bei **Start für die Kleinen** anschalten. Ab 6 Jahren ist er aus. Die Spiele sind Zähl mit und Farben. Einen Stern gibt es nur für eine richtige Antwort beim ersten Versuch. Eine falsche Antwort wird sanft blass und nie rot. Mehr unter [Einstellungen](/loopy/guide/de/settings/home-settings/#kleinen-modus).
+
+## Wie öffnen Erwachsene die Einstellungen im Kleinen-Modus?
+
+Halte das Schloss oben 3 Sekunden gedrückt. Ein kleines Kind, das nur tippt, kommt nicht hinein. Dann siehst du die normale Startseite mit offenen Einstellungen, für 10 Minuten. Tippe auf **Zurück zum Kleinen-Start**, um sie früher zu schließen. Hier schaltest du den Kleinen-Modus auch aus.
+
+## Funktioniert die Stimme offline?
+
+Meistens ja. Die Stimme gehört zum Gerät, darum lädt loopy keine Aufnahmen herunter. Ist loopy für offline gespeichert, kann es auch ohne Internet sprechen. Einige Geräte nutzen eine Online-Stimme, die braucht Internet. Die Stimme startet nach dem ersten Tippen auf einer Seite, denn vorher darf ein Browser nicht sprechen. Hat ein Gerät keine Stimme, zeigen die Spiele für die Kleinen nur Bilder, und die Einstellungen sagen es.
+
+## Sieht ein kleines Kind die Anmelde-Karte?
+
+Nein. Im Kleinen-Modus gibt es keine Anmelde-Karte, kein Banner, kein „Die 10 von heute“ und keine Zeile für den Familien-Code. Das ist alles für Erwachsene und liegt hinter dem Schloss.
 
 ## Kann loopy leichter zu sehen oder zu lesen sein?
 

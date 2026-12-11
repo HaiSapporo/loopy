@@ -32,6 +32,7 @@ export const GAMES: Game[] = [
   // Class Test is a mix of maths tasks, so it lives in mix/ like Today's 10 and sits with the maths games.
   { path: "mix/class-test/", pic: "📝", ages: [7, 10], subject: "math", en: "Class Test", de: "Klassenarbeit", slug: "games/math/class-test" },
   g("math", "measure-it", "📏", [7, 13], "Measure It", "Messen"),
+  g("math", "count-along", "🍎", [3, 5], "Count Along", "Zähl mit"),
   g("languages", "sound-spell", "👂", [5, 8], "Sound Spell", "Anlaut und Endlaut"),
   g("languages", "word-match", "🖼️", [5, 10], "Word Match", "Bild und Wort"),
   g("languages", "spell-it", "✏️", [6, 10], "Spell It", "Wörter schreiben"),
@@ -42,6 +43,7 @@ export const GAMES: Game[] = [
   g("languages", "my-words", "📝", [6, 12], "My Words", "Meine Wörter"),
   g("languages", "word-forms", "🔤", [6, 13], "Word Forms", "Wortformen"),
   g("languages", "read-answer", "📖", [7, 14], "Read and Answer", "Lesen und Antworten"),
+  g("languages", "colours", "🎨", [3, 5], "Colors", "Farben"),
   g("science", "quick-facts", "🔬", [7, 12], "Quick Facts", "Blitzwissen"),
   g("science", "sort-it", "🗂️", [6, 12], "Sort It", "Sortieren"),
   g("geography", "where-is-it", "🗺️", [7, 14], "Where Is It?", "Wo liegt das?"),

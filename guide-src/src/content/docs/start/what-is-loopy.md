@@ -1,6 +1,6 @@
 ---
 title: What is loopy?
-description: loopy is free learning games for kids in grades 1 to 10, ages 5 to 16.
+description: loopy is free learning games for kids in grades 1 to 10, ages 3 to 16.
 sidebar:
   order: 1
 ---
@@ -8,7 +8,7 @@ loopy is a set of fun games that help you learn. Play, get stars, and get better
 
 ## Learn. Play. Repeat.
 
-loopy is a free website with learning games for kids from grade 1 to grade 10, about ages 5 to 16. A child picks a game, answers short problems and earns a star for each right answer. After each answer the game says why, so a mistake becomes something to learn from.
+loopy is a free website with learning games for kids from grade 1 to grade 10, about ages 3 to 16. Ages 3 to 5 get a Little mode. A child picks a game, answers short problems and earns a star for each right answer. After each answer the game says why, so a mistake becomes something to learn from.
 
 ## What it costs
 
