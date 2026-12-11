@@ -16,7 +16,7 @@ No. Children never need an account. There are no ads, no tracking and no analyti
 
 ## Which ages is Loopy for?
 
-Kids from about age 5 to 16 (grades 1 to 10). Pick an age on the home page. Games that fit that age are shown first.
+Kids from about age 3 to 16 (preschool to grade 10). Pick an age on the home page. Games that fit that age are shown first. Ages 3 to 5 get Little mode, made for children who cannot read yet.
 
 ## How do I set my child's age?
 
@@ -86,7 +86,7 @@ On an iPhone, iPad or Mac, the loopy on the home screen keeps its own stars, apa
 
 ## Can Loopy read the questions out loud?
 
-Yes, in Plus and Minus, Times and Share, What Time Is It?, Make 10, Bigger or Smaller, Pizza Fractions, Coins and Change, Equation Balance, Times Tables Sprint, Percent and Ratio, Sentence Builder, Spelling Quiz, My Words, Word Forms, Read and Answer, Graphs and Data, Box Multiplication, Step by Step, Shapes and Angles, Calendar and Dates, Number Patterns, Times Table Grid, Tens and Ones, Is It Enough?, Which Way?, Class Test, Measure It, Word Detective, Word Trail, Quick Facts, Sort It, Where Is It?, Flags and Capitals and Chess Puzzles. Open Settings and turn on **Read aloud**. A speaker button shows next to the question. It uses the device's own voice, in English or German, and nothing is downloaded. It is on by itself for ages 5 to 7.
+Yes, in Plus and Minus, Times and Share, What Time Is It?, Make 10, Bigger or Smaller, Pizza Fractions, Coins and Change, Equation Balance, Times Tables Sprint, Percent and Ratio, Sentence Builder, Spelling Quiz, My Words, Word Forms, Read and Answer, Graphs and Data, Box Multiplication, Step by Step, Shapes and Angles, Calendar and Dates, Number Patterns, Times Table Grid, Tens and Ones, Is It Enough?, Which Way?, Class Test, Measure It, Word Detective, Word Trail, Quick Facts, Sort It, Where Is It?, Flags and Capitals and Chess Puzzles. In Count Along and Colors, a big speaker button says the question. In the other games, open Settings and turn on **Read aloud**. A speaker button shows next to the question. It uses the device's own voice, in English or German, and nothing is downloaded. It is on by itself for ages 5 to 7.
 
 ## Can my child practise their own spelling words from school?
 
@@ -110,6 +110,22 @@ Level 1 (Meet the pieces) and "check, mate or stalemate?" are made by the game i
 ## Can I change the words in a game?
 
 In **Spelling Quiz** and **My Words**, yes: grown-ups paste their own list in Settings, or import a CSV file into My Words. In the other games the words, facts and countries are part of loopy. On GitHub, each of those games has a file called `words.js` or `data.js` next to it. Word Match and Word Trail share one word bank. A grown-up who knows a little code can add a word there and send it in. The game's README says what goes on a line.
+
+## What is Little mode?
+
+Little mode is a home page and games for a child of 3 to 5 who cannot read yet. It has big picture buttons and a voice that says what to do. There is nothing else to wander into. It is on by itself at ages 3 and 4. At age 5 a grown-up can turn it on with **Little home** in ⚙ Settings. From age 6 it is off. The games are Count Along and Colors. A star comes only for a right answer on the first try. A wrong answer fades softly and never turns red.
+
+## How does a grown-up open Settings in Little mode?
+
+Press and hold the lock at the top for 3 seconds. A small child who only taps does not get in. Then you see the normal home page with Settings open, for 10 minutes. Tap **Back to Little home** to close it sooner. This is also where you turn Little mode off.
+
+## Does the voice work offline?
+
+Mostly yes. The voice is your device's own, so loopy downloads no recordings. Once loopy is saved for offline use, it can speak without internet. Some devices use an online voice, and those need internet. The voice starts after the first tap on a page, because a browser does not let a page speak before that. If a device has no voice, the little games show pictures only, and Settings says so.
+
+## Does a little child see the sign-in card?
+
+No. In Little mode there is no sign-in card, no banner, no Today's 10 and no family code row. Those are for grown-ups, and they are behind the lock.
 
 ## Can Loopy be easier to see or read?
 
