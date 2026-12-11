@@ -16,7 +16,7 @@
 .lt-stars { font-size: clamp(1.1rem, 2.4dvh, 1.5rem); }
 .lt-stars svg { width: 1.3em; height: 1.3em; }
 .lt-kid {
-  display: inline-flex; align-items: center; gap: 6px; min-height: max(48px, calc(var(--tap-little) * 0.8)); padding: 0 14px 0 10px; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap-little); min-width: var(--tap-little); justify-content: center; padding: 0 14px 0 10px; border: 0; border-radius: 999px;
   background: var(--chip); box-shadow: inset 0 0 0 2px var(--line); color: var(--ink); font: inherit; font-size: clamp(1rem, 2.4dvh, 1.4rem); font-weight: 700; touch-action: manipulation;
 }
 button.lt-kid { cursor: pointer; }
@@ -32,6 +32,10 @@ button.lt-kid { cursor: pointer; }
 }
 .lt-lock svg { width: 46%; height: 46%; }
 html.lt-locked #settings-toggle, html.lt-locked .settings-panel { display: none; }
+
+/* Every other tap on a Little page is as big as the answers: the way home, the child chip, the lists and Cancel. */
+.lt-page a.home-link.loopy-back, .lt-page .kid-chip { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap-little); min-width: var(--tap-little); }
+:root[data-little] .kid-switch .kid-row, :root[data-little] .kid-switch .kid-btn, .lt-gate .kid-btn { min-height: var(--tap-little); min-width: var(--tap-little); }
 
 /* The greeting and the speaker. */
 .lt-hi { flex: none; display: flex; align-items: center; gap: 12px; }
@@ -57,6 +61,8 @@ html.lt-locked #settings-toggle, html.lt-locked .settings-panel { display: none;
   .lt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lt-grid.many { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+/* Two tiles only: two columns, in the middle, also on their side. */
+.lt-grid:not(:has(.lt-tile:nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 360px)); justify-content: center; }
 @media (orientation: landscape) and (max-height: 520px) {
   .lt-hi p { font-size: 1.1rem; }
   .lt-grid { gap: var(--row-gap); padding-bottom: 6px; }

@@ -25,8 +25,10 @@ const require = createRequire(path.join(process.env.A11Y_DEPS || path.join(ROOT,
 import { launch, warmUp, ENGINE, body, picked } from "./engine.mjs";
 
 const ROUNDS = 30, WINDOW = 10;
-// Ages 3 and 4 are Little mode (a lock instead of Settings, the picture home): every game still plays there, with 5 questions
-// (Today's 10 plays its ten), and the two Little games play 30. At the other ages a Little game plays two rounds of 5.
+// Ages 3 and 4 are Little mode (a lock instead of Settings, the picture home). Only the two Little games are open to a child
+// in Little mode (any other page goes back to the Little home), so every other game plays in the grown-up view there
+// (sessionStorage "loopy.grownup", see open()): 5 questions (Today's 10 plays its ten). The two Little games play 30 at those
+// ages as the child sees them. At the other ages a Little game plays two rounds of 5.
 const RUNS = [{ age: 5, lang: "en" }, { age: 8, lang: "de" }, { age: 16, lang: "en" }, { age: 3, lang: "de" }, { age: 4, lang: "en" }];
 const LITTLE_GAMES = ["math/count-along/", "languages/colours/"];
 const roundsFor = (game, run) => game.startsWith("mix/") ? 10 : LITTLE_GAMES.includes(game) ? (run.age <= 4 ? ROUNDS : 10) : run.age <= 4 ? 5 : ROUNDS;
@@ -75,7 +77,10 @@ const rows = [];
 // Open a game as a child of this age, in this language, with sound and Read aloud off.
 async function open(game, { age, lang }, fail) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", serviceWorkers: "block" });
-  await ctx.addInitScript((l) => {
+  // The grown-up view, for a normal game at age 3 or 4 (a Little game is played the way the child sees it).
+  const grown = age <= 4 && !LITTLE_GAMES.includes(game);
+  await ctx.addInitScript(([l, g]) => {
+    if (g) { try { sessionStorage.setItem("loopy.grownup", String(Date.now())); } catch (e) { /* no storage */ } }
     if (!localStorage.getItem("loopy.e2e")) {
       localStorage.setItem("loopy.e2e", "1");
       localStorage.setItem("loopy.lang", l); localStorage.setItem("loopy.sound", "off"); localStorage.setItem("loopy.readAloud", "off");
@@ -90,7 +95,7 @@ async function open(game, { age, lang }, fail) {
       if (now !== level) { if (level) window.__questions.push(null); level = now; }
       window.__questions.push(m.target.getAttribute("data-q"));
     })).observe(document, { subtree: true, attributeFilter: ["data-q"] });
-  }, lang);
+  }, [lang, grown]);
   ctx.setDefaultTimeout(5000);
   const p = await ctx.newPage();
   p.on("pageerror", e => fail(`script error: ${e.message}`));

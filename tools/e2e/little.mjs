@@ -12,6 +12,13 @@
 //   5. The eight sizes, English and German: the Little home and both games have no scroll, and the speaker, the tiles and
 //      the answers are 64px or more.
 //   6. loopy-little.js blocked (a network that fails): the normal home shows within 3 seconds.
+//   7. Who is playing?: switching to another child in Little mode is free; to a child who is not in Little mode it asks
+//      for the grown-up gate first.
+//   8. A normal page (a game, Progress, the German home) at age 3 goes back to the Little home; in the grown-up view it opens.
+//   9. loopy-little.js only slow (3.5 seconds): the Little home still comes, and the normal home never shows first.
+//  10. The lock on a game page opens the grown-up view on the home page. Every tap on a Little page (the child chip, the
+//      way home, the switch rows and Cancel, the gate's Cancel) is --tap-little or more; the lock stays 80% on purpose
+//      (DESIGN.md). A streak never puts a card with a button over a game. Two tiles are in the middle on their side.
 //   A test that starts with an empty browser sets loopy.hello, or the welcome sheet is in the way.
 import http from "node:http";
 import fs from "node:fs";
@@ -45,7 +52,7 @@ const problems = [], errors = [];
 const check = (ok, what) => { console.log((ok ? "  ok   " : "  FAIL ") + what); if (!ok) problems.push(what); };
 
 // A window with a child of this age, in this language, with a voice (a headless browser has none, and the speaker hides without one).
-async function open({ age, lang = "en", size = [390, 844], little = null, block = [] } = {}) {
+async function open({ age, lang = "en", size = [390, 844], little = null, block = [], slow = 0, other = null } = {}) {
   const ctx = await browser.newContext({ viewport: { width: size[0], height: size[1] }, reducedMotion: "reduce", serviceWorkers: "block" });
   ctx.setDefaultTimeout(6000);
   await ctx.addInitScript(([l]) => {
@@ -66,10 +73,13 @@ async function open({ age, lang = "en", size = [390, 844], little = null, block 
     requestAnimationFrame(look);
   }, [lang]);
   for (const b of block) await ctx.route("**/" + b, route => route.abort());
+  if (slow) await ctx.route("**/loopy-little.js", async route => { await new Promise(r => setTimeout(r, slow)); route.continue().catch(() => {}); });
   const page = await ctx.newPage();
   // The child's age (and saved Little choice), set the way a grown-up does, on a quiet page; the next page then starts with it.
   await page.goto(BASE + "privacy/");
   await page.evaluate(([a, v]) => { Loopy.setAge(a); if (v !== null) Loopy.store.set("loopy.little", v); }, [age, little]);
+  // A second child (not playing) of this age, for "Who is playing?".
+  if (other !== null) await page.evaluate(([a]) => { const id = Loopy.kids.create("Max", Loopy.kids.PICS[1]); localStorage.setItem(Loopy.kids.key(id, "loopy.ageOffset"), String(a - Loopy.defaultAge())); }, [other]);
   page.on("pageerror", e => errors.push(e.message + " @ " + page.url()));
   page.on("console", m => { if (m.type() === "error" && !/Failed to load resource|ERR_FAILED/.test(m.text())) errors.push(m.text() + " @ " + page.url()); });
   return { ctx, page };
@@ -194,6 +204,140 @@ console.log("6. loopy-little.js cannot load");
   await w.page.waitForSelector(".wrap", { state: "visible", timeout: 3000 }).catch(() => {});
   check(await w.page.locator(".wrap").isVisible() && Date.now() - t0 < 3000, `the normal home shows within 3 seconds (${Date.now() - t0} ms)`);
   check(!(await little(w.page).count()), "and there is no Little home");
+  await w.ctx.close();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+console.log("7. Who is playing? in Little mode");
+{
+  // Child 1 is 3 (Little mode), child 2 is 4 (Little mode too), child 3 is 8 (not).
+  const w = await open({ age: 3, other: 4 });
+  const p = w.page;
+  await p.evaluate(() => { const id = Loopy.kids.create("Big", Loopy.kids.PICS[2]); localStorage.setItem(Loopy.kids.key(id, "loopy.ageOffset"), String(8 - Loopy.defaultAge())); });
+  await p.goto(BASE);
+  await little(p).waitFor({ state: "visible" });
+  await p.click(".lt-kid");
+  const rows = p.locator(".kid-switch .kid-list .kid-row");
+  await rows.nth(1).waitFor({ state: "visible" });
+  check(!(await p.locator(".kid-switch .kid-line-edit, .kid-switch .kid-foot .quiet:has-text('+')").count()), "the switch sheet has no edit and no Add a child");
+  await Promise.all([p.waitForEvent("load"), rows.nth(1).click()]);
+  await little(p).waitFor({ state: "visible" });
+  check(!(await p.locator(".lt-gate").count()) && await p.evaluate(() => Loopy.kids.current().name === "Max"), "switching to a child who is in Little mode too is free");
+  await p.click(".lt-kid");
+  await p.locator(".kid-switch .kid-list .kid-row").nth(2).click();
+  await p.locator(".lt-gate .lt-ring").waitFor({ state: "visible" });
+  check(await p.evaluate(() => Loopy.kids.current().name === "Max"), "switching to a child who is not in Little mode asks for the gate first, nobody switched yet");
+  const at = await p.locator(".lt-ring").boundingBox();
+  await p.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await p.mouse.down();
+  await p.waitForTimeout(3200);
+  await p.mouse.up();
+  await p.waitForFunction(() => Loopy.kids.current().name === "Big", null, { timeout: 4000 }).catch(() => {});
+  await p.waitForSelector(".wrap", { state: "visible" });
+  check(await p.evaluate(() => Loopy.kids.current().name === "Big") && !(await little(p).count()), "after the gate: the child of 8 plays, the normal home");
+  await w.ctx.close();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+console.log("8. A normal page is not open in Little mode");
+{
+  const w = await open({ age: 3 });
+  // (Built from parts: the picker of tests in tools/ci_changes.py reads the page names quoted in a test, and these are not its pages.)
+  for (const url of [["math", "plus-minus"], ["mix", "daily-mix"], ["progress"], ["help"], ["de"], ["privacy"]].map(x => x.join("/") + "/")) {
+    await w.page.goto(BASE + url).catch(() => {});
+    await little(w.page).waitFor({ state: "visible" }).catch(() => {});
+    check(w.page.url() === BASE && await little(w.page).isVisible(), `age 3: ${url} goes to the Little home`);
+  }
+  await w.ctx.close();
+}
+{
+  const w = await open({ age: 3 });
+  await w.page.addInitScript(() => { try { sessionStorage.setItem("loopy.grownup", String(Date.now())); } catch (e) { /* no storage */ } });
+  const game = ["math", "plus-minus"].join("/") + "/";
+  await w.page.goto(BASE + game);
+  await w.page.waitForSelector("#settings-toggle");
+  check(w.page.url() === BASE + game && !(await little(w.page).count()), "in the grown-up view a normal game opens");
+  await w.ctx.close();
+}
+{
+  // The grown-up view ends by itself: a stamp a little under ten minutes old has seconds left.
+  const w = await open({ age: 3 });
+  await w.page.addInitScript(() => { try { if (!sessionStorage.getItem("t.seeded")) { sessionStorage.setItem("t.seeded", "1"); sessionStorage.setItem("loopy.grownup", String(Date.now() - 6e5 + 2500)); } } catch (e) { /* no storage */ } });
+  await w.page.goto(BASE);
+  await w.page.locator(".lt-back").waitFor({ state: "visible" });
+  await w.page.waitForFunction(() => document.getElementById("little-home"), null, { timeout: 5000 }).catch(() => {});
+  check(await little(w.page).isVisible(), "the grown-up view ends after ten minutes and the Little home is back");
+  await w.ctx.close();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+console.log("9. loopy-little.js only slow");
+{
+  const w = await open({ age: 3, slow: 3500 });
+  await w.page.goto(BASE, { waitUntil: "commit" });
+  await w.page.waitForTimeout(3000);
+  check(!(await shown(w.page, ".wrap")) && !(await shown(w.page, "#settings-toggle")), "after 3 seconds the normal home (with Settings) is not shown");
+  await little(w.page).waitFor({ state: "visible", timeout: 6000 }).catch(() => {});
+  check(await little(w.page).isVisible(), "the Little home comes when the part arrives");
+  check(!(await w.page.evaluate(() => window.__painted)), "and the normal page never painted before it");
+  await w.ctx.close();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+console.log("10. The lock, the taps and the streak");
+{
+  const w = await open({ age: 3, other: 3 });
+  const p = w.page;
+  await p.goto(BASE + GAMES[0]);
+  await p.waitForSelector("#choices button");
+  await p.click(".lt-lock");
+  const ring = p.locator(".lt-ring");
+  await ring.waitFor({ state: "visible" });
+  const at = await ring.boundingBox();
+  await p.mouse.move(at.x + at.width / 2, at.y + at.height / 2); await p.mouse.down();
+  await p.waitForTimeout(3200);
+  await p.mouse.up();
+  await p.locator(".lt-back").waitFor({ state: "visible" });
+  check(p.url() === BASE && await p.locator("#settings-panel").isVisible(), "the lock on a game page opens the grown-up view on the home page");
+  await w.ctx.close();
+}
+{
+  // A streak of 5 on a Little page: a tune only, no "5 in a row" and no card with a button.
+  const w = await open({ age: 3 });
+  const p = w.page;
+  await p.goto(BASE + GAMES[0]);
+  await p.waitForSelector("#choices button");
+  await p.evaluate(() => { for (let i = 1; i <= 12; i++) Loopy.rewards.correct("count-along", i, null); Loopy.rewards.celebrate("Yay", "x", true); });
+  await p.waitForTimeout(300);
+  check(!(await p.locator(".loopy-cheer.big").count()) && !(await p.locator(".loopy-cheer button").count()), "no streak card and no button over a Little game");
+  await w.ctx.close();
+}
+for (const size of SIZES) {
+  const w = await open({ age: 3, size, other: 3 });
+  const p = w.page, where = size.join("x");
+  const tap = await (async () => { await p.goto(BASE); await p.waitForSelector("#little-home"); return p.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tap-little"))); })();
+  const under = sel => p.evaluate(([s, min]) => [...document.querySelectorAll(s)].filter(b => b.getClientRects().length).map(b => Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)).filter(v => v < min - 0.5), [sel, tap]);
+  let low = await under("button.lt-kid");
+  await p.click("button.lt-kid");
+  await p.locator(".kid-switch .kid-row").first().waitFor({ state: "visible" });
+  low = low.concat(await under(".kid-switch .kid-row"), await under(".kid-switch .kid-foot .kid-btn"));
+  check(!low.length, `${where}: the child chip, the switch rows and Cancel are ${tap}px or more${low.length ? " (" + low.join(", ") + ")" : ""}`);
+  await p.keyboard.press("Escape");
+  for (const g of GAMES) {
+    await p.goto(BASE + g);
+    await p.waitForSelector("#choices button");
+    const lowg = [...await under(".lt-page .home-link"), ...await under(".lt-page .kid-chip")];
+    check(!lowg.length, `${where}: ${g} the way home and the child chip are ${tap}px or more${lowg.length ? " (" + lowg.join(", ") + ")" : ""}`);
+    check(await fits(p), `${where}: ${g} still does not scroll`);
+  }
+  await w.ctx.close();
+}
+{
+  // Two tiles on their side are in the middle.
+  const w = await open({ age: 3, size: [844, 390] });
+  await w.page.goto(BASE);
+  await little(w.page).waitFor({ state: "visible" });
+  const edges = await w.page.evaluate(() => { const t = [...document.querySelectorAll(".lt-tile")]; const g = document.querySelector(".lt-grid").getBoundingClientRect(); return t.length === 2 ? [t[0].getBoundingClientRect().left - g.left, g.right - t[1].getBoundingClientRect().right] : null; });
+  check(!!edges && Math.abs(edges[0] - edges[1]) < 2, `2 tiles at 844x390 are centered (${edges && edges.map(Math.round).join(" / ")})`);
   await w.ctx.close();
 }
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aPAZWmSFHnHP0y+b5V7YOAe8jFNG6A1KIHe2L9Achow='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-x88XhKdHzxhMmJbvD2Sghj+f/aifkzz79OT7e1qxTqw='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-C2D7/QW6Ax3UmZO3NHEHB1JaD3t+/C8kC3udNWBylUo='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-x88XhKdHzxhMmJbvD2Sghj+f/aifkzz79OT7e1qxTqw='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
@@ -206,7 +206,14 @@ Loopy.addStrings({
       [...choicesEl.children].forEach((b) => b.setAttribute("aria-disabled", "true"));
       btn.classList.add("right");
       // Only a right answer on the first try earns the star and counts in the log.
-      if (!missed) { streak++; rights++; Loopy.rewards.correct(GAME, streak, "ca-" + level); dots.set(rights); }
+      if (!missed) {
+        streak++; rights++;
+        // A level-up inside correct() starts a new round by itself: no second question.
+        const before = level;
+        Loopy.rewards.correct(GAME, streak, "ca-" + level);
+        if (level !== before) return;
+        dots.set(rights);
+      }
       ui.cheer(t("correct"));
       done++;
       timer = setTimeout(done >= ROUND ? finish : ask, NEXT_MS);
@@ -255,7 +262,7 @@ Loopy.addStrings({
   });
   window.addEventListener("loopy:age", (e) => { age = e.detail; loadForAge(); stepped = false; levelBtns.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.level === level))); restart(true); });
   document.addEventListener("keydown", (e) => {
-    if (e.target.tagName === "INPUT" || document.querySelector(".loopy-cheer.big")) return;
+    if (e.target.tagName === "INPUT" || document.querySelector(".loopy-cheer.big, dialog[open]")) return;
     const k = parseInt(e.key, 10);
     if (k >= 1 && k <= 3 && !answered) { const b = choicesEl.children[k - 1]; if (b) b.click(); }
   });

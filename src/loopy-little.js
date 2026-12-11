@@ -176,7 +176,8 @@
     dlg.showModal();
   };
 
-  // The grown-up view: the normal page with Settings open, for ten minutes or until "Back to Little home".
+  // The grown-up view: the home page with Settings open, for ten minutes or until "Back to Little home". The lock on a
+  // game page comes here too (to the home page, not to that game's Settings).
   L.openGrown = function () {
     try { sessionStorage.setItem("loopy.grownup", String(Date.now())); } catch (e) {}
     if (L.isHome) location.reload(); else location.href = Loopy.root;
@@ -213,6 +214,16 @@
     var show = function () { back.hidden = !L.on(); };
     show();
     window.addEventListener("loopy:age", show);
+    window.addEventListener("loopy:little-set", show);
+    // The ten minutes end by themselves: the flag goes and the page starts again as the Little home, unless a sheet is open (then it waits).
+    var over = function () {
+      var more = L.left();
+      if (more > 0) { setTimeout(over, Math.min(more, 3e4) + 20); return; }
+      if (document.querySelector("dialog[open]")) { setTimeout(over, 5e3); return; }
+      try { sessionStorage.removeItem("loopy.grownup"); } catch (e) {}
+      location.reload();
+    };
+    setTimeout(over, L.left() + 20);
     if (gear && panel && panel.hidden) gear.click();
   }
   function settingsRow() {
@@ -234,7 +245,7 @@
       state.textContent = t(L.on() ? "readOn" : "readOff");
       note.hidden = b.hidden || !noVoice();
     };
-    b.addEventListener("click", function () { L.set(L.on() ? "off" : "on"); sync(); });
+    b.addEventListener("click", function () { L.set(L.on() ? "off" : "on"); sync(); window.dispatchEvent(new Event("loopy:little-set")); });
     sound.parentNode.insertBefore(note, sound.nextSibling);
     sound.parentNode.insertBefore(b, sound.nextSibling);
     window.addEventListener("loopy:age", sync);
@@ -255,6 +266,8 @@
       if (!games.length) games = o.games.filter(function (g) { return g.ages[0] <= 5; });
       var kid = Loopy.kids.current(), box = el("div", "lt-home"), bar = el("div", "lt-bar");
       box.id = "little-home";
+      box.setAttribute("role", "main");
+      box.appendChild(el("h1", "loopy-sr", t("littleHome")));
       // The top row: the logo, the stars, who is playing and the lock.
       var logo = el("span", "lt-logo");
       logo.innerHTML = Loopy.logo("lt-logo-svg", "ltl");

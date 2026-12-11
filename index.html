@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-a6LeVpx+E3JlrAmfjzt0CBGdYwpQdwssLB05aNAjl34='; style-src 'self' 'sha256-vIcKX2OY8XV4UlAsq7VYx+qVxA56DSW0FTJVeZvnsi0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zoHqZWBf4EmdOZuZfv6Fjrsp3pveK0K07SE58O7eYWs='; style-src 'self' 'sha256-vIcKX2OY8XV4UlAsq7VYx+qVxA56DSW0FTJVeZvnsi0='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -1162,7 +1162,7 @@ function grownFold() {
   // The browser's own install box, when it offers one. Kept so the button can open it later.
   let offer = null;
   const done = () => { offer = null; btn.hidden = true; note.textContent = t("appDone"); };
-  window.addEventListener("beforeinstallprompt", e => { if (document.documentElement.hasAttribute("data-little")) e.preventDefault(); offer = e; btn.removeAttribute("aria-haspopup"); });
+  window.addEventListener("beforeinstallprompt", e => { offer = e; btn.removeAttribute("aria-haspopup"); });
   window.addEventListener("appinstalled", done);
   btn.addEventListener("click", () => {
     if (!offer) { Loopy.load("install").then(() => Loopy.install.open(kind, computer, btn), () => {}); return; }

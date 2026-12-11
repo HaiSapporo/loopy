@@ -161,6 +161,8 @@ interface LoopyLittle {
   saved(): "on" | "off" | null;
   /** True while a grown-up has the grown-up view open (about ten minutes, this tab). */
   grown(): boolean;
+  /** Milliseconds left of the grown-up view (0 when it is not open). */
+  left(): number;
   /** True on the home page. */
   isHome: boolean;
   /** Saves "on" or "off" for the child playing; the home page reloads when its look changes. */
