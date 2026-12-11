@@ -46,7 +46,7 @@ Der Familien-Sync trägt dasselbe wie ein [Sterne-Code](/loopy/guide/de/stars/mo
 
 **Kommt auf jedes Gerät der Familie:**
 
-- Name und Bild jedes Kindes. Kinder werden am Namen erkannt. Hat ein Gerät ein Kind ohne Namen und das andere dasselbe Kind mit Namen, behandelt loopy sie als dasselbe Kind und gibt dem Kind ohne Namen den Namen.
+- Name und Bild jedes Kindes. Jedes Kind behält seine Kennung, darum macht ein fehlender oder geänderter Name kein zweites Kind (siehe unten).
 - Sterne, Abzeichen, Serien und die Tage-Serie. Die größere Zahl gewinnt, nichts geht verloren.
 - Die Antworten für die Seite für Erwachsene, die Letzte-5-Punkte und die Liste für Nochmal versuchen.
 - Das Alter eines Kindes, seine Stufen, Vorlesen und sein letztes Spiel. Auch seine Wahl in einem Spiel, etwa die Reihen im Einmaleins-Sprint oder die Wortliste im Rechtschreib-Quiz. Das kommt nur auf ein Gerät, das für dieses Kind noch nichts hat. Ein Gerät mit eigener Wahl behält sie.
@@ -63,7 +63,7 @@ Der Familien-Sync trägt dasselbe wie ein [Sterne-Code](/loopy/guide/de/stars/mo
 - **Die Startseite** holt bei jedem Öffnen neue Sterne von den anderen Geräten. Kam etwas Neues, lädt sie einmal neu, um es zu zeigen.
 - **Ein Spiel** schickt seine neuen Sterne kurz nach dem Spielen und wenn du das Spiel verlässt. Hat ein anderes Gerät vorher gespeichert, liest das Spiel beim Verlassen die Sterne der Familie, fügt sie hinzu und schickt alles zusammen. Wenn du zum Spiel zurückkommst, lädt es einmal neu.
 - **Ein Gerät, das offen liegt,** holt von selbst auf, auch bei offenen Einstellungen. Nach 5 Minuten ohne Tippen holt es die neuen Sterne und lädt die Seite einmal neu. Ein Spiel zeigt dann eine neue Aufgabe, Stufe und Sterne bleiben. Solange niemand es berührt, prüft es alle 15 Minuten noch einmal, höchstens eine Stunde lang.
-- **Jetzt abgleichen** in ⚙ Einstellungen macht es sofort. Nach der Anmeldung mit Google auf einem Gerät mit Sync holt es die Sterne der Familie auch sofort. Auf der Startseite laden neue Sterne von den anderen Geräten der Familie die Seite einmal neu, auch bei geöffneten Einstellungen. Unter dem Knopf zeigt "Zuletzt abgeglichen um", wann dieses Gerät zuletzt abgeglichen hat.
+- **Jetzt abgleichen** in ⚙ Einstellungen macht es sofort. Nach der Anmeldung mit Google auf einem Gerät mit Sync holt es die Sterne der Familie auch sofort. Auf der Startseite laden neue Sterne von den anderen Geräten der Familie die Seite einmal neu, auch bei geöffneten Einstellungen. Unter dem Knopf zeigt "Zuletzt abgeglichen um", wann dieses Gerät zuletzt abgeglichen hat, und "Familie 7K2M" die ersten 4 Buchstaben seines Familien-Codes. Zeigen zwei Geräte verschiedene Buchstaben, sind sie in verschiedenen Familien und teilen keine Sterne.
 
 Von selbst lädt es die Seite nie neu, während ein Kind tippt, während ein Feld offen ist, während du die Einstellungen benutzt (ein Tipp in den letzten 5 Minuten oder eine halb geschriebene E-Mail) oder während loopy im Hintergrund ist. Offene Einstellungen, die niemand berührt, halten es nicht auf. Nur ein Tipp auf **Jetzt abgleichen** lädt die Seite sofort, auch bei offenen Einstellungen. Die Spiele warten nie auf das Internet. Die Sterne werden wie immer zuerst auf dem Gerät gespeichert. Ohne Internet steht in den Einstellungen "Wartet auf Internet", und loopy gleicht ab, sobald es wieder da ist.
 
@@ -81,7 +81,7 @@ Halte den Familien-Code geheim, wie einen Hausschlüssel. Wer den Code hat, kann
 Ein Erwachsener, der mit Google angemeldet ist, kann in ⚙ Einstellungen unter **Für Erwachsene** **Unseren Familien-Code bei meinem Konto speichern** ankreuzen. Ist der Familien-Sync an, ist das Kästchen immer da (wenn loopys Server die Funktion eingeschaltet hat) und aus, bis du es ankreuzt. Ist er aus, siehst du es (angekreuzt) nur, solange ein Code gespeichert ist, damit du ihn entfernen kannst.
 
 - Ein neues Gerät, das sich mit Google anmeldet, fragt einmal: **Dem Familien-Sync beitreten?** Tippe auf **Beitreten**, dann tritt es mit dem gespeicherten Code bei. Bei **Nicht jetzt** passiert nichts. Es tritt nie ohne Tipp bei.
-- Ein Gerät, das schon in einer anderen Familie ist, wird nie gefragt und nie gewechselt. Dort ist das Kästchen nicht angekreuzt, mit einer kurzen Zeile darunter, und Ankreuzen ersetzt den gespeicherten Code durch die Familie dieses Geräts.
+- Ein Gerät, das schon in einer anderen Familie ist, wird nie gefragt und nie gewechselt. Dort ist das Kästchen nicht angekreuzt, mit einer kurzen Zeile darunter, und Ankreuzen ersetzt den gespeicherten Code durch die Familie dieses Geräts. Hast du dich dort gerade erst angemeldet (in den letzten 10 Minuten), gibt es auch den Knopf **Der Familie meines Kontos beitreten**. Er fragt zuerst und bringt dann dieses Gerät in die Familie des Kontos. Die Sterne von beiden werden zusammengezählt und nichts geht verloren. Passende Kinder werden zusammengelegt.
 - **Der Server von loopy kann dann eure Familien-Kopie öffnen**, mit den Namen und Sternen eurer Kinder, weil er den Schlüssel zum gespeicherten Code hat. Das kann auch jeder, der den Server von loopy betreiben darf. Kreuze es nur an, wenn das für dich in Ordnung ist.
 - Ein Gerät bekommt den Code nur in den 10 Minuten nach der Anmeldung. Ist die Zeit um, melde dich ab und wieder an.
 - **Häkchen wegnehmen** löscht den Code sofort vom Server. **Abmelden** behält ihn, damit eure anderen Geräte weiter gehen. **Mein Konto löschen**, **Überall ausschalten**, eine ablaufende Familien-Kopie und ein ablaufendes Konto löschen ihn auch.
@@ -93,9 +93,20 @@ Ein Erwachsener, der mit Google angemeldet ist, kann in ⚙ Einstellungen unter 
 
 So oder so bleiben die Sterne auf jedem Gerät.
 
-## Zwei Kinder, wo eins sein sollte
+## Ein Kind auf jedem Gerät
 
-Der Familien-Sync kann auf einem Gerät ein zweites Kind angelegt haben, zum Beispiel ein Kind namens Dio neben einem Kind ohne Namen. Unter **Kinder** in ⚙ **Einstellungen** sagt loopy dann, dass es dasselbe Kind sein könnte, und zeigt **Zusammenfügen als Dio**. Tippe darauf und tippe zur Bestätigung noch einmal. Die Sterne von beiden zählen zusammen und nichts geht verloren. Das Kind ohne Namen verschwindet. Das erscheint nur, wenn der Familien-Sync an ist und es genau zwei Kinder gibt, eins mit Namen und eins ohne.
+Jedes Kind hat eine versteckte Kennung. Der Familien-Sync erkennt damit, wer wer ist, auch wenn ein Name fehlt, anders geschrieben ist oder geändert wurde. Ein neuer Name oder ein neues Bild auf einem Gerät kommt auf die anderen.
+
+Findet loopy zwei Kinder, die in Wahrheit ein Kind sind, fügt es sie selbst zusammen. Die Sterne zählen zusammen und nichts geht verloren. Ist es nicht sicher, zum Beispiel bei Dio und Diyo mit gleichem Bild und Alter, fragt es einmal: **Dasselbe Kind?**
+
+- **Zusammenfügen** fügt die beiden Kinder zusammen.
+- **Nein, zwei Kinder** lässt sie getrennt, und loopy fragt nicht noch einmal.
+
+Sterne, die zwei Kinder auf demselben Gerät verdient haben, werden nicht doppelt gezählt: Das zusammengefügte Kind behält die größere Zahl. Sterne von verschiedenen Geräten zählen zusammen.
+
+In ⚙ **Einstellungen**, **Kinder** kannst du auch auf **Zusammenfügen als Dio** tippen. Tippe zweimal: Beim ersten Tippen fragt loopy, ob du sicher bist, beim zweiten werden sie zusammengefügt.
+
+Nach dem Zusammenfügen zeigt ⚙ **Einstellungen**, **Kinder** den Knopf **Zusammenfügen rückgängig machen**. Er holt das zweite Kind mit seinen eigenen Sternen zurück, so wie es vorher war. Das geht, bis das zusammengefügte Kind etwas Neues gespeichert hat, zum Beispiel einen Stern, höchstens 7 Tage lang. So wird kein Stern doppelt gezählt. Andere Geräte, die schon zusammengefügt haben, bleiben zusammengefügt.
 
 ## Meldungen, die du sehen kannst
 
