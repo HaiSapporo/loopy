@@ -9,7 +9,7 @@
 
 **Learn. Play. Repeat.**
 
-Loopy is a set of free learning games for kids from grade 1 to grade 10.
+Loopy is a set of free learning games for kids from age 3 to grade 10 (ages 3 to 16). Ages 3 to 5 get Little mode: a picture home and games with a voice, for a child who cannot read yet.
 Play it here: **https://amalrajvinoth.github.io/loopy**
 
 It works on phones, tablets and computers. You never need to sign up to play, and there are no ads. On loopykids.de a card may ask a grown-up to sign in; **Not now, keep playing** always works.
@@ -42,6 +42,7 @@ It works on phones, tablets and computers. You never need to sign up to play, an
 | [Which Way?](math/which-way/) | 23 + 29 with Tens first, Nearly round or Place by place: name the way, say why it fits, spot the true sentence, fill in the steps | [README](math/which-way/README.md) |
 | [Class Test](mix/class-test/) | Two grade 3 papers with points, in the paper's order: the 12-task maths test and Addition to 100 with the six ways to add. Both print | [README](mix/class-test/README.md) |
 | [Measure It](math/measure-it/) | Read a ruler, a measuring jug, a kitchen scale and a thermometer. Compare lengths, weights and amounts. Change units: cm and m, g and kg, ml and l, minutes and hours, and below zero | [README](math/measure-it/README.md) |
+| [Count Along](math/count-along/) | For ages 3 to 5, in Little mode: count pictures, tap the number and hear the answer. Counts to 3, then 5, then 10. In German: Zähl mit | [README](math/count-along/README.md) |
 | [Sound Spell](languages/sound-spell/) | Starting and ending sounds of English and German words | [README](languages/sound-spell/README.md) |
 | [Word Match](languages/word-match/) | About 270 words for animals, food, home and school, in English or German | [README](languages/word-match/README.md) |
 | [Spell It](languages/spell-it/) | Hear a word and spell it on a letter pad, from 3 letters up to 8, in English or German | [README](languages/spell-it/README.md) |
@@ -52,6 +53,7 @@ It works on phones, tablets and computers. You never need to sign up to play, an
 | [My Words](languages/my-words/) | Hear a word and type it, like a spelling test. Grown-ups type in the week's words or import a CSV file. Each word can have a sentence and a meaning. In English or German | [README](languages/my-words/README.md) |
 | [Word Forms](languages/word-forms/) | One word, change its form: plurals, past tense, comparing, opposites and a or an. In German der, die, das. The wrong answers are the mistakes children really make | [README](languages/word-forms/README.md) |
 | [Read and Answer](languages/read-answer/) | A short text of two to four sentences and one question with three answers. First the answer is in the text, then why and how, then a title or an ending that fits. 60 texts per language | [README](languages/read-answer/README.md) |
+| [Colors](languages/colours/) | For ages 3 to 5, in Little mode: hear a color and tap the picture in that color. 4 colors, then 6, then 8. In German: Farben | [README](languages/colours/README.md) |
 | [Quick Facts](science/quick-facts/) | Short science quizzes about space, animals and the body, with one line of why after each answer | [README](science/quick-facts/README.md) |
 | [Sort It](science/sort-it/) | See a thing and pick its group: mammal or bird, solid or liquid, fruit or vegetable, planet or star, with one line of why | [README](science/sort-it/README.md) |
 | [Where Is It?](geography/where-is-it/) | Continents, oceans, countries and capitals on a map, Europe first, then the world | [README](geography/where-is-it/README.md) |
@@ -73,6 +75,7 @@ Open it with the Grown-ups button at the bottom of the home page.
 - **Carry on.** The home page offers "Carry on" with the child's last game, at the level and settings they left it.
 - **Try again.** A wrong answer comes back. The home page shows "Try again" with this week's mistakes ("3 from this week, 52 − 17, 7 × 8"); tap it and the game starts with those exact problems. Inside any game, every fifth question can be an old mistake. A mistake goes off the list once it is answered right twice. Today's 10 mistakes come back in the game they belong to.
 - **Age.** Pick the child's age. Each game gets easier or harder to match it. The age goes up by itself on each birthday.
+- **Little mode.** For ages 3 to 5. At ages 3 and 4 it is on by itself. At age 5 a grown-up can turn it on with **Little home** in **Settings**. From age 6 it is off. The home page becomes big picture buttons with a voice, and the games (Count Along and Colors) have 64 px buttons, a speaker that says the question, no red and no timer. Settings, Help, the guide and Family sync sit behind a lock: press and hold the ring for 3 seconds. The grown-up view lasts 10 minutes. There is no Today's 10, no banner, no family code row and no sign-in card. The voice is the browser's own and starts after the first tap. A star comes only for a right answer on the first try. A grown-up can hand over a tablet with iOS Guided Access or Android screen pinning, because no website can lock the browser itself.
 - **Language.** English is the default. Tap **DE** for German, or **EN** to go back.
 - **Colors.** Black is the default. You can also pick Sunny, Ocean, Candy, Forest, Meadow or High contrast. Meadow is a calm, fresh light look in greens, blue and gold. High contrast is black and white with bright colors and white edges on every button.
 - **Game tiles.** In **Settings** on the home page, the **Game tiles** row picks how the game buttons look: Chunky (the start), Sticker, Soft, List or Icons. Each child keeps their own choice, and it travels in the stars code. Today's 10, Carry on and Try again keep their look.
