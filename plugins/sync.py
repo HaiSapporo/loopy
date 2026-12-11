@@ -50,7 +50,7 @@ def with_mark(text, src):
 AGENTS_HEAD = """<!-- Written by plugins/sync.py from plugins/loopy/RULES.md and plugins/work-style/RULES.md. Do not edit: add a rule there (the add-rule skill), then run python3 plugins/sync.py. -->
 # loopy for coding agents
 
-loopy is a free learning games website for kids in grades 1 to 10, in English and German. It is plain HTML, CSS and JavaScript: one shared script and style sheet, no framework, no outside requests. `DESIGN.md` says how it looks. The README's "For developers" part says how a game is built. The rules below are the project's standing rules. The owner's words in the task win where they differ. Pull requests go against `main`, from a branch.
+loopy is a free learning games website for kids in grades 1 to 10 (ages 3 to 16), in English and German. It is plain HTML, CSS and JavaScript: one shared script and style sheet, no framework, no outside requests. `DESIGN.md` says how it looks. The README's "For developers" part says how a game is built. The rules below are the project's standing rules. The owner's words in the task win where they differ. Pull requests go against `main`, from a branch.
 
 """
 
