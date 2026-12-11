@@ -1,5 +1,5 @@
 """Shared bits for the loopy hooks."""
-import json, os, pathlib, subprocess, sys
+import json, os, pathlib, shutil, subprocess, sys
 
 PLUGIN = pathlib.Path(__file__).resolve().parent.parent
 
@@ -33,8 +33,10 @@ def event():
 
 def run(root, *cmd, timeout=100):
     """Run a command in the repo. Returns (ok, last lines of its output)."""
+    # On Windows npm is npm.cmd, which subprocess does not find by the bare name; which() does.
+    cmd = (shutil.which(cmd[0]) or cmd[0], *cmd[1:])
     try:
-        p = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, cwd=root, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
     except (OSError, subprocess.TimeoutExpired) as e:
         return False, str(e)
     out = (p.stdout + p.stderr).strip().splitlines()

@@ -96,14 +96,14 @@ def wanted():
     """{path: content} for every copy (in .claude/, plus AGENTS.md and CLAUDE.md at the root), and the merged hooks."""
     files, hooks = {"AGENTS.md": agents_md(), "CLAUDE.md": claude_md()}, {}
     for plugin in PLUGINS:
-        rel = plugin.relative_to(ROOT)
+        rel = plugin.relative_to(ROOT).as_posix()  # forward slashes on Windows too
         for skill in sorted((plugin / "skills").glob("*/SKILL.md")):
             d = skill.parent
             for f in sorted(d.rglob("*")):
                 if f.is_file():
                     text = f.read_text(encoding="utf-8")
                     src = f"{rel}/skills/{d.name}/"
-                    files[f".claude/skills/{d.name}/{f.relative_to(d)}"] = with_mark(text, src) if f.name == "SKILL.md" else text
+                    files[f".claude/skills/{d.name}/{f.relative_to(d).as_posix()}"] = with_mark(text, src) if f.name == "SKILL.md" else text
         for agent in sorted((plugin / "agents").glob("*.md")):
             files[f".claude/agents/{agent.name}"] = with_mark(agent.read_text(encoding="utf-8"), f"{rel}/agents/{agent.name}")
         hj = plugin / "hooks/hooks.json"
@@ -122,10 +122,10 @@ def copies_on_disk():
     out = set()
     for skill in (ROOT / ".claude/skills").glob("*/SKILL.md"):
         if "by plugins/sync.py" in skill.read_text(encoding="utf-8"):
-            out |= {str(f.relative_to(ROOT)) for f in skill.parent.rglob("*") if f.is_file()}
+            out |= {f.relative_to(ROOT).as_posix() for f in skill.parent.rglob("*") if f.is_file()}
     for agent in (ROOT / ".claude/agents").glob("*.md"):
         if "by plugins/sync.py" in agent.read_text(encoding="utf-8"):
-            out.add(str(agent.relative_to(ROOT)))
+            out.add(agent.relative_to(ROOT).as_posix())
     return out
 
 
@@ -134,7 +134,7 @@ def too_long(files):
     out = []
     skills = {path: text for path, text in files.items() if path.endswith("/SKILL.md")}
     for own in sorted((ROOT / ".claude/skills").glob("*/SKILL.md")):
-        rel = str(own.relative_to(ROOT))
+        rel = own.relative_to(ROOT).as_posix()
         if rel not in skills:
             skills[rel] = own.read_text(encoding="utf-8")
     for path, text in sorted(skills.items()):

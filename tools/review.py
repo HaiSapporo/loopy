@@ -37,7 +37,7 @@ def add(level, where, what):
 
 
 def rel(p):
-    return str(p.relative_to(ROOT))
+    return p.relative_to(ROOT).as_posix()
 
 
 def block(text, start):
