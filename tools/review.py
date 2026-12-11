@@ -254,7 +254,7 @@ def served(base):
     if base:
         for path in (git("ls-tree", "-r", "--name-only", base) or b"").decode().splitlines():
             parts = set(pathlib.PurePosixPath(path).parts)
-            if pathlib.PurePosixPath(path).suffix in build.SAVE and not build.SKIP_DIRS & parts and path != "sw.js":
+            if pathlib.PurePosixPath(path).suffix in build.SAVE and not build.SKIP_DIRS & parts and path != "sw.js" and path not in build.NOT_OFFLINE:
                 before[path] = git("show", f"{base}:{path}")
     return now, before
 

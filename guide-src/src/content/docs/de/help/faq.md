@@ -74,7 +74,7 @@ Halte das Schloss oben 3 Sekunden gedrückt. Ein kleines Kind, das nur tippt, ko
 
 ## Funktioniert die Stimme offline?
 
-Meistens ja. Die Stimme gehört zum Gerät, darum lädt loopy keine Aufnahmen herunter. Ist loopy für offline gespeichert, kann es auch ohne Internet sprechen. Einige Geräte nutzen eine Online-Stimme, die braucht Internet. Die Stimme startet nach dem ersten Tippen auf einer Seite, denn vorher darf ein Browser nicht sprechen. Hat ein Gerät keine Stimme, zeigen die Spiele für die Kleinen nur Bilder, und die Einstellungen sagen es.
+Meistens ja. Die Stimme gehört zum Gerät, darum lädt loopy keine Aufnahmen herunter. Ist loopy für offline gespeichert, kann es auch ohne Internet sprechen. Einige Geräte nutzen eine Online-Stimme, die braucht Internet. Eine Online-Stimme schickt die gesprochenen Wörter an den Hersteller des Browsers. Im Kleinen-Modus nimmt loopy eine Stimme, die auf dem Gerät bleibt. Die Stimme startet nach dem ersten Tippen auf einer Seite, denn vorher darf ein Browser nicht sprechen. Hat ein Gerät keine Stimme, zeigen die Spiele für die Kleinen nur Bilder, und die Einstellungen sagen es.
 
 ## Sieht ein kleines Kind die Anmelde-Karte?
 

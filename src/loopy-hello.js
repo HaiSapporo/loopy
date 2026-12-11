@@ -26,8 +26,8 @@
       hiPlay: "Let's play!", hiNotNow: "Not now", hiOn: "Turn on",
       hiRowText: "With a family code the stars are on the tablet and on Mum's or Dad's phone too. Nothing is sent until you turn it on.",
       hiRowDone: "Done. The code is also under ⚙ Settings, Family sync.",
-      hiLittle: "Little ones mode will be on. Grown-ups can switch it off in Settings.",
-      hiLittleOn: "Little ones mode is on: a picture home with voices and big buttons. Grown-ups open Settings with the lock and can switch it off there." },
+      hiLittle: "Little mode will be on. Grown-ups can switch it off in Settings.",
+      hiLittleOn: "Little mode is on: a picture home with voices and big buttons. Grown-ups open Settings with the lock and can switch it off there." },
     de: { hiTitle: "Hallo! Wer spielt?", hiStep: "Schritt {a} von {b}", hiSkip: "Überspringen", hiNext: "Weiter", hiLater: "Später",
       hiGrown: "Für Erwachsene", hiKeep: "Sterne auf allen Geräten behalten",
       hiKeepText: "Ein Familien-Code hält die Sterne auf Handy, Tablet und Computer gleich. Alles wird zuerst auf diesem Gerät verschlossen. Kein Konto, keine E-Mail.",
@@ -133,7 +133,7 @@
       sync();
       form.appendChild(el("span", "kid-label", t("ageGroup")));
       form.appendChild(row);
-      // At 3 or 4 Little ones mode starts on by itself: say so, and follow the stepper.
+      // At 3 or 4 Little mode starts on by itself: say so, and follow the stepper.
       form.appendChild(note);
       var foot = el("div", "kid-foot"), skip = btn(t("hiSkip"), "kid-btn quiet"), next = el("button", "kid-btn", t("hiNext"));
       next.type = "submit";
@@ -216,7 +216,7 @@
     dlg.addEventListener("close", function () {
       dlg.remove();
       // A new name or picture shows in the top row after one load, like the change box does.
-      // Little ones mode may have turned on with the age: the home page starts afresh.
+      // Little mode may have turned on with the age: the home page starts afresh.
       if (changed || Loopy.little.on() !== little0) location.reload();
     });
     document.body.appendChild(dlg);

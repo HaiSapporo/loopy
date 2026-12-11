@@ -33,6 +33,8 @@ Today's 10 uses the games that fit the age. Each problem is as hard as the level
 | 9 to 10 | Plus and Minus, Times and Share, What Time Is It? |
 | 11 and up | Plus and Minus, Times and Share |
 
+Ages 3 and 4 get the age 5 set. Little mode hides Today's 10 from them, so a child in Little mode does not see it.
+
 The ten problems are shared out evenly between these games, in a mixed order.
 
 ## Settings
