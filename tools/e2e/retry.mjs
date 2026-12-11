@@ -105,6 +105,10 @@ async function next(p, n) {
   await steps(p);
   await closeCheer(p);
   if (await asked(p) > n) return;
+  // A Little game has no Next: after a wrong answer the question stays until the right one is tapped, and then
+  // the next question comes by itself.
+  const little = p.locator('.lt-ans [data-correct="true"]:enabled');
+  if (await little.count()) await little.first().click();
   for (const id of ["#next", "#k-go"]) {
     const b = p.locator(id);
     if (await b.count() && await b.isVisible() && await b.isEnabled()) { await b.click(); break; }

@@ -13,6 +13,7 @@
 //   2. The card at 5, then 10, 15, 20: every 5 answers, on the same page too, one at a time, with the right "ask again" number.
 //   3. Not now and Esc, focus back; offline: Google says so, Not now works; a part that fails to load asks again at the next answer.
 //   4. Signed in: never asked. A sign-in older than 90 days: asked. Other addresses: never, and no key written.
+//   4b. Little mode (a child of 4): never asked and nothing counted, in the soft and the hard mode.
 //   5. Hard: no Not now, Esc keeps the card, a reload brings it back. Off: nothing.
 //   6. Not while a box, a big cheer or Settings is open: the card comes at the next answer.
 //   7. Sign in: back to the game, the thank-you, the saved game address gone. A bad game address stays on the home page.
@@ -324,6 +325,23 @@ for (const [origin, name] of [["http://127.0.0.1:4173", "127.0.0.1"], ["https://
   await frame.evaluate(() => { Loopy.rewards.correct("plus-minus", 1, null); Loopy.rewards.correct("plus-minus", 1, null); });
   await sleep(w);
   check((await gateKey(w)).n === 4 && !(await w.page.locator("dialog.gate").count()), "a game in a frame counts nothing and asks nothing");
+  await w.ctx.close();
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+console.log("4b. Little mode: a child of 4 is never asked");
+// Little mode (issue #442): the grown-up gate is the lock, so the sign-in card never comes, and nothing is counted.
+for (const mode of ["soft", "hard"]) {
+  const w = await open({ mode });
+  await go(w, "privacy/");   // a page with no game on it: the age is set before any game can ask
+  await w.page.evaluate(() => Loopy.setAge(4));
+  await go(w, "math/count-along/");
+  await w.page.waitForSelector("#choices button");
+  check(await w.page.evaluate(() => Loopy.little.on()), `${mode}: the child of 4 is in Little mode`);
+  await answers(w, 10);
+  await sleep(w);
+  check(!(await card(w).count()), `${mode}: 10 answers in Little mode bring no sign-in card`);
+  check((await gateKey(w)) === null, `${mode}: and no loopy.gate count is written`);
   await w.ctx.close();
 }
 

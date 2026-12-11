@@ -113,6 +113,23 @@ It serves the site as if `Loopy.syncHost` were `sync.test`. Requests to that add
 
 CI runs it with the Try again test.
 
+## Little mode test
+
+`little.mjs` checks Little mode, the picture home and the two Little games for a child who cannot read yet (issue #442):
+
+```sh
+node tools/e2e/little.mjs             # ENGINE=webkit for Safari's engine
+```
+
+1. Ages 3 and 4 open the Little home. The normal page never paints before it, and Today's 10, the family row, Moved up, Carry on and the report flag are not on screen. Count Along and Colors are tiles.
+2. Age 5 shows the Little home row in Settings, off, and On opens the Little home. Age 6 has no row.
+3. The saved choice: "off" gives the normal home at age 3, a junk value means "by age", "on" is ignored from age 6.
+4. The gate: a 1 second hold on the ring does nothing, a 3.1 second hold opens the grown-up view, and Back to Little home returns.
+5. The eight sizes, English and German: the Little home, Count Along and Colors do not scroll, fresh and after a wrong answer, and the speaker, the tiles and the answers are 64px or more.
+6. With `loopy-little.js` blocked, the normal home shows within 3 seconds.
+
+A headless browser has no voice, so the test gives it one; without a voice the speaker is hidden. The play test also plays the two Little games for 30 questions at ages 3 and 4, and every other game for 5 questions there. The Try again test finishes a Little question by tapping the right answer, because a wrong tap leaves the question on screen.
+
 ## Taskbar test
 
 `taskbar.mjs` opens every game as a home screen app, the way a child opens loopy from the home screen:
@@ -134,6 +151,8 @@ node tools/e2e/gate.mjs               # ENGINE=webkit for Safari's engine
 It makes the browser really visit `https://loopykids.de`. Every request is answered from the built files on disk, so nothing goes out and the host and the secure page are real. Google and the sync server are faked the same way. No test code is in the shipped files. The hard and off modes are the shipped `loopy.js` with its one word changed on the way to the browser. The test fails if that word is not in the file exactly once, or if the shipped word is not `soft`.
 
 It checks that every answer counts, a wrong one too, and that a bad saved value is the default. It checks the card at answer 5, 10, 15 and 20 (every 5 answers, on the same page too, one card at a time), with "5 more questions". It checks Not now, closing the card and offline. A signed-in grown-up is not asked again for 40 answers. One older than 90 days is asked. Other addresses (127.0.0.1, www) are never asked and write nothing. Hard has no Not now, and a reload brings the card back on every game page, Today's 10 and the class test too. Hard closes Settings and the first-time hint to show the card. Soft shows no card while a box, a big cheer, the hint or Settings is open. A sign-in goes back to the game with a thank-you, and a bad game address stays on the home page. It also checks English and German, the eight screen sizes with no scroll and buttons of 44px, and axe on the open card.
+
+In Little mode (a child of 4) 10 answers bring no card and write no `loopy.gate` count, in the soft and the hard mode.
 
 Known limit: when a grown-up signs in and loopy asks the kept-family-code question, the tab stays on the home page and the child taps the game again.
 

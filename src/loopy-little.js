@@ -15,11 +15,11 @@
     en: { littleHome: "Little home", littleBack: "Back to Little home", grownUps: "For grown-ups",
       gateHold: "Press and hold the circle for 3 seconds to open Settings.",
       littleHi: "Hi {name}! What shall we play?", littleHi0: "Hi! What shall we play?", littleHear: "Hear it again",
-      littleDots: "{n} of {m}", littleNoVoice: "This device has no voice, so the little games show pictures only." },
+      littleDots: "{n} of {m}", littleTry: "Try again!", littleWell: "Well done!", littleNoVoice: "This device has no voice, so the little games show pictures only." },
     de: { littleHome: "Start für die Kleinen", littleBack: "Zurück zum Kleinen-Start", grownUps: "Für Erwachsene",
       gateHold: "Kreis 3 Sekunden gedrückt halten, um die Einstellungen zu öffnen.",
       littleHi: "Hallo {name}! Was spielen wir?", littleHi0: "Hallo! Was spielen wir?", littleHear: "Nochmal anhören",
-      littleDots: "{n} von {m}", littleNoVoice: "Dieses Gerät hat keine Stimme, darum zeigen die Spiele für die Kleinen nur Bilder." }
+      littleDots: "{n} von {m}", littleTry: "Versuch es nochmal!", littleWell: "Super gemacht!", littleNoVoice: "Dieses Gerät hat keine Stimme, darum zeigen die Spiele für die Kleinen nur Bilder." }
   });
 
   var HOLD = 3000, RING = 377; // 3 seconds; the ring's length (2 * pi * 60)

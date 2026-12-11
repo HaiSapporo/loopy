@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fo1ppAoQTPDI7IpfPXWWJQU4m+09vtro4yfidMjK5xc='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-yeBmEuMQe5ifLl7QVIbWYpEAkW+wW7iovBy1iYE5n/k='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="loopy">
+<title data-t="coName" data-sfx=" · loopy">Colors · loopy</title>
+<meta name="description" content="Colors on loopy: hear the color, then tap the picture that has it. Big friendly pictures and a voice for ages 3 to 5. Free, English and German.">
+<!-- seo -->
+<link rel="canonical" href="https://loopykids.de/languages/colours/">
+<meta property="og:site_name" content="loopy">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Colors · loopy">
+<meta property="og:url" content="https://loopykids.de/languages/colours/">
+<meta property="og:image" content="https://loopykids.de/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Colors","url":"https://loopykids.de/languages/colours/","applicationCategory":"EducationalApplication","operatingSystem":"Any","isAccessibleForFree":true,"inLanguage":["en","de"],"audience":{"@type":"PeopleAudience","suggestedMinAge":3,"suggestedMaxAge":5},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<!-- /seo -->
+<link rel="preload" href="../../fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>.home-link{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);font-weight:600;text-decoration:none;font-size:0.95rem}.home-link:hover{color:var(--ink)}</style>
+<style>
+/* Colors: "Tap the red one", four big tiles, each a picture in one fixed colour with an ink outline. The look of the page is in little.css. */
+:root {
+  --co-red: #e5373d; --co-yellow: #f6c90e; --co-blue: #2f7cf6; --co-green: #2fb344;
+  --co-orange: #fb8c1a; --co-purple: #8e4dd6; --co-pink: #ff7eb6; --co-brown: #8b5a2b;
+}
+.co-red { --paint: var(--co-red); } .co-yellow { --paint: var(--co-yellow); } .co-blue { --paint: var(--co-blue); } .co-green { --paint: var(--co-green); }
+.co-orange { --paint: var(--co-orange); } .co-purple { --paint: var(--co-purple); } .co-pink { --paint: var(--co-pink); } .co-brown { --paint: var(--co-brown); }
+.co-svg { height: min(72cqh, 80cqw); width: auto; aspect-ratio: 1; overflow: visible; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.co-svg .o { fill: var(--paint); }
+.co-svg .l { fill: none; }
+.co-svg .d { fill: var(--ink); stroke: none; }
+.lt-ans button.co-tile { padding: 4px; container-type: size; }
+.co-ask { margin-block: 0; }
+.co-ask p { font-size: clamp(1.8rem, min(10cqw, 11cqh), 4.2rem); }
+.co-ask .lt-say { width: calc(var(--tap-little) * 1.25); height: calc(var(--tap-little) * 1.25); }
+</style>
+<link rel="stylesheet" href="../../loopy.css">
+<script src="../../loopy.js"></script>
+<link rel="stylesheet" href="../../little.css">
+<script src="../../loopy-little.js"></script>
+</head>
+<body class="lt-page">
+
+<div class="wrap lt-wrap">
+  <header class="game-bar">
+    <a class="home-link" href="../../">&larr; loopy</a>
+    <div class="bar-right">
+      <span id="star-chip"></span>
+      <button type="button" id="settings-toggle" aria-controls="settings-panel"></button>
+    </div>
+  </header>
+  <section class="loopy-sr" aria-labelledby="title"><h1 id="title" data-t="coName">Colors</h1></section>
+  <div class="settings-panel" id="settings-panel" hidden>
+    <div class="controls"><div id="age-picker"></div><div id="theme-picker"></div><button id="sound-toggle"></button><div id="lang-picker"></div></div>
+    <div>
+      <p class="seg-label" id="level-label" data-t="coLevel">Colors</p>
+      <div class="seg" role="group" aria-labelledby="level-label" id="level-seg">
+        <button type="button" data-level="4"></button>
+        <button type="button" data-level="6"></button>
+        <button type="button" data-level="8"></button>
+      </div>
+    </div>
+    <div class="score" aria-live="polite"><div id="level"></div><div id="last5" data-game="colours"></div></div>
+    <div class="panel-foot"><p data-t="coKbd">Keyboard works too: 1 to 4 picks a tile.</p></div>
+  </div>
+
+  <main class="lt-play">
+    <div class="problem-card lt-card" id="card">
+      <div id="dots"></div>
+      <div class="lt-ask co-ask" id="ask"><p id="question"></p></div>
+    </div>
+    <div class="lt-ans sq" id="choices" role="group" data-t-aria="coAnswers" aria-label="Answers"></div>
+  </main>
+</div>
+
+<script>
+Loopy.addStrings({
+  en: {
+    coName: "Colors", coLevel: "Colors", coL1: "4 colors", coL2: "6 colors", coL3: "8 colors",
+    coKbd: "Keyboard works too: 1 to 4 picks a tile.", coAnswers: "Answers", coAsk: "Tap the {c} one",
+    co_red: "red", co_yellow: "yellow", co_blue: "blue", co_green: "green", co_orange: "orange", co_purple: "purple", co_pink: "pink", co_brown: "brown"
+  },
+  de: {
+    coName: "Farben", coLevel: "Farben", coL1: "4 Farben", coL2: "6 Farben", coL3: "8 Farben",
+    coKbd: "Die Tastatur geht auch: 1 bis 4 wählt ein Bild.", coAnswers: "Antworten", coAsk: "Tippe auf {c}",
+    co_red: "Rot", co_yellow: "Gelb", co_blue: "Blau", co_green: "Grün", co_orange: "Orange", co_purple: "Lila", co_pink: "Rosa", co_brown: "Braun"
+  }
+});
+
+// Two pictures for every color, drawn in one fixed color with an ink outline (class o: painted, l: a line, d: an ink dot),
+// so a tile shows on every theme and its shape helps a child who sees colors differently.
+const OBJECTS = {
+  red: [
+    '<path class="o" d="M50 30C38 20 14 26 14 52c0 24 16 40 28 40 5 0 6-3 8-3s3 3 8 3c12 0 28-16 28-40 0-26-24-32-36-22z"/><path class="l" d="M50 30c0-8 2-14 8-18"/>',
+    '<path class="o" d="M50 88C20 66 8 48 8 32 8 20 17 12 29 12c9 0 17 5 21 13 4-8 12-13 21-13 12 0 21 8 21 20 0 16-12 34-42 56z"/>'
+  ],
+  yellow: [
+    '<path class="o" d="M50 8l12 27 29 3-22 19 7 29-26-15-26 15 7-29L9 38l29-3z"/>',
+    '<path class="o" d="M12 26c2 38 26 58 66 52 8-1 10-8 4-10-24 0-40-14-44-40-1-6-6-8-12-6-8 2-14 4-14 4z"/><path class="l" d="M12 26c-2-6 0-10 4-14"/>'
+  ],
+  blue: [
+    '<circle class="o" cx="50" cy="50" r="40"/><path class="l" d="M12 38c26 10 50 10 76 0M12 62c26-10 50-10 76 0"/>',
+    '<path class="o" d="M50 8C34 32 18 46 18 64a32 32 0 0 0 64 0C82 46 66 32 50 8z"/>'
+  ],
+  green: [
+    '<path class="o" d="M14 86C8 42 34 12 88 12c2 52-24 80-62 74z"/><path class="l" d="M14 86L58 42"/>',
+    '<path class="o" d="M50 6L18 48h14L12 78h76L68 48h14z"/><rect class="l" x="43" y="78" width="14" height="16"/>'
+  ],
+  orange: [
+    '<path class="o" d="M68 26C42 22 20 58 10 90c30-8 66-32 58-64z"/><path class="l" d="M68 26C72 16 80 10 90 8M68 26c8-2 18 0 24 6"/>',
+    '<circle class="o" cx="50" cy="56" r="36"/><path class="l" d="M50 20c0-6 4-10 10-12"/>'
+  ],
+  purple: [
+    '<circle class="o" cx="30" cy="36" r="15"/><circle class="o" cx="70" cy="36" r="15"/><circle class="o" cx="50" cy="38" r="15"/><circle class="o" cx="40" cy="58" r="15"/><circle class="o" cx="60" cy="58" r="15"/><circle class="o" cx="50" cy="78" r="15"/><path class="l" d="M50 23V8"/>',
+    '<path class="o" d="M64 24C32 20 10 52 22 78c8 14 30 14 46-6 14-18 16-44-4-48z"/><path class="l" d="M64 24c2-8 8-14 18-16"/>'
+  ],
+  pink: [
+    '<ellipse class="o" cx="50" cy="38" rx="28" ry="32"/><path class="l" d="M50 70l-5 7h10zM50 77c-8 8 8 12 0 18"/>',
+    '<circle class="o" cx="50" cy="26" r="17"/><circle class="o" cx="74" cy="44" r="17"/><circle class="o" cx="65" cy="72" r="17"/><circle class="o" cx="35" cy="72" r="17"/><circle class="o" cx="26" cy="44" r="17"/><circle class="l" cx="50" cy="54" r="12"/>'
+  ],
+  brown: [
+    '<circle class="o" cx="50" cy="50" r="40"/><circle class="d" cx="36" cy="36" r="5"/><circle class="d" cx="62" cy="30" r="5"/><circle class="d" cx="68" cy="58" r="5"/><circle class="d" cx="40" cy="64" r="5"/><circle class="d" cx="52" cy="48" r="4"/>',
+    '<circle class="o" cx="22" cy="26" r="14"/><circle class="o" cx="78" cy="26" r="14"/><circle class="o" cx="50" cy="54" r="36"/><circle class="d" cx="37" cy="46" r="4"/><circle class="d" cx="63" cy="46" r="4"/><ellipse class="d" cx="50" cy="62" rx="7" ry="5"/>'
+  ]
+};
+// The colors in the order they are added: 4 at the first level, 6 at the second, all 8 at the third.
+const COLORS = Object.keys(OBJECTS);
+const LEVELS = [4, 6, 8];
+const SVG = "http://www.w3.org/2000/svg";
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const GAME = "colours", ROUND = 5, NEXT_MS = 1200, DONE_MS = 2400;
+  const qEl = $("question"), choicesEl = $("choices"), askEl = $("ask");
+  const levelBtns = [...document.querySelectorAll("#level-seg button")];
+  const t = Loopy.t, ui = Loopy.little.ui;
+  // Age 3 starts with 4 colors, age 4 with 6, age 5 and up with all 8.
+  const levelForAge = (a) => (a <= 3 ? 0 : a === 4 ? 1 : 2);
+  const randInt = (n) => Math.floor(Math.random() * n);
+  const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
+
+  let age = Loopy.getAge(), level = LEVELS[levelForAge(age)];
+  // The level is remembered per age; a saved value that is not on the list falls back to the age's own.
+  function loadForAge() {
+    let v;
+    try { v = JSON.parse(Loopy.store.get("co.lv.a" + age)); } catch (e) { v = null; }
+    level = LEVELS.includes(v) ? v : LEVELS[levelForAge(age)];
+  }
+  loadForAge();
+  const sp = ui.speaker(askEl, () => text(current));
+  const dots = ui.dots($("dots"), ROUND);
+  askEl.appendChild(qEl);
+
+  let current = null, recent = [], answered = false, missed = false, timer = 0, focusBack = false;
+  let done = 0, rights = 0, misses = 0, streak = 0, stepped = false;
+
+  const word = (c) => t("co_" + c);
+  const text = (q) => (q ? t("coAsk", { c: word(q.color) }) : "");
+  const note = (q) => q.color + ":" + q.look;
+  // The color to find (and which of its two pictures), and tiles for it and three other colors of this level.
+  function make() { return build(COLORS[randInt(level)], 1 + randInt(2)); }
+  function build(color, look) {
+    const others = shuffle(COLORS.slice(0, level).filter((c) => c !== color)).slice(0, 3);
+    const tiles = shuffle([{ color, look }, ...others.map((c) => ({ color: c, look: 1 + randInt(2) }))]);
+    return { color, look, tiles, key: "co:" + color + ":" + look };
+  }
+  // Try again: the note is "red:1". A color this level does not use, or a picture that is not there, waits.
+  function rebuild(r) {
+    const m = /^([a-z]{3,6}):([12])$/.exec(r);
+    if (!m || COLORS.indexOf(m[1]) < 0 || COLORS.indexOf(m[1]) >= level) return null;
+    return build(m[1], +m[2]);
+  }
+
+  function picture(tile) {
+    const s = document.createElementNS(SVG, "svg");
+    s.setAttribute("viewBox", "0 0 100 100");
+    s.setAttribute("class", "co-svg co-" + tile.color);
+    s.setAttribute("aria-hidden", "true");
+    s.innerHTML = OBJECTS[tile.color][tile.look - 1];
+    return s;
+  }
+
+  function ask() {
+    clearTimeout(timer);
+    current = Loopy.retry.fresh(GAME, recent, make, rebuild, Math.min(10, level * 2 - 1));
+    answered = false; missed = false;
+    // A child using the keyboard keeps the focus on the answers from one question to the next.
+    focusBack = focusBack || choicesEl.contains(document.activeElement);
+    choicesEl.classList.remove("lt-off");
+    qEl.textContent = text(current);
+    choicesEl.textContent = "";
+    current.tiles.forEach((tile, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = "choice-" + i; b.className = "co-tile";
+      b.setAttribute("aria-label", word(tile.color));
+      b.dataset.correct = String(tile.color === current.color);
+      b.appendChild(picture(tile));
+      b.addEventListener("click", () => choose(b, tile.color));
+      choicesEl.appendChild(b);
+    });
+    if (focusBack) { choicesEl.firstElementChild.focus({ preventScroll: true }); focusBack = false; }
+    Loopy.levels.render();
+    sp.read();
+  }
+
+  function choose(btn, color) {
+    if (answered || btn.getAttribute("aria-disabled") === "true") return;
+    if (color === current.color) {
+      answered = true;
+      [...choicesEl.children].forEach((b) => b.setAttribute("aria-disabled", "true"));
+      btn.classList.add("right");
+      // Only a right answer on the first try earns the star and counts in the log.
+      if (!missed) { streak++; rights++; Loopy.rewards.correct(GAME, streak, "co-" + current.color); dots.set(rights); }
+      ui.cheer(t("correct"));
+      done++;
+      timer = setTimeout(done >= ROUND ? finish : ask, NEXT_MS);
+    } else {
+      // One wrong answer is logged per question; more taps only fade.
+      if (!missed) {
+        missed = true; misses++; streak = 0;
+        Loopy.rewards.wrong(GAME, { q: text(current), a: word(current.color), y: word(color), k: "co-" + current.color, r: note(current) });
+      }
+      ui.soft(btn);
+      sp.say(t("notQuite") + " " + t("littleTry"));
+    }
+  }
+
+  // After 5 questions: a calm cheer, then a new round. 3 first-try misses in a round take one level down, once a visit.
+  function finish() {
+    if (choicesEl.contains(document.activeElement)) focusBack = true;
+    choicesEl.classList.add("lt-off");
+    qEl.textContent = t("littleWell");
+    ui.cheer(t("littleWell"));
+    timer = setTimeout(() => {
+      const i = LEVELS.indexOf(level);
+      if (misses >= 3 && !stepped && i > 0) { stepped = true; setLevel(LEVELS[i - 1]); } else restart(false);
+    }, DONE_MS);
+  }
+  function restart(fresh) { done = 0; rights = 0; misses = 0; if (fresh) recent = []; dots.set(0); ask(); }
+  function setLevel(n) {
+    level = n;
+    Loopy.store.set("co.lv.a" + age, JSON.stringify(level));
+    levelBtns.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.level === level)));
+    restart(true);
+  }
+
+  Loopy.levels.init({ names: ["coL1", "coL2", "coL3"], quiet: true,
+    get: () => LEVELS.indexOf(level), base: () => levelForAge(age),
+    set: (i) => setLevel(LEVELS[i]) });
+  levelBtns.forEach((b) => {
+    b.textContent = t("coL" + (LEVELS.indexOf(+b.dataset.level) + 1));
+    b.setAttribute("aria-pressed", String(+b.dataset.level === level));
+    b.addEventListener("click", () => setLevel(+b.dataset.level));
+  });
+  window.addEventListener("loopy:age", (e) => { age = e.detail; loadForAge(); stepped = false; levelBtns.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.level === level))); restart(true); });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || document.querySelector(".loopy-cheer.big")) return;
+    const k = parseInt(e.key, 10);
+    if (k >= 1 && k <= 4 && !answered) { const b = choicesEl.children[k - 1]; if (b) b.click(); }
+  });
+
+  ask();
+})();
+</script>
+</body>
+</html>

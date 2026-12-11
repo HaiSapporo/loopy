@@ -264,6 +264,11 @@ jobs:
         run: node tools/e2e/hello.mjs
         env:
           A11Y_DEPS: ${{ runner.temp }}/a11y
+      - name: "Little mode: the picture home for ages 3 and 4, the grown-up gate, the two Little games at the eight sizes"
+        if: contains(fromJSON(needs.changes.outputs.extras), 'little')
+        run: node tools/e2e/little.mjs
+        env:
+          A11Y_DEPS: ${{ runner.temp }}/a11y
       - name: "Home screen app: nothing under the phone's or tablet's bar at the bottom"
         if: contains(fromJSON(needs.changes.outputs.extras), 'taskbar')
         run: node tools/e2e/taskbar.mjs

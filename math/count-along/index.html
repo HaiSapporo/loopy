@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aPAZWmSFHnHP0y+b5V7YOAe8jFNG6A1KIHe2L9Achow='; style-src 'self' 'sha256-iKqZfY0yOsyVHa/qlTmRsjSUAon+EdDi9RLwucVWFNA=' 'sha256-RT1053JU5UiKvjrCUFx1rlhdFLMmgtuFJ9T8jnMeawQ=' 'sha256-x88XhKdHzxhMmJbvD2Sghj+f/aifkzz79OT7e1qxTqw='; img-src 'self' data:; font-src 'self'; connect-src 'self' https://loopy-sync.loopy-1e2.workers.dev; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; manifest-src 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}body{margin:0}[hidden]{display:none!important}</style>
+<link rel="icon" href="../../icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<meta name="theme-color" content="#0a0a0c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="loopy">
+<title data-t="caName" data-sfx=" · loopy">Count Along · loopy</title>
+<meta name="description" content="Count Along on loopy: tap each picture to count it aloud, then pick the number. Big pictures and a voice for ages 3 to 5. Free, English and German.">
+<!-- seo -->
+<link rel="canonical" href="https://loopykids.de/math/count-along/">
+<meta property="og:site_name" content="loopy">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Count Along · loopy">
+<meta property="og:url" content="https://loopykids.de/math/count-along/">
+<meta property="og:image" content="https://loopykids.de/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Count Along","url":"https://loopykids.de/math/count-along/","applicationCategory":"EducationalApplication","operatingSystem":"Any","isAccessibleForFree":true,"inLanguage":["en","de"],"audience":{"@type":"PeopleAudience","suggestedMinAge":3,"suggestedMaxAge":5},"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
+<!-- /seo -->
+<link rel="preload" href="../../fonts/lexend-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>.home-link{display:inline-flex;align-items:center;min-height:40px;color:var(--muted);font-weight:600;text-decoration:none;font-size:0.95rem}.home-link:hover{color:var(--ink)}</style>
+<style>
+/* Count Along: pictures to count on the card (tap one and it counts aloud), three big numbers below. The look of the page is in little.css. */
+.ca-scene { flex: 1 1 0; --cell: min(100cqw / var(--cols), 100cqh / var(--rows)); }
+.ca-c1 { --cols: 1; } .ca-c2 { --cols: 2; } .ca-c3 { --cols: 3; } .ca-c4 { --cols: 4; } .ca-c5 { --cols: 5; }
+.ca-r1 { --rows: 1; } .ca-r2 { --rows: 2; }
+.ca-pic {
+  position: relative; flex: none; display: grid; place-items: center; width: var(--cell); height: var(--cell); padding: 0; border: 0; background: none; color: inherit;
+  font-size: calc(var(--cell) * 0.7); line-height: 1; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.ca-pic:active { transform: scale(0.94); }
+.ca-pn {
+  position: absolute; right: 12%; bottom: 8%; display: none; place-items: center; min-width: 1.7em; height: 1.7em; padding: 0 0.3em; border-radius: 999px; background: var(--c5); color: var(--on-accent);
+  font: 700 clamp(0.9rem, 3.2cqh, 1.6rem) / 1 "Fredoka", "Lexend", sans-serif; box-shadow: 0 0 0 3px var(--card);
+}
+.ca-pic.counted .ca-pn { display: grid; }
+</style>
+<link rel="stylesheet" href="../../loopy.css">
+<script src="../../loopy.js"></script>
+<link rel="stylesheet" href="../../little.css">
+<script src="../../loopy-little.js"></script>
+</head>
+<body class="lt-page">
+
+<div class="wrap lt-wrap">
+  <header class="game-bar">
+    <a class="home-link" href="../../">&larr; loopy</a>
+    <div class="bar-right">
+      <span id="star-chip"></span>
+      <button type="button" id="settings-toggle" aria-controls="settings-panel"></button>
+    </div>
+  </header>
+  <section class="loopy-sr" aria-labelledby="title"><h1 id="title" data-t="caName">Count Along</h1></section>
+  <div class="settings-panel" id="settings-panel" hidden>
+    <div class="controls"><div id="age-picker"></div><div id="theme-picker"></div><button id="sound-toggle"></button><div id="lang-picker"></div></div>
+    <div>
+      <p class="seg-label" id="level-label" data-t="caLevel">Count up to</p>
+      <div class="seg" role="group" aria-labelledby="level-label" id="level-seg">
+        <button type="button" data-level="3">3</button>
+        <button type="button" data-level="5">5</button>
+        <button type="button" data-level="10">10</button>
+      </div>
+    </div>
+    <div class="score" aria-live="polite"><div id="level"></div><div id="last5" data-game="count-along"></div></div>
+    <div class="panel-foot"><p data-t="caKbd">Keyboard works too: 1 to 3 picks an answer.</p></div>
+  </div>
+
+  <main class="lt-play">
+    <div class="problem-card lt-card" id="card">
+      <div id="dots"></div>
+      <div class="lt-ask" id="ask"><p id="question"></p></div>
+      <div class="lt-scene ca-scene" id="scene"></div>
+    </div>
+    <div class="lt-ans" id="choices" role="group" data-t-aria="caAnswers" aria-label="Answers"></div>
+  </main>
+</div>
+
+<script>
+Loopy.addStrings({
+  en: {
+    caName: "Count Along", caLevel: "Count up to", caL1: "Count to 3", caL2: "Count to 5", caL3: "Count to 10",
+    caKbd: "Keyboard works too: 1 to 3 picks an answer.", caAnswers: "Answers", caTap: "Tap to count",
+    caHow: "How many {things}?",
+    caT_apple: "apples", caT_star: "stars", caT_car: "cars", caT_fish: "fish", caT_duck: "ducks", caT_ball: "balls"
+  },
+  de: {
+    caName: "Zähl mit", caLevel: "Zähle bis", caL1: "Bis 3 zählen", caL2: "Bis 5 zählen", caL3: "Bis 10 zählen",
+    caKbd: "Die Tastatur geht auch: 1 bis 3 wählt eine Antwort.", caAnswers: "Antworten", caTap: "Tippen zum Zählen",
+    caHow: "Wie viele {things}?",
+    caT_apple: "Äpfel", caT_star: "Sterne", caT_car: "Autos", caT_fish: "Fische", caT_duck: "Enten", caT_ball: "Bälle"
+  }
+});
+
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const GAME = "count-along", ROUND = 5, NEXT_MS = 1200, DONE_MS = 2400;
+  const scene = $("scene"), qEl = $("question"), choicesEl = $("choices"), askEl = $("ask");
+  const levelBtns = [...document.querySelectorAll("#level-seg button")];
+  const t = Loopy.t, ui = Loopy.little.ui;
+  // What is counted: the picture and the key of its name.
+  const PICS = { apple: "🍎", star: "⭐", car: "🚗", fish: "🐟", duck: "🦆", ball: "⚽" };
+  const NAMES = Object.keys(PICS);
+  // The levels: count up to 3, 5 or 10. Age 3 starts at the first, age 4 at the second, age 5 and up at the third.
+  const LEVELS = [3, 5, 10];
+  const levelForAge = (a) => (a <= 3 ? 0 : a === 4 ? 1 : 2);
+  const randInt = (n) => Math.floor(Math.random() * n);
+  const shuffle = (arr) => arr.slice().sort(() => Math.random() - 0.5);
+
+  let age = Loopy.getAge(), level = LEVELS[levelForAge(age)];
+  // The level is remembered per age; a saved value that is not on the list falls back to the age's own.
+  function loadForAge() {
+    let v;
+    try { v = JSON.parse(Loopy.store.get("ca.lv.a" + age)); } catch (e) { v = null; }
+    level = LEVELS.includes(v) ? v : LEVELS[levelForAge(age)];
+  }
+  loadForAge();
+  const sp = ui.speaker(askEl, () => text(current));
+  const dots = ui.dots($("dots"), ROUND);
+  askEl.appendChild(qEl);
+
+  let current = null, recent = [], answered = false, missed = false, timer = 0, focusBack = false;
+  let done = 0, rights = 0, misses = 0, streak = 0, stepped = false;
+
+  const text = (q) => (q ? t("caHow", { things: t("caT_" + q.pic) }) : "");
+  const note = (q) => q.n + ":" + q.pic;
+  // The number to count, its picture, and three numbers to pick from: the right one and two near it, in order.
+  function make() {
+    const n = 1 + randInt(level), pic = NAMES[randInt(NAMES.length)];
+    return build(n, pic);
+  }
+  function build(n, pic) {
+    const near = [];
+    for (let i = Math.max(1, n - 2); i <= Math.min(level, n + 2); i++) if (i !== n) near.push(i);
+    let options = [n, ...shuffle(near).slice(0, 2)];
+    // Level 1 has only 1, 2 and 3; a level never has fewer than three numbers to pick from.
+    for (let i = 1; options.length < 3 && i <= Math.max(level, 3); i++) if (!options.includes(i)) options.push(i);
+    options = options.sort((a, b) => a - b);
+    return { n, pic, options, key: "ca:" + n + ":" + pic };
+  }
+  // Try again: the note is "4:apple". A number outside this level's range, or a picture not on the list, waits.
+  function rebuild(r) {
+    const m = /^(\d{1,2}):([a-z]{2,8})$/.exec(r);
+    if (!m || !PICS[m[2]] || +m[1] < 1 || +m[1] > level) return null;
+    return build(+m[1], m[2]);
+  }
+
+  // Tapping a picture counts it aloud: 1, 2, 3 ... A picture counted already says its number again.
+  function show(q) {
+    scene.textContent = "";
+    const n = q.n, cols = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : 5, rows = Math.ceil(n / cols);
+    scene.className = "lt-scene ca-scene ca-c" + cols + " ca-r" + rows;
+    const got = new Map();
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "ca-pic";
+      b.setAttribute("aria-label", t("caTap"));
+      const pic = document.createElement("span"), num = document.createElement("span");
+      pic.setAttribute("aria-hidden", "true"); pic.textContent = PICS[q.pic];
+      num.className = "ca-pn"; num.setAttribute("aria-hidden", "true");
+      b.append(pic, num);
+      b.addEventListener("click", () => {
+        if (!got.has(b)) { got.set(b, got.size + 1); num.textContent = Loopy.num(got.get(b)); b.classList.add("counted"); b.setAttribute("aria-label", Loopy.num(got.get(b))); }
+        sp.say(String(got.get(b)));
+      });
+      scene.appendChild(b);
+    }
+  }
+
+  function ask() {
+    clearTimeout(timer);
+    current = Loopy.retry.fresh(GAME, recent, make, rebuild, Math.min(10, level * NAMES.length - 1));
+    answered = false; missed = false;
+    // A child using the keyboard keeps the focus on the answers from one question to the next.
+    focusBack = focusBack || choicesEl.contains(document.activeElement);
+    choicesEl.classList.remove("lt-off");
+    qEl.textContent = text(current);
+    show(current);
+    choicesEl.textContent = "";
+    current.options.forEach((n, i) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = "choice-" + i; b.textContent = Loopy.num(n);
+      b.dataset.correct = String(n === current.n);
+      b.addEventListener("click", () => choose(b, n));
+      choicesEl.appendChild(b);
+    });
+    if (focusBack) { choicesEl.firstElementChild.focus({ preventScroll: true }); focusBack = false; }
+    Loopy.levels.render();
+    sp.read();
+  }
+
+  function choose(btn, n) {
+    if (answered || btn.getAttribute("aria-disabled") === "true") return;
+    if (n === current.n) {
+      answered = true;
+      [...choicesEl.children].forEach((b) => b.setAttribute("aria-disabled", "true"));
+      btn.classList.add("right");
+      // Only a right answer on the first try earns the star and counts in the log.
+      if (!missed) { streak++; rights++; Loopy.rewards.correct(GAME, streak, "ca-" + level); dots.set(rights); }
+      ui.cheer(t("correct"));
+      done++;
+      timer = setTimeout(done >= ROUND ? finish : ask, NEXT_MS);
+    } else {
+      // One wrong answer is logged per question; more taps only fade.
+      if (!missed) {
+        missed = true; misses++; streak = 0;
+        Loopy.rewards.wrong(GAME, { q: PICS[current.pic].repeat(current.n), a: String(current.n), y: String(n), k: "ca-" + level, r: note(current) });
+      }
+      ui.soft(btn);
+      sp.say(t("notQuite") + " " + t("littleTry"));
+    }
+  }
+
+  // After 5 questions: a calm cheer, then a new round. 3 first-try misses in a round take one level down, once a visit.
+  function finish() {
+    if (choicesEl.contains(document.activeElement)) focusBack = true;
+    choicesEl.classList.add("lt-off");
+    scene.textContent = "";
+    scene.className = "lt-scene";
+    const w = document.createElement("p");
+    w.className = "lt-well"; w.textContent = t("littleWell");
+    scene.appendChild(w);
+    qEl.textContent = "";
+    ui.cheer(t("littleWell"));
+    timer = setTimeout(() => {
+      const i = LEVELS.indexOf(level);
+      if (misses >= 3 && !stepped && i > 0) { stepped = true; setLevel(LEVELS[i - 1]); } else restart(false);
+    }, DONE_MS);
+  }
+  function restart(fresh) { done = 0; rights = 0; misses = 0; if (fresh) recent = []; dots.set(0); ask(); }
+  function setLevel(n) {
+    level = n;
+    Loopy.store.set("ca.lv.a" + age, JSON.stringify(level));
+    levelBtns.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.level === level)));
+    restart(true);
+  }
+
+  Loopy.levels.init({ names: ["caL1", "caL2", "caL3"], quiet: true,
+    get: () => LEVELS.indexOf(level), base: () => levelForAge(age),
+    set: (i) => setLevel(LEVELS[i]) });
+  levelBtns.forEach((b) => {
+    b.textContent = Loopy.num(+b.dataset.level);
+    b.setAttribute("aria-pressed", String(+b.dataset.level === level));
+    b.addEventListener("click", () => setLevel(+b.dataset.level));
+  });
+  window.addEventListener("loopy:age", (e) => { age = e.detail; loadForAge(); stepped = false; levelBtns.forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.level === level))); restart(true); });
+  document.addEventListener("keydown", (e) => {
+    if (e.target.tagName === "INPUT" || document.querySelector(".loopy-cheer.big")) return;
+    const k = parseInt(e.key, 10);
+    if (k >= 1 && k <= 3 && !answered) { const b = choicesEl.children[k - 1]; if (b) b.click(); }
+  });
+
+  ask();
+})();
+</script>
+</body>
+</html>

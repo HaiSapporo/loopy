@@ -96,3 +96,57 @@ html.lt-locked #settings-toggle, html.lt-locked .settings-panel { display: none;
 .lt-dots i { width: clamp(16px, 3dvh, 28px); height: clamp(16px, 3dvh, 28px); border-radius: 50%; border: 3px solid var(--line); }
 .lt-dots i.on { background: var(--c5); border-color: var(--c5); }
 .lt-soft { opacity: 0.35; transform: rotate(-3deg); }
+
+/* ---- a Little game page (Count Along, Colors): the card with the question and the picture, big answers below ---- */
+.lt-page {
+  margin: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  padding: var(--page-pad-top) max(16px, env(safe-area-inset-right, 0px)) var(--page-pad-bottom) max(16px, env(safe-area-inset-left, 0px));
+  background: var(--bg); color: var(--ink); font-family: var(--font, "Lexend", sans-serif); font-size: 16px;
+}
+.lt-page:has(#settings-panel:not([hidden])) { height: auto; min-height: calc(100dvh - var(--safe-top) - var(--safe-bottom)); overflow: visible; }
+.lt-page * { box-sizing: border-box; }
+.lt-page:has(#settings-panel:not([hidden])) .lt-card { min-height: max(320px, 55dvh); }
+.lt-wrap { flex: 1 1 auto; min-height: 0; width: 100%; max-width: var(--col); margin-inline: auto; display: flex; flex-direction: column; gap: var(--row-gap); }
+.lt-page .game-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lt-page .bar-right { display: flex; align-items: center; gap: 8px; }
+.lt-page .seg-label { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 4px 4px; }
+.lt-page .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--chip); padding: 5px; border-radius: 14px; }
+.lt-page .seg button {
+  font: inherit; font-size: 0.95rem; font-weight: 600; color: var(--muted); background: transparent; border: 0; border-radius: 10px; padding: 8px 4px; min-height: 44px; cursor: pointer; line-height: 1.2;
+}
+.lt-page .seg button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+.lt-page .score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lt-page .reset { font: inherit; font-size: 0.95rem; color: var(--muted); background: transparent; border: 2px solid var(--line); border-radius: 14px; padding: 0 16px; min-height: 44px; cursor: pointer; }
+.lt-page button:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
+
+.lt-play { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--play-gap); -webkit-user-select: none; user-select: none; }
+.lt-card {
+  flex: 1 1 auto; min-height: 0; container-type: size; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh;
+  padding: var(--card-pad); background: var(--card); border: 2px solid var(--line); border-radius: 24px; overflow: hidden;
+}
+.lt-ask { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; max-width: 100%; }
+.lt-ask p { margin: 0; font-family: "Fredoka", "Lexend", sans-serif; font-weight: 700; font-size: clamp(1.3rem, min(6.6cqw, 7cqh), 2.6rem); line-height: 1.15; text-wrap: balance; }
+.lt-scene { flex: 1 1 0; min-height: 0; width: 100%; container-type: size; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; }
+.lt-well { margin: 0; font-family: "Fredoka", "Lexend", sans-serif; font-weight: 700; font-size: clamp(1.6rem, 9cqw, 3rem); text-align: center; text-wrap: balance; }
+.lt-star-big { width: min(40cqw, 30cqh); height: auto; fill: var(--c5); }
+
+.lt-ans { flex: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--play-gap); }
+.lt-ans.sq { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lt-ans button {
+  height: clamp(var(--tap-little), 15dvh, 190px); min-width: 0; display: grid; place-items: center; padding: 6px; border: 3px solid var(--line); border-radius: 26px; background: var(--key); color: var(--ink);
+  box-shadow: 0 6px 0 var(--line); font: 700 clamp(2.6rem, min(14vw, 9dvh), 5rem) / 1 "Fredoka", "Lexend", sans-serif; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, opacity 0.2s ease;
+}
+.lt-ans.sq button { height: clamp(var(--tap-little), 21dvh, 260px); }
+.lt-ans button:active:not([aria-disabled="true"]) { transform: translateY(3px); box-shadow: 0 3px 0 var(--line); }
+.lt-ans button[aria-disabled="true"] { cursor: default; }
+.lt-ans button.right { border-color: var(--good); background: var(--good-bg); box-shadow: 0 6px 0 var(--good); }
+.lt-ans button.lt-soft { box-shadow: none; }
+.lt-ans.lt-off { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .lt-ans button { transition: none; } }
+@media (orientation: landscape) and (min-width: 640px) {
+  .lt-play { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .lt-ans { grid-template-columns: minmax(0, 1fr); grid-auto-rows: clamp(var(--tap-little), 22dvh, 230px); align-content: center; height: 100%; padding-bottom: 6px; }
+  .lt-ans.sq { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: clamp(var(--tap-little), 30dvh, 240px); }
+  .lt-ans button, .lt-ans.sq button { height: 100%; }
+}

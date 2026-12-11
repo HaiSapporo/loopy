@@ -129,6 +129,11 @@ One per failure. Add new ones at the end (the heal skill step 3). Keep each to f
 - Cause: a page pads or sizes itself by raw `env(safe-area-inset-bottom)` or a fixed number instead of `var(--safe-bottom)`; a part sits outside the page's one-screen height; or the home screen app rule in `src/loopy.css` changed (the test stops and asks for its new text in `APP_RULE`).
 - Fix: read `var(--safe-top)` / `var(--safe-bottom)` in the page (html padding, `body { height: calc(100dvh - ...) }`); never lower the floor or the bar heights in the test. Then `python3 tools/build.py` and `GAME=<id> node tools/e2e/taskbar.mjs`. (26 Nov 2026, issue #366)
 
+## Little mode test fails
+- Looks like: `node tools/e2e/little.mjs` fails, or CI "Little mode: the picture home for ages 3 and 4". It names the check: the Little home, the normal page painting first, the saved choice, the grown-up gate, a size, or the blocked part.
+- Cause: `Loopy.little` in `src/loopy.js`, `src/loopy-little.js` or `src/little.css` changed; a Little game (Count Along, Colors) has a tap under 64px or scrolls at a size; the normal page shows before the Little home is built.
+- Fix: fix the page, never the test. A child who cannot read must never meet the normal page, and taps stay 64px or more (`--tap-little`). Then `python3 tools/build.py` and `node tools/e2e/little.mjs`. (10 Dec 2026, issue #442)
+
 ## Sign-in card test fails
 - Looks like: `node tools/e2e/gate.mjs` fails, or CI "On loopykids.de a card asks a grown-up to sign in". It names the check: the counter, the card at 5, 10 or 15, Not now, offline, signed in, hard, a busy page, the way back, or a screen size.
 - Cause: `src/loopy.js` (`gate()`, the `GATE` and `GATE_HOST` switch) or `src/loopy-sync.js` (`gate()`, `startSignin`, `returned`) changed; a card taller than the screen at a size; or the switch line no longer reads `var GATE = "soft", GATE_HOST = "loopykids.de";` (the test stops and says so).

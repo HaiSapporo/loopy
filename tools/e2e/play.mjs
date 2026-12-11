@@ -25,7 +25,11 @@ const require = createRequire(path.join(process.env.A11Y_DEPS || path.join(ROOT,
 import { launch, warmUp, ENGINE, body, picked } from "./engine.mjs";
 
 const ROUNDS = 30, WINDOW = 10;
-const RUNS = [{ age: 5, lang: "en" }, { age: 8, lang: "de" }, { age: 16, lang: "en" }];
+// Ages 3 and 4 are Little mode (a lock instead of Settings, the picture home): every game still plays there, with 5 questions
+// (Today's 10 plays its ten), and the two Little games play 30. At the other ages a Little game plays two rounds of 5.
+const RUNS = [{ age: 5, lang: "en" }, { age: 8, lang: "de" }, { age: 16, lang: "en" }, { age: 3, lang: "de" }, { age: 4, lang: "en" }];
+const LITTLE_GAMES = ["math/count-along/", "languages/colours/"];
+const roundsFor = (game, run) => game.startsWith("mix/") ? 10 : LITTLE_GAMES.includes(game) ? (run.age <= 4 ? ROUNDS : 10) : run.age <= 4 ? 5 : ROUNDS;
 
 // Every <subject>/<game>/index.html, except old addresses that only forward to a new one.
 const GAMES = [], ONLY = process.env.GAME || ""; // GAME=plus-minus plays just that one
@@ -345,7 +349,7 @@ for (const game of GAMES) {
     let p;
     try {
       p = await open(game, run, fail);
-      const rounds = daily ? 10 : ROUNDS, starsBefore = await stars(p);
+      const rounds = roundsFor(game, run), starsBefore = await stars(p);
       let marked = 0;
       for (let i = 0; i < rounds; i++) {
         // Counted before answering: a sprint game shows the next question by itself after Check.
@@ -397,6 +401,7 @@ for (const game of GAMES) {
       rows.push(`| ${game} | ${run.age} | ${run.lang} | - | - | - | error |`);
     }
     if (p) await p.context().close();
+    if (run.age < 5) { console.error(`${where}: ok (${Math.round(performance.now() / 1000)}s)`); continue; }
     if (game === "mix/class-test/") { try { await classTestMoney(run, fail); } catch (e) { fail(`money task: ${e.message.split("\n")[0]}`); } }
     if (game === "math/enough-money/" && run.lang === "de") { try { await enoughMoneyFits(run, fail); } catch (e) { fail(`card fit: ${e.message.split("\n")[0]}`); } }
     if (WORDS_IN[game]) { try { await wordsFollowLanguage(game, run, fail); } catch (e) { fail(`words language: ${e.message.split("\n")[0]}`); } }

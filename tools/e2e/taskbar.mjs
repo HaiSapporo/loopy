@@ -68,6 +68,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/loopy/`;
 
 const browser = await launch();
 const problems = [];
+const LITTLE_HOME = "(the Little home)";
 
 for (const s of SCREENS) {
   const ctx = await browser.newContext({ viewport: { width: s.w, height: s.h }, hasTouch: true, reducedMotion: "reduce", serviceWorkers: "block" });
@@ -75,8 +76,14 @@ for (const s of SCREENS) {
   // No welcome sheet. The first-time hint shows, as on a child's first visit to each game.
   await ctx.addInitScript(() => { try { localStorage.setItem("loopy.hello", '{"w":1}'); } catch (e) { /* no storage */ } });
   const page = await ctx.newPage();
-  for (const game of GAMES) {
-    await page.goto(BASE + game, { waitUntil: "load" });
+  for (const game of [...GAMES, ...(ONLY ? [] : [LITTLE_HOME])]) {
+    if (game === LITTLE_HOME) {
+      // The Little home (Little mode, issue #442): a child of 4 with Little mode on, the way the home screen app opens it.
+      await page.goto(BASE + "privacy/", { waitUntil: "load" });
+      await page.evaluate(() => { Loopy.setAge(4); Loopy.store.set("loopy.little", "on"); });
+      await page.goto(BASE, { waitUntil: "load" });
+      await page.waitForSelector("#little-home");
+    } else await page.goto(BASE + game, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready.then(() => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)))));
     // The first-time hint looks for its spot again after 400ms and 1200ms (on a tablet the card grows its content
     // first, issue #370), so the test reads where it ends up.
@@ -122,7 +129,7 @@ for (const s of SCREENS) {
 
 await browser.close();
 server.close();
-console.log(`\n${ENGINE}: ${GAMES.length} games at ${SCREENS.length} sizes as a home screen app.`);
+console.log(`\n${ENGINE}: ${GAMES.length} games and the Little home at ${SCREENS.length} sizes as a home screen app.`);
 if (problems.length) {
   console.log(`${problems.length} covered by the bar at the bottom. Fix the page so it reads var(--safe-bottom) (src/loopy.css), never raw env().`);
   process.exit(1);
